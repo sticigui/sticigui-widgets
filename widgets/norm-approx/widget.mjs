@@ -14,6 +14,7 @@ import { line, area } from 'd3-shape';
 import { fetchData } from '../../src/utils/fetchData.mjs';
 import { mean, sampleSD, normalPDF, normalCDF } from '../../src/math/stats-math.mjs';
 import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
+import { linkLabels, announceChanges, describeChart } from '../../src/utils/a11y.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
 // Inject styles into document
@@ -324,6 +325,7 @@ async function render({ model, el }) {
   const areaDisplay = document.createElement('div');
   areaDisplay.className = 'sg-bg-slate-50 dark:sg-bg-stone-800/50 sg-rounded-lg sg-border sg-border-slate-200 dark:sg-border-stone-700 sg-p-4 sg-mb-6';
   areaDisplay.setAttribute('data-testid', 'area-display');
+  announceChanges(areaDisplay);
 
   const histArea = document.createElement('div');
   histArea.style.marginBottom = '0.5rem';
@@ -361,6 +363,9 @@ async function render({ model, el }) {
 
     histArea.innerHTML = `<strong>Histogram area:</strong> ${histProp.toFixed(3)} (${count}/${data.length} values)`;
     normalArea.innerHTML = `<strong>Normal curve area:</strong> ${normProp.toFixed(3)}`;
+    describeChart(svg.node(),
+      `Histogram of ${data.length} values in ${numBins} bins with a normal curve; ` +
+      `from ${lo} to ${hi} the histogram area is ${histProp.toFixed(3)} and the normal curve area is ${normProp.toFixed(3)}.`);
   }
 
   // Event listeners
@@ -398,6 +403,7 @@ async function render({ model, el }) {
   });
 
   // Append to element
+  linkLabels(container);
   el.appendChild(container);
 
   // Handle resize (width only)

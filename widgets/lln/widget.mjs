@@ -13,6 +13,7 @@
 
 import { PRNG } from '../../src/sim/prng.mjs';
 import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
+import { linkLabels, announceChanges, describeChart } from '../../src/utils/a11y.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
 // Inject styles into document
@@ -126,6 +127,13 @@ export function render({ model, el }) {
   controls.appendChild(modeButton);
   
   container.appendChild(controls);
+
+  // Result for screen readers (the chart has no visible text result)
+  const status = document.createElement('div');
+  status.className = 'sg-sr-only';
+  status.setAttribute('data-testid', 'lln-status');
+  announceChanges(status);
+  container.appendChild(status);
   
   // Chart container
   const chartContainer = document.createElement('div');
@@ -167,6 +175,13 @@ export function render({ model, el }) {
     }
     
     differences = results;
+    const last = results[results.length - 1];
+    const what = mode === 'count' ? 'number of successes minus the expected number' : 'proportion of successes minus p';
+    const summary = last
+      ? `After ${n} trials with p = ${p}, the ${what} is ${last.difference.toFixed(mode === 'count' ? 1 : 4)}.`
+      : 'No trials run.';
+    status.textContent = summary;
+    describeChart(svg, `Line chart of the ${what} over ${n} trials. ${summary}`);
     renderChart();
   }
   
@@ -335,6 +350,7 @@ export function render({ model, el }) {
   });
   
   // Append to element
+  linkLabels(container);
   el.appendChild(container);
   
   // Initial render
