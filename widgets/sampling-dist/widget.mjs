@@ -39,21 +39,21 @@ export function render({ model, el }) {
   injectStyles(el);
   
   // State
-  let statistic = model.get('statistic') || 'mean';
-  let populationType = model.get('population_type') || 'box';
-  let populationValues = model.get('population_values') || [0, 1, 2, 3, 4];
+  let statistic = model.get('statistic') ?? 'mean';
+  let populationType = model.get('population_type') ?? 'box';
+  let populationValues = model.get('population_values') ?? [0, 1, 2, 3, 4];
   let withReplacement = model.get('with_replacement') ?? true;
   
-  let sampleSize = model.get('sample_size') || 25;
-  let samplesPerClick = model.get('samples_per_click') || 1;
-  let numBins = model.get('bins') || 50;
+  let sampleSize = model.get('sample_size') ?? 25;
+  let samplesPerClick = model.get('samples_per_click') ?? 1;
+  let numBins = model.get('bins') ?? 50;
   
-  let lo = model.get('lo') || null;
-  let hi = model.get('hi') || null;
+  let lo = model.get('lo') ?? null;
+  let hi = model.get('hi') ?? null;
   
   let showPopHist = true;
   let curveType = 'Normal Curve';
-  let seed = model.get('seed') || 42;
+  let seed = model.get('seed') ?? 42;
   
   let sampleStats = [];
   
@@ -98,6 +98,7 @@ export function render({ model, el }) {
     statSelect.appendChild(opt);
   });
   statGroup.appendChild(statSelect);
+  statSelect.setAttribute('data-testid', 'statistic-select');
   
   const popGroup = document.createElement('div');
   popGroup.className = 'sg-flex sg-items-center sg-gap-2.5';
@@ -112,6 +113,7 @@ export function render({ model, el }) {
     popSelect.appendChild(opt);
   });
   popGroup.appendChild(popSelect);
+  popSelect.setAttribute('data-testid', 'population-type-select');
   
   const boxInputGroup = document.createElement('div');
   boxInputGroup.className = 'sg-flex sg-items-center sg-gap-2.5';
@@ -120,6 +122,7 @@ export function render({ model, el }) {
   boxInput.className = 'sg-px-3 sg-py-2 sg-text-sm sg-border sg-border-slate-300 dark:sg-border-stone-700 sg-rounded-md sg-bg-white dark:sg-bg-stone-900 sg-text-slate-900 dark:sg-text-stone-100 sg-shadow-sm sg-transition-colors hover:sg-border-slate-400 dark:hover:sg-border-stone-500 sg-focus:outline-none sg-focus:ring-2 sg-focus:ring-blue-500 sg-focus:border-blue-500';
   boxInput.style.width = '150px';
   boxInput.value = populationValues.join(', ');
+  boxInput.setAttribute('data-testid', 'population-values');
   boxInputGroup.appendChild(boxInput);
   
   const replaceGroup = document.createElement('div');
@@ -128,6 +131,7 @@ export function render({ model, el }) {
   replaceCheck.type = 'checkbox';
   replaceCheck.id = 'sd-replace-check';
   replaceCheck.checked = withReplacement;
+  replaceCheck.setAttribute('data-testid', 'replacement-checkbox');
   const replaceLabel = document.createElement('label');
   replaceLabel.htmlFor = 'sd-replace-check';
   replaceLabel.textContent = 'With replacement';
@@ -145,6 +149,7 @@ export function render({ model, el }) {
   const szInput = document.createElement('input');
   szInput.type = 'number'; szInput.value = sampleSize; szInput.className = 'sg-px-3 sg-py-2 sg-text-sm sg-border sg-border-slate-300 dark:sg-border-stone-700 sg-rounded-md sg-bg-white dark:sg-bg-stone-900 sg-text-slate-900 dark:sg-text-stone-100 sg-shadow-sm sg-transition-colors hover:sg-border-slate-400 dark:hover:sg-border-stone-500 sg-focus:outline-none sg-focus:ring-2 sg-focus:ring-blue-500 sg-focus:border-blue-500';
   szGroup.appendChild(szInput);
+  szInput.setAttribute('data-testid', 'sample-size-input');
   
   const spcGroup = document.createElement('div');
   spcGroup.className = 'sg-flex sg-items-center sg-gap-2.5';
@@ -152,6 +157,7 @@ export function render({ model, el }) {
   const spcInput = document.createElement('input');
   spcInput.type = 'number'; spcInput.value = samplesPerClick; spcInput.className = 'sg-px-3 sg-py-2 sg-text-sm sg-border sg-border-slate-300 dark:sg-border-stone-700 sg-rounded-md sg-bg-white dark:sg-bg-stone-900 sg-text-slate-900 dark:sg-text-stone-100 sg-shadow-sm sg-transition-colors hover:sg-border-slate-400 dark:hover:sg-border-stone-500 sg-focus:outline-none sg-focus:ring-2 sg-focus:ring-blue-500 sg-focus:border-blue-500';
   spcGroup.appendChild(spcInput);
+  spcInput.setAttribute('data-testid', 'samples-per-click-input');
   
   const binGroup = document.createElement('div');
   binGroup.className = 'sg-flex sg-items-center sg-gap-2.5';
@@ -159,14 +165,17 @@ export function render({ model, el }) {
   const binInput = document.createElement('input');
   binInput.type = 'number'; binInput.value = numBins; binInput.className = 'sg-px-3 sg-py-2 sg-text-sm sg-border sg-border-slate-300 dark:sg-border-stone-700 sg-rounded-md sg-bg-white dark:sg-bg-stone-900 sg-text-slate-900 dark:sg-text-stone-100 sg-shadow-sm sg-transition-colors hover:sg-border-slate-400 dark:hover:sg-border-stone-500 sg-focus:outline-none sg-focus:ring-2 sg-focus:ring-blue-500 sg-focus:border-blue-500';
   binGroup.appendChild(binInput);
+  binInput.setAttribute('data-testid', 'bins-input');
   
   const takeSampleBtn = document.createElement('button');
   takeSampleBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-border-slate-300 dark:sg-border-stone-700 sg-rounded-md sg-bg-white dark:sg-bg-stone-900 sg-text-slate-700 dark:sg-text-stone-200 sg-shadow-sm sg-cursor-pointer sg-transition-colors hover:sg-bg-slate-50 dark:hover:sg-bg-stone-800 sg-focus:outline-none sg-focus:ring-2 sg-focus:ring-blue-500 sg-focus:ring-offset-2 dark:sg-focus:ring-offset-stone-950';
   takeSampleBtn.textContent = 'Take Sample';
+  takeSampleBtn.setAttribute('data-testid', 'sample-button');
   
   const clearBtn = document.createElement('button');
   clearBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-border-slate-300 dark:sg-border-stone-700 sg-rounded-md sg-bg-white dark:sg-bg-stone-900 sg-text-slate-700 dark:sg-text-stone-200 sg-shadow-sm sg-cursor-pointer sg-transition-colors hover:sg-bg-slate-50 dark:hover:sg-bg-stone-800 sg-focus:outline-none sg-focus:ring-2 sg-focus:ring-blue-500 sg-focus:ring-offset-2 dark:sg-focus:ring-offset-stone-950';
   clearBtn.textContent = 'Clear';
+  clearBtn.setAttribute('data-testid', 'clear-button');
   
   sampleControls.append(szGroup, spcGroup, binGroup, takeSampleBtn, clearBtn);
   
@@ -180,11 +189,13 @@ export function render({ model, el }) {
   const areaFromInput = document.createElement('input');
   areaFromInput.type = 'number'; areaFromInput.className = 'sg-px-3 sg-py-2 sg-text-sm sg-border sg-border-slate-300 dark:sg-border-stone-700 sg-rounded-md sg-bg-white dark:sg-bg-stone-900 sg-text-slate-900 dark:sg-text-stone-100 sg-shadow-sm sg-transition-colors hover:sg-border-slate-400 dark:hover:sg-border-stone-500 sg-focus:outline-none sg-focus:ring-2 sg-focus:ring-blue-500 sg-focus:border-blue-500'; areaFromInput.style.width = '70px';
   areaFromInput.value = lo !== null ? lo : '';
+  areaFromInput.setAttribute('data-testid', 'area-from-input');
   const toLabel = document.createElement('span');
   toLabel.className = 'sg-text-sm sg-font-medium sg-text-slate-700 dark:sg-text-stone-300'; toLabel.textContent = 'to:';
   const areaToInput = document.createElement('input');
   areaToInput.type = 'number'; areaToInput.className = 'sg-px-3 sg-py-2 sg-text-sm sg-border sg-border-slate-300 dark:sg-border-stone-700 sg-rounded-md sg-bg-white dark:sg-bg-stone-900 sg-text-slate-900 dark:sg-text-stone-100 sg-shadow-sm sg-transition-colors hover:sg-border-slate-400 dark:hover:sg-border-stone-500 sg-focus:outline-none sg-focus:ring-2 sg-focus:ring-blue-500 sg-focus:border-blue-500'; areaToInput.style.width = '70px';
   areaToInput.value = hi !== null ? hi : '';
+  areaToInput.setAttribute('data-testid', 'area-to-input');
   areaGroup.append(areaFromInput, toLabel, areaToInput);
   
   const curveGroup = document.createElement('div');
@@ -198,10 +209,12 @@ export function render({ model, el }) {
     curveSelect.appendChild(opt);
   });
   curveGroup.appendChild(curveSelect);
+  curveSelect.setAttribute('data-testid', 'curve-select');
   
   const togglePopHistBtn = document.createElement('button');
   togglePopHistBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-border-slate-300 dark:sg-border-stone-700 sg-rounded-md sg-bg-white dark:sg-bg-stone-900 sg-text-slate-700 dark:sg-text-stone-200 sg-shadow-sm sg-cursor-pointer sg-transition-colors hover:sg-bg-slate-50 dark:hover:sg-bg-stone-800 sg-focus:outline-none sg-focus:ring-2 sg-focus:ring-blue-500 sg-focus:ring-offset-2 dark:sg-focus:ring-offset-stone-950';
   togglePopHistBtn.textContent = 'No Population Histogram';
+  togglePopHistBtn.setAttribute('data-testid', 'population-histogram-button');
   
   highlightControls.append(areaGroup, curveGroup, togglePopHistBtn);
   
@@ -221,12 +234,17 @@ export function render({ model, el }) {
   const theoStats = document.createElement('div');
   const empStats = document.createElement('div');
   const areaStats = document.createElement('div');
+  boxStats.setAttribute('data-testid', 'population-stats');
+  theoStats.setAttribute('data-testid', 'theoretical-stats');
+  empStats.setAttribute('data-testid', 'empirical-stats');
+  areaStats.setAttribute('data-testid', 'area-stats');
   
   statsDashboard.append(boxStats, theoStats, empStats, areaStats);
   
   // Chart Container
   const chartContainer = document.createElement('div');
   chartContainer.className = 'widget-chart-container';
+  chartContainer.setAttribute('data-testid', 'chart-container');
   const mainSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   mainSvg.setAttribute('class', 'widget-chart-svg');
   mainSvg.style.width = '100%';
@@ -401,6 +419,7 @@ export function render({ model, el }) {
           rect.setAttribute('width', Math.max(1, pw)); rect.setAttribute('height', Math.max(0, ph));
           rect.setAttribute('fill', popColor); rect.setAttribute('stroke', getCSSVar('--widget-border-dark', container));
           rect.setAttribute('opacity', '0.4');
+          rect.setAttribute('data-testid', 'population-bar');
           g.appendChild(rect);
         }
       } else if (populationType === 'uniform') {
@@ -411,6 +430,7 @@ export function render({ model, el }) {
           rect.setAttribute('width', Math.max(1, pw)); rect.setAttribute('height', Math.max(0, ph));
           rect.setAttribute('fill', popColor); rect.setAttribute('stroke', getCSSVar('--widget-border-dark', container));
           rect.setAttribute('opacity', '0.4');
+          rect.setAttribute('data-testid', 'population-bar');
           g.appendChild(rect);
         }
       } else if (populationType === 'normal') {
@@ -423,6 +443,7 @@ export function render({ model, el }) {
           rect.setAttribute('width', Math.max(1, pw)); rect.setAttribute('height', Math.max(0, ph));
           rect.setAttribute('fill', popColor); rect.setAttribute('stroke', getCSSVar('--widget-border-dark', container));
           rect.setAttribute('opacity', '0.4');
+          rect.setAttribute('data-testid', 'population-bar');
           g.appendChild(rect);
         }
       }
@@ -443,6 +464,7 @@ export function render({ model, el }) {
         rect.setAttribute('x', x); rect.setAttribute('y', by);
         rect.setAttribute('width', bw); rect.setAttribute('height', Math.max(0, bh));
         rect.setAttribute('fill', inRange ? highlightColor : popColor);
+        rect.setAttribute('data-testid', 'histogram-bar');
         rect.setAttribute('stroke', getCSSVar('--widget-border-dark', container));
         g.appendChild(rect);
       });
@@ -458,6 +480,7 @@ export function render({ model, el }) {
       const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       p.setAttribute('d', pts.join(' ')); p.setAttribute('fill', 'none');
       p.setAttribute('stroke', getCSSVar('--widget-chart-line', container)); p.setAttribute('stroke-width', '3');
+      p.setAttribute('data-testid', 'normal-curve');
       g.appendChild(p);
     }
     

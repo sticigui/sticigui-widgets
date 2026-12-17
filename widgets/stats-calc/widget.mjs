@@ -58,11 +58,11 @@ export function render({ model, el }) {
 
   // Calculator state
   let title = model.get('title');
-  let display = model.get('display') || '0';
+  let display = model.get('display') ?? '0';
   let currentOperand = 0;
   let operator = null;
   let waitingForOperand = false;
-  let memory = model.get('memory') || null;
+  let memory = model.get('memory') ?? null;
 
   // Create container
   const container = document.createElement('div');

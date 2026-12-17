@@ -100,20 +100,20 @@ export function render({ model, el }) {
   injectStyles(el);
 
   // Get model state
-  let sets = model.get('sets') || 3;
+  let sets = model.get('sets') ?? 3;
   let title = model.get('title');
-  let pa = model.get('pa') || 0.5;
-  let pb = model.get('pb') || 0.4;
-  let pc = model.get('pc') || 0.3;
-  let pab = model.get('pab') || 0.15;
-  let pac = model.get('pac') || 0.12;
-  let pbc = model.get('pbc') || 0.10;
-  let pabc = model.get('pabc') || 0.05;
+  let pa = model.get('pa') ?? 0.5;
+  let pb = model.get('pb') ?? 0.4;
+  let pc = model.get('pc') ?? 0.3;
+  let pab = model.get('pab') ?? 0.15;
+  let pac = model.get('pac') ?? 0.12;
+  let pbc = model.get('pbc') ?? 0.10;
+  let pabc = model.get('pabc') ?? 0.05;
 
   // Coordinates for circles (initialize on first render)
   let coords = null;
 
-  let highlight = model.get('highlight') || (sets === 3 ? 'ABC' : 'AB');
+  let highlight = model.get('highlight') ?? (sets === 3 ? 'ABC' : 'AB');
   
   // Ensure valid probabilities
   pa = Math.max(0, Math.min(1, pa));
@@ -801,6 +801,7 @@ export function render({ model, el }) {
     labelA.setAttribute('font-size', '1.5rem');
     labelA.setAttribute('font-weight', 'bold');
     labelA.textContent = 'A';
+    labelA.setAttribute('data-testid', 'label-a');
     svg.appendChild(labelA);
     
     const labelB = document.createElementNS('http://www.w3.org/2000/svg', 'text');
@@ -812,6 +813,7 @@ export function render({ model, el }) {
     labelB.setAttribute('font-size', '1.5rem');
     labelB.setAttribute('font-weight', 'bold');
     labelB.textContent = 'B';
+    labelB.setAttribute('data-testid', 'label-b');
     svg.appendChild(labelB);
     
     if (sets === 3) {
@@ -824,6 +826,7 @@ export function render({ model, el }) {
       labelC.setAttribute('font-size', '1.5rem');
       labelC.setAttribute('font-weight', 'bold');
       labelC.textContent = 'C';
+      labelC.setAttribute('data-testid', 'label-c');
       svg.appendChild(labelC);
     }
   }

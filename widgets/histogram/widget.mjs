@@ -34,16 +34,16 @@ export async function render({ model, el }) {
 
   // Get model state
   let title = model.get('title');
-  let advanced = model.get('advanced') || false;
+  let advanced = model.get('advanced') ?? false;
   const dataSpec = model.get('data');
-  let variable = model.get('variable') || null;
-  let bins = model.get('bins') || 20;
+  let variable = model.get('variable') ?? null;
+  let bins = model.get('bins') ?? 20;
   let lo = model.get('lo') !== undefined ? model.get('lo') : null;
   let hi = model.get('hi') !== undefined ? model.get('hi') : null;
-  let showNormal = model.get('show_normal') || false;
+  let showNormal = model.get('show_normal') ?? false;
   let showFull = model.get('show_full') !== undefined ? model.get('show_full') : true;
   let showRestricted = model.get('show_restricted') !== undefined ? model.get('show_restricted') : advanced;
-  let restrictions = model.get('restrictions') || [];
+  let restrictions = model.get('restrictions') ?? [];
   
   // Load data from URL, inline array, or object with named datasets
   let datasets = {};
@@ -190,12 +190,14 @@ export async function render({ model, el }) {
   const listDataBtn = document.createElement('button');
   listDataBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-border-slate-300 dark:sg-border-stone-700 sg-rounded-md sg-bg-white dark:sg-bg-stone-900 sg-text-slate-700 dark:sg-text-stone-200 sg-shadow-sm sg-cursor-pointer sg-transition-colors hover:sg-bg-slate-50 dark:hover:sg-bg-stone-800 sg-focus:outline-none sg-focus:ring-2 sg-focus:ring-blue-500 sg-focus:ring-offset-2 dark:sg-focus:ring-offset-stone-950';
   listDataBtn.textContent = 'List Data';
+  listDataBtn.setAttribute('data-testid', 'list-data-button');
   controls1.appendChild(listDataBtn);
 
   // Univariate Stats button
   const statsBtn = document.createElement('button');
   statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-border-slate-300 dark:sg-border-stone-700 sg-rounded-md sg-bg-white dark:sg-bg-stone-900 sg-text-slate-700 dark:sg-text-stone-200 sg-shadow-sm sg-cursor-pointer sg-transition-colors hover:sg-bg-slate-50 dark:hover:sg-bg-stone-800 sg-focus:outline-none sg-focus:ring-2 sg-focus:ring-blue-500 sg-focus:ring-offset-2 dark:sg-focus:ring-offset-stone-950';
   statsBtn.textContent = 'Univariate Stats';
+  statsBtn.setAttribute('data-testid', 'stats-button');
   controls1.appendChild(statsBtn);
 
   container.appendChild(controls1);

@@ -79,15 +79,15 @@ export async function render({ model, el }) {
   // Get model state
   let title = model.get('title');
   const dataSpec = model.get('data');
-  let xVar = model.get('x_var') || null;
-  let yVar = model.get('y_var') || null;
-  let showPointOfAverages = model.get('show_point_of_averages') || false;
-  let showSDLines = model.get('show_sd_lines') || false;
-  let showSDLine = model.get('show_sd_line') || false;
-  let showGraphOfAverages = model.get('show_graph_of_averages') || false;
-  let showRegression = model.get('show_regression') || false;
-  let showResiduals = model.get('show_residuals') || false;
-  let includeAddedPoints = model.get('include_added_points') || true;
+  let xVar = model.get('x_var') ?? null;
+  let yVar = model.get('y_var') ?? null;
+  let showPointOfAverages = model.get('show_point_of_averages') ?? false;
+  let showSDLines = model.get('show_sd_lines') ?? false;
+  let showSDLine = model.get('show_sd_line') ?? false;
+  let showGraphOfAverages = model.get('show_graph_of_averages') ?? false;
+  let showRegression = model.get('show_regression') ?? false;
+  let showResiduals = model.get('show_residuals') ?? false;
+  let includeAddedPoints = model.get('include_added_points') ?? true;
   
   // Load data from URL, inline array, or object with named datasets
   let datasets = {};
@@ -231,12 +231,14 @@ clearButton.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-
   const listDataBtn = document.createElement('button');
   listDataBtn.textContent = 'List Data';
 listDataBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-border-slate-300 dark:sg-border-stone-700 sg-rounded-md sg-bg-white dark:sg-bg-stone-900 sg-text-slate-700 dark:sg-text-stone-200 sg-shadow-sm sg-cursor-pointer sg-transition-colors hover:sg-bg-slate-50 dark:hover:sg-bg-stone-800 sg-focus:outline-none sg-focus:ring-2 sg-focus:ring-blue-500 sg-focus:ring-offset-2 dark:sg-focus:ring-offset-stone-950';
+  listDataBtn.setAttribute('data-testid', 'list-data-button');
   controls2.appendChild(listDataBtn);
 
   // Univariate Stats button
   const statsBtn = document.createElement('button');
   statsBtn.textContent = 'Univariate Stats';
 statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-border-slate-300 dark:sg-border-stone-700 sg-rounded-md sg-bg-white dark:sg-bg-stone-900 sg-text-slate-700 dark:sg-text-stone-200 sg-shadow-sm sg-cursor-pointer sg-transition-colors hover:sg-bg-slate-50 dark:hover:sg-bg-stone-800 sg-focus:outline-none sg-focus:ring-2 sg-focus:ring-blue-500 sg-focus:ring-offset-2 dark:sg-focus:ring-offset-stone-950';
+  statsBtn.setAttribute('data-testid', 'univariate-stats-button');
   controls2.appendChild(statsBtn);
   
   el.appendChild(controls2);
@@ -289,10 +291,12 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
     const title = document.createElement('h3');
     title.className = 'sg-m-0 sg-text-xl sg-font-semibold sg-text-slate-900 dark:sg-text-stone-100';
     title.textContent = `Data: ${currentDataset}`;
+    overlay.setAttribute('data-testid', 'list-data-modal');
     
     const closeBtn = document.createElement('button');
     closeBtn.className = 'sg-text-2xl sg-cursor-pointer sg-bg-transparent sg-border-none sg-text-slate-500 hover:sg-text-slate-700 dark:sg-text-stone-400 dark:hover:sg-text-stone-200';
     closeBtn.innerHTML = '&times;';
+    closeBtn.setAttribute('data-testid', 'modal-close-button');
     closeBtn.onclick = () => el.removeChild(wrapper);
     
     header.appendChild(title);
@@ -386,10 +390,12 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
     const title = document.createElement('h3');
     title.className = 'sg-m-0 sg-text-xl sg-font-semibold sg-text-slate-900 dark:sg-text-stone-100';
     title.textContent = `Univariate Statistics: ${currentDataset}`;
+    overlay.setAttribute('data-testid', 'univariate-stats-modal');
     
     const closeBtn = document.createElement('button');
     closeBtn.className = 'sg-text-2xl sg-cursor-pointer sg-bg-transparent sg-border-none sg-text-slate-500 hover:sg-text-slate-700 dark:sg-text-stone-400 dark:hover:sg-text-stone-200';
     closeBtn.innerHTML = '&times;';
+    closeBtn.setAttribute('data-testid', 'modal-close-button');
     closeBtn.onclick = () => el.removeChild(wrapper);
     
     header.appendChild(title);

@@ -55,11 +55,11 @@ export function render({ model, el }) {
   
   // Get model state
   let title = model.get('title');
-  let population = model.get('population') || 'normal';
-  let n = model.get('n') || 30;
-  let confidence = model.get('confidence') || 0.95;
-  let samplesPerClick = model.get('samples_per_click') || 20;
-  let seed = model.get('seed') || 42;
+  let population = model.get('population') ?? 'normal';
+  let n = model.get('n') ?? 30;
+  let confidence = model.get('confidence') ?? 0.95;
+  let samplesPerClick = model.get('samples_per_click') ?? 20;
+  let seed = model.get('seed') ?? 42;
   
   // True population parameters (fixed for normal)
   const TRUE_MEAN = 0;
@@ -326,6 +326,7 @@ export function render({ model, el }) {
       line.setAttribute('y2', y + barHeight / 2);
       line.setAttribute('stroke-width', barHeight);
       line.setAttribute('data-testid', 'ci-bar');
+      line.dataset.covers = String(ci.covers);
       line.style.stroke = ci.covers ? getCSSVar('--widget-primary', container) : getCSSVar('--widget-chart-line', container);
       chartGroup.appendChild(line);
     });

@@ -185,6 +185,7 @@ function renderHistogramWithNormal(svg, width, height, data, numBins, lo, hi, xL
   g.append('path')
     .datum(curveData)
     .attr('d', lineGenerator)
+    .attr('data-testid', 'normal-curve')
     .attr('fill', 'none')
     .style('stroke', getCSSVar('--widget-chart-line', container))
     .style('stroke-width', '2');
@@ -200,6 +201,7 @@ function renderHistogramWithNormal(svg, width, height, data, numBins, lo, hi, xL
     g.append('path')
       .datum(highlightCurveData)
       .attr('d', areaGenerator)
+      .attr('data-testid', 'normal-curve-area')
       .style('fill', getCSSVar('--widget-chart-line', container))
       .attr('opacity', 0.2);
   }
@@ -230,7 +232,7 @@ async function render({ model, el }) {
   injectStyles(el);
   
   // Load data
-  const dataSpec = model.get('data') || '../../public-data/gravity.json';
+  const dataSpec = model.get('data') ?? '../../public-data/gravity.json';
   const datasets = await fetchData(dataSpec);
   const rawData = Object.values(datasets)[0]; // Use first (or only) dataset
   
@@ -365,7 +367,7 @@ async function render({ model, el }) {
     const width = svgContainer.clientWidth;
     const height = 400;
     
-    const xLabel = model.get('xLabel') || 'Value (Standard Units)';
+    const xLabel = model.get('xLabel') ?? 'Value (Standard Units)';
 
     renderHistogramWithNormal(svg, width, height, data, numBins, lo, hi, xLabel);
 
