@@ -6,15 +6,15 @@
     "build:css": "tailwindcss -i ./css/input.css -o ./css/sticigui-tailwind.css --minify && node scripts/scope-css.mjs ./css/sticigui-tailwind.css",
     "build": "npm run build:css && node scripts/build-all.mjs",
     "build:watch": "node scripts/build-all.mjs --watch",
-    "test": "node --experimental-vm-modules node_modules/.bin/vitest run"
+    "test": "vitest run"
   },
   "devDependencies": {
     "@guidepup/virtual-screen-reader": "^0.33.0",
-    "esbuild": "^0.25.0",
-    "jsdom": "^29.0.1",
+    "esbuild": "^0.28.2",
+    "jsdom": "^31.3.0",
     "postcss": "^8.5.35",
     "tailwindcss": "^3.4.19",
-    "vitest": "^1.0.0"
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "@stdlib/stats-base-dists-binomial-cdf": "^0.2.3",
