@@ -10,7 +10,6 @@ import { CITIES, CCV, GMAT } from '../../src/data/datasets.mjs';
 const WIDTH = 800;
 const HEIGHT = 500;
 const MARGIN = { top: 20, right: 20, bottom: 50, left: 60 };
-const CHART_W = WIDTH - MARGIN.left - MARGIN.right;
 const CHART_H = HEIGHT - MARGIN.top - MARGIN.bottom;
 
 // ---------------------------------------------------------------------------
@@ -55,15 +54,24 @@ function domain(values) {
   const pad = (hi - lo) * 0.1 || 1;
   return [lo - pad, hi + pad];
 }
+// The left margin grows with the widest y tick label (about 7px a character)
+// so the labels clear the axis title.
+function leftMargin(yd) {
+  const ticks = [yd[0], (yd[0] + yd[1]) / 2, yd[1]];
+  const chars = Math.max(...ticks.map((t) => t.toFixed(1).length));
+  return Math.max(MARGIN.left, 10 + chars * 7 + 34);
+}
 function scales(x, y) {
   const xd = domain(x);
   const yd = domain(y);
+  const left = leftMargin(yd);
+  const chartW = WIDTH - left - MARGIN.right;
   return {
     xd,
     yd,
-    toPx: (v) => MARGIN.left + ((v - xd[0]) / (xd[1] - xd[0])) * CHART_W,
+    toPx: (v) => left + ((v - xd[0]) / (xd[1] - xd[0])) * chartW,
     toPy: (v) => MARGIN.top + CHART_H - ((v - yd[0]) / (yd[1] - yd[0])) * CHART_H,
-    fromPx: (p) => xd[0] + ((p - MARGIN.left) / CHART_W) * (xd[1] - xd[0]),
+    fromPx: (p) => xd[0] + ((p - left) / chartW) * (xd[1] - xd[0]),
     fromPy: (p) => yd[0] + ((MARGIN.top + CHART_H - p) / CHART_H) * (yd[1] - yd[0]),
   };
 }
