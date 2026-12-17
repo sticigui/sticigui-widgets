@@ -781,6 +781,7 @@ export function render({ model, el }) {
     labelA.setAttribute('font-size', '1.5rem');
     labelA.setAttribute('font-weight', 'bold');
     labelA.textContent = 'A';
+    labelA.setAttribute('data-testid', 'label-a');
     svg.appendChild(labelA);
     
     const labelB = document.createElementNS('http://www.w3.org/2000/svg', 'text');
@@ -792,6 +793,7 @@ export function render({ model, el }) {
     labelB.setAttribute('font-size', '1.5rem');
     labelB.setAttribute('font-weight', 'bold');
     labelB.textContent = 'B';
+    labelB.setAttribute('data-testid', 'label-b');
     svg.appendChild(labelB);
     
     if (sets === 3) {
@@ -804,6 +806,7 @@ export function render({ model, el }) {
       labelC.setAttribute('font-size', '1.5rem');
       labelC.setAttribute('font-weight', 'bold');
       labelC.textContent = 'C';
+      labelC.setAttribute('data-testid', 'label-c');
       svg.appendChild(labelC);
     }
   }
