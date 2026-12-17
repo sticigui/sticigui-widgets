@@ -19,6 +19,7 @@
 import { fetchData } from '../../src/utils/fetchData.mjs';
 import { mean, sd, linearRegression } from '../../src/math/stats-math.mjs';
 
+import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
 // Inject styles into document
@@ -56,24 +57,8 @@ function getCSSVar(name, rootElement) {
  * Main render function
  */
 export async function render({ model, el }) {
-  // Observe document for dark mode changes
-  const checkDarkMode = () => {
-    if (document.documentElement.classList.contains('dark')) {
-      el.classList.add('dark');
-    } else {
-      el.classList.remove('dark');
-    }
-  };
-  checkDarkMode();
-
-  const darkModeObserver = new MutationObserver(() => {
-    checkDarkMode();
-    if (typeof renderChart === 'function') renderChart();
-  });
-  darkModeObserver.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ['class']
-  });
+  // Follow the page's light/dark theme; redraw so SVG colors update.
+  const cleanupDarkMode = syncDarkMode(el, () => renderChart());
 
   injectStyles(el);
   // Get model state
@@ -1007,7 +992,7 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
   
   // Cleanup
   return () => {
-    if (typeof darkModeObserver !== "undefined") darkModeObserver.disconnect();
+    cleanupDarkMode();
     svg.removeEventListener('click', handleClick);
   };
 }

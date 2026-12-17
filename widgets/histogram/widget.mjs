@@ -7,6 +7,7 @@
 
 import { fetchData } from '../../src/utils/fetchData.mjs';
 import { mean, sampleSD, normalPDF } from '../../src/math/stats-math.mjs';
+import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
 // Inject styles into the widget container to ensure it penetrates any Shadow DOM
@@ -78,25 +79,8 @@ export async function render({ model, el }) {
     container.appendChild(titleEl);
   }
   
-  // Observe document for dark mode changes
-  const checkDarkMode = () => {
-    if (document.documentElement.classList.contains('dark')) {
-      container.classList.add('dark');
-    } else {
-      container.classList.remove('dark');
-    }
-  };
-  checkDarkMode();
-
-  const darkModeObserver = new MutationObserver(() => {
-    checkDarkMode();
-    // re-render the chart if needed to update internal SVG colors
-    if (typeof renderChart === 'function') renderChart();
-  });
-  darkModeObserver.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ['class']
-  });
+  // Follow the page's light/dark theme; redraw so SVG colors update.
+  const cleanupDarkMode = syncDarkMode(container, () => renderChart());
   
   // Controls row 1: Dataset and variable selectors
   const controls1 = document.createElement('div');
@@ -1118,7 +1102,7 @@ export async function render({ model, el }) {
   // Cleanup
   return () => {
     resizeObserver.disconnect();
-    darkModeObserver.disconnect();
+    cleanupDarkMode();
   };
 }
 

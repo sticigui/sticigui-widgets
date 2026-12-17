@@ -13,6 +13,7 @@ import { bin } from 'd3-array';
 import { line, area } from 'd3-shape';
 import { fetchData } from '../../src/utils/fetchData.mjs';
 import { mean, sampleSD, normalPDF, normalCDF } from '../../src/math/stats-math.mjs';
+import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
 // Inject styles into document
@@ -249,25 +250,8 @@ async function render({ model, el }) {
   // Container setup
   const container = document.createElement('div');
   container.className = 'sg-font-sans sg-p-6 sg-max-w-[800px] sg-bg-white dark:sg-bg-stone-950 sg-rounded-xl sg-shadow-sm sg-border sg-border-slate-200 dark:sg-border-stone-800 sg-text-slate-900 dark:sg-text-stone-100 sg-widget-root sg-transition-colors';
-  // Observe document for dark mode changes
-  const checkDarkMode = () => {
-    if (document.documentElement.classList.contains('dark')) {
-      container.classList.add('dark');
-    } else {
-      container.classList.remove('dark');
-    }
-  };
-  checkDarkMode();
-
-  const darkModeObserver = new MutationObserver(() => {
-    checkDarkMode();
-    // re-render the chart if needed to update internal SVG colors
-    if (typeof update === 'function') update();
-  });
-  darkModeObserver.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ['class']
-  });
+  // Follow the page's light/dark theme; redraw so SVG colors update.
+  const cleanupDarkMode = syncDarkMode(container, () => update());
 
 
   // Title (optional)
@@ -427,7 +411,7 @@ async function render({ model, el }) {
 
   // Cleanup
   return () => {
-    if (typeof darkModeObserver !== "undefined") darkModeObserver.disconnect();
+    cleanupDarkMode();
     resizeObserver.disconnect();
   };
 }
