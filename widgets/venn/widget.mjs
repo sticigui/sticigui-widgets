@@ -148,6 +148,17 @@ export function render({ model, el }) {
   pac = clampPair(pa, pc, pac);
   pbc = clampPair(pb, pc, pbc);
   pabc = Math.max(0, Math.min(pab, pac, pbc, pabc));
+  // With three sets, each of the eight regions of the diagram needs a
+  // probability of at least 0, which bounds P(A∩B∩C) on both sides. If the
+  // bounds cross, the numbers describe no possible sets; the widget then
+  // takes them from the picture instead (at the end of render).
+  let inconsistent = false;
+  if (sets === 3) {
+    const lower = Math.max(0, pab + pac - pa, pab + pbc - pb, pac + pbc - pc);
+    const upper = Math.min(pab, pac, pbc, 1 - (pa + pb + pc - pab - pac - pbc));
+    if (lower <= upper + 1e-12) pabc = Math.max(lower, Math.min(upper, pabc));
+    else inconsistent = true;
+  }
   
   // Create container
   const container = document.createElement('div');
@@ -218,7 +229,7 @@ export function render({ model, el }) {
   const paSlider = createSlider('P(A):', pa, 'pa-slider', (newValue) => {
     pa = newValue;
     model.set('pa', pa);
-    if (coords) { pullTogether('A'); updateProbsFromCoords(); }
+    if (coords) { pullTogether('A'); shrinkToFit(); updateProbsFromCoords(); }
     renderVenn();
     updateProbDisplay();
   });
@@ -228,7 +239,7 @@ export function render({ model, el }) {
   const pbSlider = createSlider('P(B):', pb, 'pb-slider', (newValue) => {
     pb = newValue;
     model.set('pb', pb);
-    if (coords) { pullTogether('B'); updateProbsFromCoords(); }
+    if (coords) { pullTogether('B'); shrinkToFit(); updateProbsFromCoords(); }
     renderVenn();
     updateProbDisplay();
   });
@@ -239,7 +250,7 @@ export function render({ model, el }) {
     const pcSlider = createSlider('P(C):', pc, 'pc-slider', (newValue) => {
       pc = newValue;
       model.set('pc', pc);
-      if (coords) { pullTogether('C'); updateProbsFromCoords(); }
+      if (coords) { pullTogether('C'); shrinkToFit(); updateProbsFromCoords(); }
       renderVenn();
       updateProbDisplay();
     });
@@ -431,37 +442,101 @@ export function render({ model, el }) {
   }
 
   function get3CircleIntersectionArea(geom) {
-    // Fast numerical approximation (Monte Carlo)
+    // Midpoint rule on a fixed grid over the bounding box of the overlap:
+    // deterministic, so the same picture always gives the same P(A∩B∩C).
     const { xA, yA, rA, xB, yB, rB, xC, yC, rC } = geom;
-    
-    // Bounding box of intersection
     const minX = Math.max(xA - rA, xB - rB, xC - rC);
     const maxX = Math.min(xA + rA, xB + rB, xC + rC);
     const minY = Math.max(yA - rA, yB - rB, yC - rC);
     const maxY = Math.min(yA + rA, yB + rB, yC + rC);
-    
     if (minX >= maxX || minY >= maxY) return 0;
-    
-    const N = 10000;
+
+    const N = 160;
+    const dx = (maxX - minX) / N;
+    const dy = (maxY - minY) / N;
     let hits = 0;
-    const w = maxX - minX;
-    const h = maxY - minY;
-    
-    // Fixed seed for stable display if needed, but random is fine for fast display
     for (let i = 0; i < N; i++) {
-      const px = minX + Math.random() * w;
-      const py = minY + Math.random() * h;
-      
-      if ((px - xA)**2 + (py - yA)**2 <= rA**2 &&
-          (px - xB)**2 + (py - yB)**2 <= rB**2 &&
-          (px - xC)**2 + (py - yC)**2 <= rC**2) {
-        hits++;
+      const px = minX + (i + 0.5) * dx;
+      for (let j = 0; j < N; j++) {
+        const py = minY + (j + 0.5) * dy;
+        if ((px - xA) ** 2 + (py - yA) ** 2 <= rA * rA &&
+            (px - xB) ** 2 + (py - yB) ** 2 <= rB * rB &&
+            (px - xC) ** 2 + (py - yC) ** 2 <= rC * rC) {
+          hits++;
+        }
       }
     }
-    
-    return (w * h) * (hits / N);
+    return hits * dx * dy;
   }
-  
+
+  /**
+   * How far the three circles' union exceeds S, as a probability (0 when
+   * it fits). Always 0 with two sets: pullTogether keeps A∪B inside S.
+   */
+  function overflow() {
+    if (sets !== 3 || !coords) return 0;
+    const g = computeGeometry();
+    const d = (a, b) => Math.hypot(g[`x${a}`] - g[`x${b}`], g[`y${a}`] - g[`y${b}`]);
+    const union = Math.PI * (g.rA ** 2 + g.rB ** 2 + g.rC ** 2)
+      - circleIntersectionArea(g.rA, g.rB, d('A', 'B'))
+      - circleIntersectionArea(g.rA, g.rC, d('A', 'C'))
+      - circleIntersectionArea(g.rB, g.rC, d('B', 'C'))
+      + get3CircleIntersectionArea(g);
+    return Math.max(0, union / (Math.PI * g.C * g.C) - 1);
+  }
+
+  const OVERFLOW_TOL = 1e-4;
+
+  /**
+   * Draw all three circles toward their centroid just far enough that
+   * A∪B∪C fits in S. Always possible: with one center the union is the
+   * largest circle.
+   */
+  function shrinkToFit() {
+    if (overflow() <= OVERFLOW_TOL) return;
+    const names = ['A', 'B', 'C'];
+    const base = { ...coords };
+    const cx = (base.xA + base.xB + base.xC) / 3;
+    const cy = (base.yA + base.yB + base.yC) / 3;
+    const scale = (t) => {
+      for (const n of names) {
+        coords[`x${n}`] = cx + t * (base[`x${n}`] - cx);
+        coords[`y${n}`] = cy + t * (base[`y${n}`] - cy);
+      }
+    };
+    let lo = 0, hi = 1;
+    for (let k = 0; k < 20; k++) {
+      const mid = (lo + hi) / 2;
+      scale(mid);
+      if (overflow() <= OVERFLOW_TOL) lo = mid; else hi = mid;
+    }
+    scale(lo);
+  }
+
+  /**
+   * Move circle `name` toward (x, y), stopping where A∪B∪C would start to
+   * exceed S (or exceed it by more than it already did).
+   */
+  function moveCircle(name, x, y) {
+    const from = { x: coords[`x${name}`], y: coords[`y${name}`] };
+    // A fixed ceiling, so that many small moves can't creep past it
+    const limit = Math.max(overflow(), OVERFLOW_TOL);
+    const place = (t) => {
+      coords[`x${name}`] = from.x + t * (x - from.x);
+      coords[`y${name}`] = from.y + t * (y - from.y);
+      pullTogether(name);
+    };
+    place(1);
+    if (overflow() <= limit) return;
+    let lo = 0, hi = 1;
+    for (let k = 0; k < 20; k++) {
+      const mid = (lo + hi) / 2;
+      place(mid);
+      if (overflow() <= limit) lo = mid; else hi = mid;
+    }
+    place(lo);
+  }
+
   /**
    * Update probability display
    */
@@ -883,6 +958,13 @@ export function render({ model, el }) {
   
   // Initial render
   renderVenn();
+  // The picture is drawn from the pairwise overlaps; it can overfill S
+  // even when the numbers fit.
+  if (inconsistent || overflow() > OVERFLOW_TOL) {
+    shrinkToFit();
+    updateProbsFromCoords();
+    renderVenn();
+  }
   updateProbDisplay();
   updateButtons();
   
@@ -942,9 +1024,7 @@ export function render({ model, el }) {
     const x = e.clientX - rect.left - dragOffset.x;
     const y = e.clientY - rect.top - dragOffset.y;
     
-    coords[`x${dragging}`] = x;
-    coords[`y${dragging}`] = y;
-    pullTogether(dragging);
+    moveCircle(dragging, x, y);
     
     updateProbsFromCoords();
     renderVenn();
@@ -1023,9 +1103,9 @@ export function render({ model, el }) {
     e.preventDefault();
     const size = e.shiftKey ? 20 : 4;
     const geom = computeGeometry();
-    coords[`x${name}`] = Math.max(0, Math.min(geom.width, coords[`x${name}`] + step[0] * size));
-    coords[`y${name}`] = Math.max(0, Math.min(geom.height, coords[`y${name}`] + step[1] * size));
-    pullTogether(name);
+    moveCircle(name,
+      Math.max(0, Math.min(geom.width, coords[`x${name}`] + step[0] * size)),
+      Math.max(0, Math.min(geom.height, coords[`y${name}`] + step[1] * size)));
     updateProbsFromCoords();
     renderVenn();
     updateProbDisplay();
