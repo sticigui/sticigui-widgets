@@ -19,6 +19,7 @@ import { PRNG } from '../../src/sim/prng.mjs';
 import { mean, sd, linearRegression } from '../../src/math/stats-math.mjs';
 import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
 import { linkLabels, announceChanges, describeChart } from '../../src/utils/a11y.mjs';
+import { createAddPointForm } from '../../src/utils/add-point.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
 // Inject styles into document
@@ -223,6 +224,13 @@ export function render({ model, el }) {
   controls2.appendChild(clearButton);
   
   container.appendChild(controls2);
+
+  // Keyboard alternative to clicking the chart
+  container.appendChild(createAddPointForm((x, y) => {
+    addedPoints.push({ x, y });
+    renderChart();
+    updateStats();
+  }));
   
   // Stats display
   const stats = document.createElement('div');

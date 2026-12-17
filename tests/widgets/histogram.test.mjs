@@ -371,6 +371,12 @@ describe('histogram widget (advanced mode)', () => {
     expect(stats.textContent).toMatch(new RegExp(`^Full: n=${CITIES.length}, mean=-?\\d+\\.\\d{2}, SD=\\d+\\.\\d{2}$`));
   });
 
+  test('reports the SD that divides by n, as SticiGui does', async () => {
+    model.state.data = [2, 4, 4, 4, 5, 5, 7, 9];
+    cleanup = await render({ model, el: container });
+    expect(q(container, 'stats-display').textContent).toBe('Full: n=8, mean=5.00, SD=2.00');
+  });
+
   test('labels selected area as Full in advanced mode', async () => {
     model.state.lo = 5;
     model.state.hi = 10;

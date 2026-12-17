@@ -6,7 +6,7 @@
  */
 
 import { fetchData } from '../../src/utils/fetchData.mjs';
-import { mean, sampleSD, normalPDF } from '../../src/math/stats-math.mjs';
+import { mean, sd as populationSD, normalPDF } from '../../src/math/stats-math.mjs';
 import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
 import { linkLabels, announceChanges, describeChart } from '../../src/utils/a11y.mjs';
 import styles from '../../css/sticigui-tailwind.css';
@@ -431,7 +431,7 @@ export async function render({ model, el }) {
       const sortedData = [...varData].sort((a, b) => a - b);
       const n = varData.length;
       const m = mean(varData);
-      const sd = sampleSD(varData);
+      const sd = populationSD(varData);
       const mn = sortedData[0];
       const mx = sortedData[n - 1];
       const lq = getPercentile(sortedData, 25);
@@ -614,13 +614,13 @@ export async function render({ model, el }) {
     }
     
     const fullMean = mean(fullValues);
-    const fullSD = sampleSD(fullValues);
+    const fullSD = populationSD(fullValues);
     
     let text = `Full: n=${fullValues.length}, mean=${fullMean.toFixed(2)}, SD=${fullSD.toFixed(2)}`;
     
     if (restrictedValues.length > 0 && restrictedValues.length !== fullValues.length) {
       const restMean = mean(restrictedValues);
-      const restSD = sampleSD(restrictedValues);
+      const restSD = populationSD(restrictedValues);
       text += ` | Restricted: n=${restrictedValues.length}, mean=${restMean.toFixed(2)}, SD=${restSD.toFixed(2)}`;
     }
     
@@ -750,7 +750,7 @@ export async function render({ model, el }) {
     // Draw normal curve overlay
     if (showNormal) {
       const mu = mean(fullValues);
-      const sigma = sampleSD(fullValues);
+      const sigma = populationSD(fullValues);
       const n = fullValues.length;
       const binWidth = (domain[1] - domain[0]) / bins;
       const scaleFactor = n * binWidth;

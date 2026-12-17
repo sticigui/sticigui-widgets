@@ -85,8 +85,11 @@ widget.
 Where the port had to choose, it follows the original SticiGui JavaScript, which is in
 [pbstark/SticiGui](https://github.com/pbstark/SticiGui) at `Java/sticigui.js`.
 
-- **SD divides by n** (`sd()` in the original). The scatterplot and correlation widgets
-  use it for the SD line, SD lines and summary statistics, so r = Σ(x−x̄)(y−ȳ) / (n·SDx·SDy).
+- **SD divides by n** (`sd()` in the original) wherever a widget reports or uses the SD
+  of a list: histogram and scatterplot statistics, the SD line and SD lines, the normal
+  curves fitted to data, and the SD of sampled values in sampling-dist. So
+  r = Σ(x−x̄)(y−ȳ) / (n·SDx·SDy). The one n−1 SD is the estimated standard error in
+  confidence-intervals, as in the original.
 - **The SD line** passes through the point of averages with slope ±SDy/SDx, its sign
   that of r.
 - **Chi-square in sampling-dist**: the box values are category probabilities

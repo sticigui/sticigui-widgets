@@ -21,6 +21,7 @@ import { mean, sd, linearRegression } from '../../src/math/stats-math.mjs';
 
 import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
 import { linkLabels, announceChanges, describeChart } from '../../src/utils/a11y.mjs';
+import { createAddPointForm } from '../../src/utils/add-point.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
 // Inject styles into document
@@ -233,6 +234,14 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
   controls2.appendChild(statsBtn);
   
   el.appendChild(controls2);
+
+  // Keyboard alternative to clicking the chart (in data units, even in
+  // the residual view)
+  el.appendChild(createAddPointForm((x, y) => {
+    addedPoints.push({ x, y });
+    renderChart();
+    updateStats();
+  }));
   
   // Stats display
   const stats = document.createElement('div');
@@ -942,7 +951,15 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
       const margin = svg._margin;
       if (x >= margin.left && x <= containerRect.width - margin.right &&
           y >= margin.top && y <= containerRect.height - margin.bottom) {
-        addedPoints.push({ x: dataX, y: dataY });
+        // In the residual view the vertical position is a residual; add
+        // the point whose residual from the current line is that value.
+        let pointY = dataY;
+        if (showResiduals) {
+          const xy = getXY(getCombinedData());
+          const fit = linearRegression(xy.x, xy.y);
+          pointY = dataY + fit.slope * dataX + fit.intercept;
+        }
+        addedPoints.push({ x: dataX, y: pointY });
         renderChart();
         updateStats();
       }
