@@ -20,6 +20,7 @@ import {
   tCDF
 } from '../../src/math/stats-math.mjs';
 import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
+import { linkLabels, announceChanges, describeChart } from '../../src/utils/a11y.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
 // Inject styles into document
@@ -364,6 +365,7 @@ function render({ model, el }) {
   const probDisplay = document.createElement('div');
   probDisplay.className = 'sg-mb-4 sg-text-sm sg-text-slate-900 dark:sg-text-stone-200';
   probDisplay.setAttribute('data-testid', 'prob-display');
+  announceChanges(probDisplay);
   container.appendChild(probDisplay);
 
   // SVG container
@@ -406,6 +408,10 @@ function render({ model, el }) {
 
     const prob = calculateProbability(distribution, params, lo, hi);
     probDisplay.textContent = `Selected area: ${(prob * 100).toFixed(4)}%`;
+    const names = { normal: `normal (mean ${mean}, SD ${sd})`, chisquare: `chi-square (${df} degrees of freedom)`, t: `Student's t (${df} degrees of freedom)` };
+    describeChart(svg.node(),
+      `Density curve of the ${names[distribution] ?? distribution} distribution, ` +
+      `area from ${Number(lo).toFixed(2)} to ${Number(hi).toFixed(2)} shaded: ${(prob * 100).toFixed(2)}%.`);
   }
 
   // Event listeners
@@ -477,6 +483,7 @@ function render({ model, el }) {
   resizeObserver.observe(svgContainer);
 
   // Append container to element
+  linkLabels(container);
   el.appendChild(container);
 
   // Initial render

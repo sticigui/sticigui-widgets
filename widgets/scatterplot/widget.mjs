@@ -20,6 +20,7 @@ import { fetchData } from '../../src/utils/fetchData.mjs';
 import { mean, sd, linearRegression } from '../../src/math/stats-math.mjs';
 
 import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
+import { linkLabels, announceChanges, describeChart } from '../../src/utils/a11y.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
 // Inject styles into document
@@ -237,6 +238,7 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
   const stats = document.createElement('div');
   stats.className = 'sg-bg-slate-50 dark:sg-bg-stone-800/50 sg-rounded-lg sg-border sg-border-slate-200 dark:sg-border-stone-700 sg-p-4 sg-mb-6';
   stats.setAttribute('data-testid', 'stats-display');
+  announceChanges(stats);
   el.appendChild(stats);
   
   // Chart container
@@ -604,6 +606,21 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
     const combined = getCombinedData();
     let { x, y } = getXY(combined);
     
+    const overlays = [
+      showPointOfAverages && 'point of averages',
+      showSDLines && 'SD lines',
+      showSDLine && 'SD line',
+      showGraphOfAverages && 'graph of averages',
+      showRegression && (showResiduals ? 'zero line' : 'regression line'),
+    ].filter(Boolean);
+    describeChart(svg, x.length === 0
+      ? 'Scatterplot with no points.'
+      : (showResiduals
+          ? `Residual plot of ${yVar} against ${xVar}, ${x.length} points`
+          : `Scatterplot of ${yVar} against ${xVar}, ${x.length} points, ` +
+            `correlation r = ${linearRegression(x, y).r.toFixed(3)}`) +
+        (overlays.length ? `, showing the ${overlays.join(', ')}.` : '.'));
+
     if (x.length === 0 || y.length === 0) {
       return;
     }
@@ -1006,6 +1023,7 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
     updateStats();
   });
   
+  linkLabels(el);
   svg.addEventListener('click', handleClick);
 
   listDataBtn.addEventListener('click', showDataModal);

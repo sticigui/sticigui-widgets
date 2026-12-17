@@ -17,6 +17,7 @@ import { select } from 'd3-selection';
 import { line } from 'd3-shape';
 import { binomialPMF, binomialCDFRange, normalPDF } from '../../src/math/stats-math.mjs';
 import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
+import { linkLabels, announceChanges, describeChart } from '../../src/utils/a11y.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
 // Inject styles into document
@@ -144,6 +145,7 @@ export default {
     // Create probability display
     const probDisplay = document.createElement('div');
     probDisplay.className = 'sg-mb-4 sg-text-sm sg-text-slate-900 dark:sg-text-stone-200';
+    announceChanges(probDisplay);
     container.appendChild(probDisplay);
 
     // Create SVG container
@@ -310,6 +312,10 @@ export default {
       // Update probability display
       const prob = binomialCDFRange(lo, hi, n, p);
       probDisplay.textContent = `P(${lo} ≤ X ≤ ${hi}) = ${prob.toFixed(6)} = ${(prob * 100).toFixed(4)}%`;
+      describeChart(svg.node(),
+        `Histogram of binomial probabilities for 0 to ${n} successes with p = ${p}, ` +
+        `bars ${lo} to ${hi} highlighted: P(${lo} ≤ X ≤ ${hi}) = ${prob.toFixed(4)}.` +
+        (showNormal ? ' Normal approximation curve shown.' : ''));
     }
 
     // Event handlers
@@ -396,6 +402,7 @@ export default {
     resizeObserver.observe(svgContainer);
 
     // Append to element BEFORE initial render so dimensions are available
+    linkLabels(container);
     el.appendChild(container);
 
     // Initial render - use requestAnimationFrame to ensure layout is complete

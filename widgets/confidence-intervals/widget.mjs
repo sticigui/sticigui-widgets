@@ -15,6 +15,7 @@
 import { PRNG } from '../../src/sim/prng.mjs';
 import { tQuantile } from '../../src/math/stats-math.mjs';
 import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
+import { linkLabels, announceChanges, describeChart } from '../../src/utils/a11y.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
 // Inject styles into document
@@ -147,6 +148,7 @@ export function render({ model, el }) {
   const summary = document.createElement('div');
   summary.className = 'sg-mb-4 sg-text-sm sg-text-slate-900 dark:sg-text-stone-200';
   summary.setAttribute('data-testid', 'coverage-summary');
+  announceChanges(summary);
   container.appendChild(summary);
   
   // Chart container
@@ -166,6 +168,7 @@ export function render({ model, el }) {
   svg.style.width = '100%';
   svg.style.minHeight = '100%';
   chartContainer.appendChild(svg);
+  describeChart(svg, 'Confidence interval chart, empty until a sample is taken.');
   
   /**
    * Update coverage summary
@@ -250,6 +253,13 @@ export function render({ model, el }) {
     while (svg.firstChild) {
       svg.removeChild(svg.firstChild);
     }
+
+    const covering = intervals.filter(ci => ci.covers).length;
+    describeChart(svg, intervals.length === 0
+      ? 'Confidence interval chart, empty until a sample is taken.'
+      : `${intervals.length} ${(confidence * 100).toFixed(0)}% confidence intervals for the ` +
+        `population mean from samples of size ${n}; ${covering} cover the true mean, ` +
+        `${intervals.length - covering} miss it.`);
     
     if (intervals.length === 0) {
       return;
@@ -395,6 +405,7 @@ export function render({ model, el }) {
   });
   
   // Append to element
+  linkLabels(container);
   el.appendChild(container);
   
   // Initial render

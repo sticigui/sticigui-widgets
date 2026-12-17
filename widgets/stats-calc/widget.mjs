@@ -6,6 +6,7 @@
  */
 
 import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
+import { linkLabels, announceChanges, describeChart } from '../../src/utils/a11y.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
 // Inject styles into document
@@ -98,6 +99,7 @@ export function render({ model, el }) {
   displayEl.style.wordBreak = 'break-all';
   displayEl.textContent = display;
   displayEl.setAttribute('data-testid', 'display');
+  announceChanges(displayEl);
   container.appendChild(displayEl);
 
   // Update display
@@ -438,6 +440,7 @@ export function render({ model, el }) {
   container.appendChild(statRow);
 
   // Append container to element
+  linkLabels(container);
   el.appendChild(container);
 
   // No cleanup needed

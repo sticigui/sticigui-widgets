@@ -5,6 +5,7 @@ import { PRNG } from '../../src/sim/prng.mjs';
 import { mean, sampleSD, sd, normalPDF, normalCDFRange } from '../../src/math/stats-math.mjs';
 import { bin } from 'd3-array';
 import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
+import { linkLabels, announceChanges, describeChart } from '../../src/utils/a11y.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
 function injectStyles(el) {
@@ -107,6 +108,7 @@ export function render({ model, el }) {
   boxInput.style.width = '150px';
   boxInput.value = populationValues.join(', ');
   boxInput.setAttribute('data-testid', 'population-values');
+  boxInput.setAttribute('aria-label', 'Box tickets, separated by commas');
   boxInputGroup.appendChild(boxInput);
   
   const replaceGroup = document.createElement('div');
@@ -174,7 +176,7 @@ export function render({ model, el }) {
   areaFromInput.type = 'number'; areaFromInput.className = 'sg-px-3 sg-py-2 sg-text-sm sg-border sg-border-slate-300 dark:sg-border-stone-700 sg-rounded-md sg-bg-white dark:sg-bg-stone-900 sg-text-slate-900 dark:sg-text-stone-100 sg-shadow-sm sg-transition-colors hover:sg-border-slate-400 dark:hover:sg-border-stone-500 sg-focus:outline-none sg-focus:ring-2 sg-focus:ring-blue-500 sg-focus:border-blue-500'; areaFromInput.style.width = '70px';
   areaFromInput.value = lo !== null ? lo : '';
   areaFromInput.setAttribute('data-testid', 'area-from-input');
-  const toLabel = document.createElement('span');
+  const toLabel = document.createElement('label');
   toLabel.className = 'sg-text-sm sg-font-medium sg-text-slate-700 dark:sg-text-stone-300'; toLabel.textContent = 'to:';
   const areaToInput = document.createElement('input');
   areaToInput.type = 'number'; areaToInput.className = 'sg-px-3 sg-py-2 sg-text-sm sg-border sg-border-slate-300 dark:sg-border-stone-700 sg-rounded-md sg-bg-white dark:sg-bg-stone-900 sg-text-slate-900 dark:sg-text-stone-100 sg-shadow-sm sg-transition-colors hover:sg-border-slate-400 dark:hover:sg-border-stone-500 sg-focus:outline-none sg-focus:ring-2 sg-focus:ring-blue-500 sg-focus:border-blue-500'; areaToInput.style.width = '70px';
@@ -222,6 +224,7 @@ export function render({ model, el }) {
   theoStats.setAttribute('data-testid', 'theoretical-stats');
   empStats.setAttribute('data-testid', 'empirical-stats');
   areaStats.setAttribute('data-testid', 'area-stats');
+  announceChanges(empStats);
   
   statsDashboard.append(boxStats, theoStats, empStats, areaStats);
   
@@ -234,8 +237,10 @@ export function render({ model, el }) {
   mainSvg.style.width = '100%';
   mainSvg.style.height = '400px';
   chartContainer.appendChild(mainSvg);
+  describeChart(mainSvg, 'Histogram of the sample statistic, empty until samples are taken.');
   
   container.append(configControls, sampleControls, highlightControls, statsDashboard, chartContainer);
+  linkLabels(container);
   el.appendChild(container);
   
   // Logic Functions
@@ -533,6 +538,11 @@ export function render({ model, el }) {
       areaHtml += `Normal approx: 0%`;
     }
     areaStats.innerHTML = areaHtml;
+    const statName = { mean: 'sample mean', sum: 'sample sum', variance: 'sample variance', chi_square: 'chi-square statistic' }[statistic] ?? statistic;
+    describeChart(mainSvg, sampleStats.length === 0
+      ? `Histogram of the ${statName} for samples of size ${sampleSize}, empty until samples are taken.`
+      : `Histogram of the ${statName} from ${sampleStats.length} samples of size ${sampleSize}: ` +
+        `mean ${sMean.toFixed(4)}, SD ${sSD.toFixed(4)}; expected value ${eStat.toFixed(4)}, SE ${seStat.toFixed(4)}.`);
   }
   
   function refresh() {

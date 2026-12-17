@@ -18,6 +18,7 @@
 import { PRNG } from '../../src/sim/prng.mjs';
 import { mean, sd, linearRegression } from '../../src/math/stats-math.mjs';
 import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
+import { linkLabels, announceChanges, describeChart } from '../../src/utils/a11y.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
 // Inject styles into document
@@ -227,6 +228,7 @@ export function render({ model, el }) {
   const stats = document.createElement('div');
   stats.className = 'sg-bg-slate-50 dark:sg-bg-stone-800/50 sg-rounded-lg sg-border sg-border-slate-200 dark:sg-border-stone-700 sg-p-4 sg-mb-6';
   stats.setAttribute('data-testid', 'stats-display');
+  announceChanges(stats);
   container.appendChild(stats);
   
   // Chart container
@@ -316,6 +318,17 @@ export function render({ model, el }) {
     }
     
     const data = getCombinedData();
+
+    const overlays = [
+      showSDLines && 'SD lines',
+      showSDLine && 'SD line',
+      showRegression && 'regression line',
+    ].filter(Boolean);
+    describeChart(svg, data.x.length === 0
+      ? 'Scatterplot with no points.'
+      : `Scatterplot of ${data.x.length} points, correlation ` +
+        `r = ${linearRegression(data.x, data.y).r.toFixed(3)}` +
+        (overlays.length ? `, showing the ${overlays.join(', ')}.` : '.'));
     
     if (data.x.length === 0) {
       return;
@@ -618,6 +631,7 @@ export function render({ model, el }) {
   
   svg.addEventListener('click', handleClick);
   
+  linkLabels(container);
   el.appendChild(container);
   
   // Initial render

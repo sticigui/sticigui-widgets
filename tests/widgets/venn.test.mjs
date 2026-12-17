@@ -390,6 +390,34 @@ describe('Venn widget, 2 sets', () => {
       expect(model.get('pab')).toBe(before);
     });
 
+    it('makes each circle a focusable control and hides the drawing', () => {
+      mount(model);
+      const svg = q(container, 'venn-svg');
+      const circles = svg.querySelectorAll('[tabindex="0"]');
+      expect([...circles].map((c) => c.getAttribute('aria-label'))).toEqual(['Circle A', 'Circle B']);
+      for (const child of svg.children) {
+        if (!child.hasAttribute('tabindex')) expect(child.getAttribute('aria-hidden')).toBe('true');
+      }
+      expect(svg.getAttribute('aria-label')).toMatch(/Venn diagram of A and B/);
+    });
+
+    it('moves the focused circle with the arrow keys and keeps focus on it', () => {
+      mount(model);
+      const before = model.get('pab');
+      const startX = circleCenter(container, 'circle-a').x;
+      q(container, 'circle-a').focus();
+      const press = (key, shiftKey = false) =>
+        document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, shiftKey, bubbles: true, cancelable: true }));
+      press('ArrowRight');
+      expect(circleCenter(container, 'circle-a').x).toBeCloseTo(startX + 4, 6);
+      press('ArrowRight', true);
+      expect(circleCenter(container, 'circle-a').x).toBeCloseTo(startX + 24, 6);
+      expect(document.activeElement).toBe(q(container, 'circle-a'));
+      expect(model.get('pab')).toBeGreaterThan(before);
+      for (let i = 0; i < 30; i++) press('ArrowLeft', true);
+      expect(model.get('pab')).toBe(0);
+    });
+
     it('keeps the dragged geometry when P(A) changes', () => {
       mount(model);
       const a = circleCenter(container, 'circle-a');

@@ -1,4 +1,5 @@
 import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
+import { linkLabels, announceChanges } from '../../src/utils/a11y.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
 // Inject styles into document
@@ -332,6 +333,7 @@ export function render({ model, el }) {
   const probDisplay = document.createElement('div');
   probDisplay.className = 'sg-mb-4 sg-text-sm sg-text-slate-900 dark:sg-text-stone-200';
   probDisplay.setAttribute('data-testid', 'prob-display');
+  announceChanges(probDisplay);
   container.appendChild(probDisplay);
   
   // SVG container
@@ -348,6 +350,7 @@ export function render({ model, el }) {
   svg.style.width = '100%';
   svg.style.height = '100%';
   svg.setAttribute('data-testid', 'venn-svg');
+  svg.setAttribute('role', 'group');
   svgContainer.appendChild(svg);
   
   /**
@@ -845,6 +848,26 @@ export function render({ model, el }) {
       labelC.setAttribute('data-testid', 'label-c');
       svg.appendChild(labelC);
     }
+
+    // Screen readers: describe the diagram, hide the drawing, and expose
+    // each circle as a control moved with the arrow keys.
+    const shown = highlightOptions.find(o => o.value === highlight)?.label ?? highlight;
+    svg.setAttribute('aria-label',
+      `Venn diagram of ${sets === 3 ? 'A, B and C' : 'A and B'} in S, ${shown} highlighted. ` +
+      'Tab to a circle and use the arrow keys to move it.');
+    for (const child of svg.children) {
+      const name = { 'circle-a': 'A', 'circle-b': 'B', 'circle-c': 'C' }[child.getAttribute('data-testid')];
+      if (!name) {
+        child.setAttribute('aria-hidden', 'true');
+        continue;
+      }
+      child.dataset.circle = name;
+      child.setAttribute('tabindex', '0');
+      child.setAttribute('role', 'button');
+      child.setAttribute('aria-roledescription', 'movable circle');
+      child.setAttribute('aria-label', `Circle ${name}`);
+      child.style.outline = 'none';
+    }
   }
   
   /**
@@ -855,6 +878,7 @@ export function render({ model, el }) {
   }
   
   // Append container to element
+  linkLabels(container);
   el.appendChild(container);
   
   // Initial render
@@ -990,6 +1014,35 @@ export function render({ model, el }) {
     }
   }
 
+  // Keyboard: arrow keys move the focused circle (Shift for bigger steps).
+  const KEY_STEPS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  function handleKeyDown(e) {
+    const name = e.target.dataset?.circle;
+    const step = KEY_STEPS[e.key];
+    if (!name || !step || !coords) return;
+    e.preventDefault();
+    const size = e.shiftKey ? 20 : 4;
+    const geom = computeGeometry();
+    coords[`x${name}`] = Math.max(0, Math.min(geom.width, coords[`x${name}`] + step[0] * size));
+    coords[`y${name}`] = Math.max(0, Math.min(geom.height, coords[`y${name}`] + step[1] * size));
+    pullTogether(name);
+    updateProbsFromCoords();
+    renderVenn();
+    updateProbDisplay();
+    svg.querySelector(`[data-circle="${name}"]`)?.focus();
+  }
+
+  // Show keyboard focus by thickening the focused circle's outline.
+  function handleFocusIn(e) {
+    if (e.target.dataset?.circle) e.target.setAttribute('stroke-width', '5');
+  }
+  function handleFocusOut(e) {
+    if (e.target.dataset?.circle) e.target.setAttribute('stroke-width', '2');
+  }
+
+  svg.addEventListener('keydown', handleKeyDown);
+  svg.addEventListener('focusin', handleFocusIn);
+  svg.addEventListener('focusout', handleFocusOut);
   svg.addEventListener('pointerdown', handlePointerDown);
   svg.addEventListener('touchstart', handleTouchStart, { passive: false });
   window.addEventListener('pointermove', handlePointerMove);
@@ -999,6 +1052,9 @@ export function render({ model, el }) {
   // Cleanup
   return () => {
     cleanupDarkMode();
+    svg.removeEventListener('keydown', handleKeyDown);
+    svg.removeEventListener('focusin', handleFocusIn);
+    svg.removeEventListener('focusout', handleFocusOut);
     svg.removeEventListener('pointerdown', handlePointerDown);
     svg.removeEventListener('touchstart', handleTouchStart);
     window.removeEventListener('pointermove', handlePointerMove);

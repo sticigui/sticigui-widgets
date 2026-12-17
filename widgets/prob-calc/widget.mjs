@@ -21,6 +21,7 @@ import {
   sampleSD
 } from '../../src/math/stats-math.mjs';
 import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
+import { linkLabels, announceChanges, describeChart } from '../../src/utils/a11y.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
 // Inject styles into document
@@ -445,6 +446,7 @@ export function render({ model, el }) {
     resultsContainer.style.fontSize = '1rem';
   }
   resultsContainer.setAttribute('data-testid', 'results-container');
+  announceChanges(resultsContainer);
   
   const probResult = document.createElement(presentationMode === 'table' ? 'div' : 'span');
   if (presentationMode === 'table') {
@@ -591,6 +593,7 @@ export function render({ model, el }) {
   updateResults();
   
   // Append container to el
+  linkLabels(container);
   el.appendChild(container);
 
   // Event listeners

@@ -8,6 +8,7 @@
 import { fetchData } from '../../src/utils/fetchData.mjs';
 import { mean, sampleSD, normalPDF } from '../../src/math/stats-math.mjs';
 import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
+import { linkLabels, announceChanges, describeChart } from '../../src/utils/a11y.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
 // Inject styles into the widget container to ensure it penetrates any Shadow DOM
@@ -268,6 +269,7 @@ export async function render({ model, el }) {
   const propDisplay = document.createElement('div');
   propDisplay.className = 'sg-mb-4 sg-text-sm sg-text-slate-900 dark:sg-text-stone-200';
   propDisplay.setAttribute('data-testid', 'prop-display');
+  announceChanges(propDisplay);
   container.appendChild(propDisplay);
 
   
@@ -607,6 +609,7 @@ export async function render({ model, el }) {
     
     if (fullValues.length === 0) {
       stats.textContent = 'No data';
+      describeChart(svg, 'Histogram with no data.');
       return;
     }
     
@@ -640,6 +643,9 @@ export async function render({ model, el }) {
       
       propDisplay.textContent = propText;
     }
+    const of = variable && variable !== 'value' ? ` of ${variable}` : '';
+    describeChart(svg, `Histogram of ${fullValues.length} values${of} in ${bins} bins.` +
+      (propDisplay?.textContent ? ` ${propDisplay.textContent}.` : ''));
     
     if (!advanced) {
       stats.style.display = 'none';
@@ -956,6 +962,7 @@ export async function render({ model, el }) {
       
       restrictionsRows.appendChild(row);
     });
+    linkLabels(container);
   }
   
   // Event handlers
@@ -1078,6 +1085,7 @@ export async function render({ model, el }) {
     updateStats();
   });
   
+  linkLabels(container);
   el.appendChild(container);
   
   // Initial load

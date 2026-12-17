@@ -97,9 +97,9 @@
     // Test 1: Cities dataset
     const model1 = {
       attributes: { 
-        dataset: 'cities',
-        x_var: 'unemployment_rate',
-        y_var: 'homeless_rate',
+        data: '../../public-data/cities.json',
+        x_var: 'Unemployed per 1000',
+        y_var: 'Homeless per 1000',
         show_point_of_averages: false,
         show_sd_lines: false,
         show_sd_line: false,
@@ -117,7 +117,7 @@
     // Test 2: CCV dataset with overlays
     const model2 = {
       attributes: {
-        dataset: 'ccv',
+        data: '../../public-data/ccv.json',
         x_var: 'HC',
         y_var: 'CO',
         show_point_of_averages: true,
@@ -137,9 +137,9 @@
     // Test 3: GMAT dataset with residual view option
     const model3 = {
       attributes: {
-        dataset: 'gmat',
-        x_var: 'quant',
-        y_var: 'mgpa',
+        data: '../../public-data/gmat.json',
+        x_var: 'Quant. GMAT',
+        y_var: '1st year MBA GPA',
         show_point_of_averages: false,
         show_sd_lines: false,
         show_sd_line: false,
