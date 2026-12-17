@@ -169,9 +169,9 @@ export function render({ model, el }) {
   const chartContainer = document.createElement('div');
   chartContainer.style.width = '100%';
   chartContainer.style.height = '400px';
-  chartContainer.style.border = `1px solid ${getCSSVar('--widget-border-light', container)}`;
+  chartContainer.style.border = '1px solid var(--widget-border-light)';
   chartContainer.style.borderRadius = '4px';
-  chartContainer.style.background = getCSSVar('--widget-bg-primary', container);
+  chartContainer.style.background = 'var(--widget-bg-primary)';
   chartContainer.style.position = 'relative';
   chartContainer.style.overflowY = 'auto';
   chartContainer.setAttribute('data-testid', 'chart-container');

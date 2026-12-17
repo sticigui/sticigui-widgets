@@ -69,6 +69,7 @@ function computeBins(data, numBins) {
  * Render the histogram with normal curve overlay
  */
 function renderHistogramWithNormal(svg, width, height, data, numBins, lo, hi, xLabel) {
+  const container = (svg.node ? svg.node() : svg).closest('.sg-widget-root');
   const margin = { top: 20, right: 20, bottom: 50, left: 60 };
   const innerWidth = width - margin.left - margin.right;
   const innerHeight = height - margin.top - margin.bottom;

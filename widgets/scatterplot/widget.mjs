@@ -89,8 +89,6 @@ export async function render({ model, el }) {
   let showResiduals = model.get('show_residuals') || false;
   let includeAddedPoints = model.get('include_added_points') || true;
   
-  const darkMode = isDarkMode(el);
-  
   // Load data from URL, inline array, or object with named datasets
   let datasets = {};
   let datasetNames = [];
@@ -252,9 +250,9 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
   const chartContainer = document.createElement('div');
   chartContainer.style.width = '100%';
   chartContainer.style.height = '500px';
-  chartContainer.style.border = `1px solid ${getCSSVar('--widget-border-light', el)}`;
+  chartContainer.style.border = '1px solid var(--widget-border-light)';
   chartContainer.style.borderRadius = '4px';
-  chartContainer.style.background = getCSSVar('--widget-bg-primary', el);
+  chartContainer.style.background = 'var(--widget-bg-primary)';
   chartContainer.setAttribute('data-testid', 'chart-container');
   el.appendChild(chartContainer);
   

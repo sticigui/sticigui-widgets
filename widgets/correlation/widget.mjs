@@ -245,7 +245,7 @@ export function render({ model, el }) {
   const chartContainer = document.createElement('div');
   chartContainer.className = 'widget-chart-container';
   chartContainer.style.height = '500px';
-  chartContainer.style.border = `1px solid ${getCSSVar('--widget-border-light', container)}`;
+  chartContainer.style.border = '1px solid var(--widget-border-light)';
   chartContainer.style.borderRadius = '4px';
   chartContainer.setAttribute('data-testid', 'chart-container');
   container.appendChild(chartContainer);

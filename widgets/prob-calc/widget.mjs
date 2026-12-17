@@ -330,7 +330,7 @@ export function render({ model, el }) {
   if (presentationMode === 'table') {
     paramsContainer.style.marginBottom = '1rem';
     paramsContainer.style.padding = '1rem';
-    paramsContainer.style.background = getCSSVar('--widget-bg-secondary', container);
+    paramsContainer.style.background = 'var(--widget-bg-secondary)';
     paramsContainer.style.borderRadius = '4px';
   } else {
     paramsContainer.style.display = 'inline-block';
@@ -349,7 +349,7 @@ export function render({ model, el }) {
   if (presentationMode === 'table') {
     boundsContainer.style.marginBottom = '1rem';
     boundsContainer.style.padding = '1rem';
-    boundsContainer.style.background = getCSSVar('--widget-bg-secondary', container);
+    boundsContainer.style.background = 'var(--widget-bg-secondary)';
     boundsContainer.style.borderRadius = '4px';
     
     const boundsTitle = document.createElement('div');
@@ -453,7 +453,7 @@ export function render({ model, el }) {
   const resultsContainer = document.createElement(presentationMode === 'table' ? 'div' : 'span');
   if (presentationMode === 'table') {
     resultsContainer.style.padding = '1rem';
-    resultsContainer.style.background = getCSSVar('--widget-bg-secondary', container);
+    resultsContainer.style.background = 'var(--widget-bg-secondary)';
     resultsContainer.style.borderRadius = '4px';
     resultsContainer.style.fontSize = '1rem';
   } else {
