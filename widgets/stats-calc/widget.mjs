@@ -67,6 +67,26 @@ export function render({ model, el }) {
   // Create container
   const container = document.createElement('div');
   container.className = 'sg-font-sans sg-p-6 sg-max-w-[800px] sg-bg-white dark:sg-bg-stone-950 sg-rounded-xl sg-shadow-sm sg-border sg-border-slate-200 dark:sg-border-stone-800 sg-text-slate-900 dark:sg-text-stone-100 sg-widget-root sg-transition-colors';
+  // Observe document for dark mode changes
+  const checkDarkMode = () => {
+    if (document.documentElement.classList.contains('dark')) {
+      container.classList.add('dark');
+    } else {
+      container.classList.remove('dark');
+    }
+  };
+  checkDarkMode();
+
+  const darkModeObserver = new MutationObserver(() => {
+    checkDarkMode();
+    // re-render the chart if needed to update internal SVG colors
+    if (typeof updateDisplay === 'function') updateDisplay();
+  });
+  darkModeObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['class']
+  });
+
   container.style.maxWidth = '400px';
 
   // Title (optional)
@@ -437,7 +457,8 @@ export function render({ model, el }) {
   el.appendChild(container);
 
   // No cleanup needed
-  return () => {};
+  return () => {
+    if (typeof darkModeObserver !== "undefined") darkModeObserver.disconnect();};
 }
 
 export default { render };

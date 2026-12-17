@@ -30,8 +30,8 @@ function injectStyles(el) {
 }
 
 // Helper to get CSS variable value
-function getCSSVar(name) {
-  const root = document.querySelector('.sg-widget-root') || document.documentElement;
+function getCSSVar(name, rootElement) {
+  const root = rootElement || document.querySelector('.sg-widget-root') || document.documentElement;
   const val = getComputedStyle(root).getPropertyValue(name).trim();
   if (val) return val;
   const fallbacks = {
@@ -74,6 +74,26 @@ export function render({ model, el }) {
   // Create container
   const container = document.createElement('div');
   container.className = 'sg-font-sans sg-p-6 sg-max-w-[800px] sg-bg-white dark:sg-bg-stone-950 sg-rounded-xl sg-shadow-sm sg-border sg-border-slate-200 dark:sg-border-stone-800 sg-text-slate-900 dark:sg-text-stone-100 sg-widget-root sg-transition-colors';
+  // Observe document for dark mode changes
+  const checkDarkMode = () => {
+    if (document.documentElement.classList.contains('dark')) {
+      container.classList.add('dark');
+    } else {
+      container.classList.remove('dark');
+    }
+  };
+  checkDarkMode();
+
+  const darkModeObserver = new MutationObserver(() => {
+    checkDarkMode();
+    // re-render the chart if needed to update internal SVG colors
+    if (typeof renderChart === 'function') renderChart();
+  });
+  darkModeObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['class']
+  });
+
   
   // Title (optional)
   if (title) {
@@ -225,7 +245,7 @@ export function render({ model, el }) {
   const chartContainer = document.createElement('div');
   chartContainer.className = 'widget-chart-container';
   chartContainer.style.height = '500px';
-  chartContainer.style.border = `1px solid ${getCSSVar('--widget-border-light')}`;
+  chartContainer.style.border = `1px solid ${getCSSVar('--widget-border-light', container)}`;
   chartContainer.style.borderRadius = '4px';
   chartContainer.setAttribute('data-testid', 'chart-container');
   container.appendChild(chartContainer);
@@ -357,7 +377,7 @@ export function render({ model, el }) {
         line.setAttribute('y1', margin.top);
         line.setAttribute('x2', xScale(x));
         line.setAttribute('y2', margin.top + chartHeight);
-        line.setAttribute('stroke', getCSSVar('--widget-accent'));
+        line.setAttribute('stroke', getCSSVar('--widget-accent', container));
         line.setAttribute('stroke-width', '1');
         line.setAttribute('stroke-dasharray', '4');
         line.setAttribute('data-testid', 'sd-line-vertical');
@@ -371,7 +391,7 @@ export function render({ model, el }) {
         line.setAttribute('y1', yScale(y));
         line.setAttribute('x2', margin.left + chartWidth);
         line.setAttribute('y2', yScale(y));
-        line.setAttribute('stroke', getCSSVar('--widget-accent'));
+        line.setAttribute('stroke', getCSSVar('--widget-accent', container));
         line.setAttribute('stroke-width', '1');
         line.setAttribute('stroke-dasharray', '4');
         line.setAttribute('data-testid', 'sd-line-horizontal');
@@ -392,7 +412,7 @@ export function render({ model, el }) {
       line.setAttribute('y1', yScale(y1));
       line.setAttribute('x2', xScale(x2));
       line.setAttribute('y2', yScale(y2));
-      line.setAttribute('stroke', getCSSVar('--widget-chart-line'));
+      line.setAttribute('stroke', getCSSVar('--widget-chart-line', container));
       line.setAttribute('stroke-width', '2');
       line.setAttribute('data-testid', 'sd-line');
       chartGroup.appendChild(line);
@@ -411,7 +431,7 @@ export function render({ model, el }) {
       line.setAttribute('y1', yScale(y1));
       line.setAttribute('x2', xScale(x2));
       line.setAttribute('y2', yScale(y2));
-      line.setAttribute('stroke', getCSSVar('--widget-chart-line'));
+      line.setAttribute('stroke', getCSSVar('--widget-chart-line', container));
       line.setAttribute('stroke-width', '2');
       line.setAttribute('data-testid', 'regression-line');
       chartGroup.appendChild(line);
@@ -423,8 +443,8 @@ export function render({ model, el }) {
       circle.setAttribute('cx', xScale(dataX[i]));
       circle.setAttribute('cy', yScale(dataY[i]));
       circle.setAttribute('r', '3');
-      circle.setAttribute('fill', getCSSVar('--widget-primary'));
-      circle.setAttribute('stroke', getCSSVar('--widget-border-dark'));
+      circle.setAttribute('fill', getCSSVar('--widget-primary', container));
+      circle.setAttribute('stroke', getCSSVar('--widget-border-dark', container));
       circle.setAttribute('stroke-width', '0.5');
       circle.setAttribute('data-testid', 'data-point');
       chartGroup.appendChild(circle);
@@ -436,8 +456,8 @@ export function render({ model, el }) {
       circle.setAttribute('cx', xScale(point.x));
       circle.setAttribute('cy', yScale(point.y));
       circle.setAttribute('r', '4');
-      circle.setAttribute('fill', getCSSVar('--widget-chart-line'));
-      circle.setAttribute('stroke', getCSSVar('--widget-chart-line'));
+      circle.setAttribute('fill', getCSSVar('--widget-chart-line', container));
+      circle.setAttribute('stroke', getCSSVar('--widget-chart-line', container));
       circle.setAttribute('stroke-width', '1');
       circle.setAttribute('data-testid', 'added-point');
       chartGroup.appendChild(circle);
@@ -449,7 +469,7 @@ export function render({ model, el }) {
     xAxis.setAttribute('y1', margin.top + chartHeight);
     xAxis.setAttribute('x2', margin.left + chartWidth);
     xAxis.setAttribute('y2', margin.top + chartHeight);
-    xAxis.setAttribute('stroke', getCSSVar('--widget-border-dark'));
+    xAxis.setAttribute('stroke', getCSSVar('--widget-border-dark', container));
     xAxis.setAttribute('stroke-width', '1');
     chartGroup.appendChild(xAxis);
     
@@ -458,7 +478,7 @@ export function render({ model, el }) {
     yAxis.setAttribute('y1', margin.top);
     yAxis.setAttribute('x2', margin.left);
     yAxis.setAttribute('y2', margin.top + chartHeight);
-    yAxis.setAttribute('stroke', getCSSVar('--widget-border-dark'));
+    yAxis.setAttribute('stroke', getCSSVar('--widget-border-dark', container));
     yAxis.setAttribute('stroke-width', '1');
     chartGroup.appendChild(yAxis);
     
@@ -469,7 +489,7 @@ export function render({ model, el }) {
       label.setAttribute('x', xScale(tick));
       label.setAttribute('y', margin.top + chartHeight + 20);
       label.setAttribute('text-anchor', 'middle');
-      label.setAttribute('fill', getCSSVar('--widget-text-primary'));
+      label.setAttribute('fill', getCSSVar('--widget-text-primary', container));
       label.setAttribute('font-size', '0.75rem');
       label.textContent = tick.toFixed(1);
       chartGroup.appendChild(label);
@@ -482,7 +502,7 @@ export function render({ model, el }) {
       label.setAttribute('y', yScale(tick));
       label.setAttribute('text-anchor', 'end');
       label.setAttribute('dominant-baseline', 'middle');
-      label.setAttribute('fill', getCSSVar('--widget-text-primary'));
+      label.setAttribute('fill', getCSSVar('--widget-text-primary', container));
       label.setAttribute('font-size', '0.75rem');
       label.textContent = tick.toFixed(1);
       chartGroup.appendChild(label);
@@ -493,7 +513,7 @@ export function render({ model, el }) {
     xLabel.setAttribute('x', margin.left + chartWidth / 2);
     xLabel.setAttribute('y', margin.top + chartHeight + 40);
     xLabel.setAttribute('text-anchor', 'middle');
-    xLabel.setAttribute('fill', getCSSVar('--widget-text-primary'));
+    xLabel.setAttribute('fill', getCSSVar('--widget-text-primary', container));
     xLabel.setAttribute('font-size', '0.875rem');
     xLabel.textContent = 'X';
     chartGroup.appendChild(xLabel);
@@ -502,7 +522,7 @@ export function render({ model, el }) {
     yLabel.setAttribute('x', margin.left - 45);
     yLabel.setAttribute('y', margin.top + chartHeight / 2);
     yLabel.setAttribute('text-anchor', 'middle');
-    yLabel.setAttribute('fill', getCSSVar('--widget-text-primary'));
+    yLabel.setAttribute('fill', getCSSVar('--widget-text-primary', container));
     yLabel.setAttribute('font-size', '0.875rem');
     yLabel.setAttribute('transform', `rotate(-90, ${margin.left - 45}, ${margin.top + chartHeight / 2})`);
     yLabel.textContent = 'Y';
@@ -600,6 +620,7 @@ export function render({ model, el }) {
   
   // Cleanup
   return () => {
+    if (typeof darkModeObserver !== "undefined") darkModeObserver.disconnect();
     svg.removeEventListener('click', handleClick);
   };
 }

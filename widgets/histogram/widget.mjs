@@ -7,7 +7,6 @@
 
 import { fetchData } from '../../src/utils/fetchData.mjs';
 import { mean, sampleSD, normalPDF } from '../../src/math/stats-math.mjs';
-import { isDarkMode, onDarkModeChange } from '../../src/utils/dark-mode.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
 // Inject styles into the widget container to ensure it penetrates any Shadow DOM
@@ -79,20 +78,25 @@ export async function render({ model, el }) {
     container.appendChild(titleEl);
   }
   
-  // Setup dark mode sync
-  const updateDarkMode = () => {
-    if (isDarkMode(container)) {
+  // Observe document for dark mode changes
+  const checkDarkMode = () => {
+    if (document.documentElement.classList.contains('dark')) {
       container.classList.add('dark');
     } else {
       container.classList.remove('dark');
     }
   };
-  const cleanupDarkMode = onDarkModeChange(() => {
-    updateDarkMode();
-    renderChart();
+  checkDarkMode();
+
+  const darkModeObserver = new MutationObserver(() => {
+    checkDarkMode();
+    // re-render the chart if needed to update internal SVG colors
+    if (typeof renderChart === 'function') renderChart();
   });
-  // Initial sync
-  setTimeout(updateDarkMode, 0);
+  darkModeObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['class']
+  });
   
   // Controls row 1: Dataset and variable selectors
   const controls1 = document.createElement('div');
@@ -1109,7 +1113,7 @@ export async function render({ model, el }) {
   // Cleanup
   return () => {
     resizeObserver.disconnect();
-    cleanupDarkMode();
+    darkModeObserver.disconnect();
   };
 }
 

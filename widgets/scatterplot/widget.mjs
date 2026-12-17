@@ -18,7 +18,6 @@
 
 import { fetchData } from '../../src/utils/fetchData.mjs';
 import { mean, sampleSD, linearRegression } from '../../src/math/stats-math.mjs';
-import { isDarkMode, getColor, colors } from '../../src/utils/dark-mode.mjs';
 
 import styles from '../../css/sticigui-tailwind.css';
 
@@ -32,10 +31,50 @@ function injectStyles(el) {
   }
 }
 
+// Helper to get CSS variable value
+function getCSSVar(name, rootElement) {
+  const root = rootElement || document.querySelector('.sg-widget-root') || document.documentElement;
+  const val = getComputedStyle(root).getPropertyValue(name).trim();
+  if (val) return val;
+  const fallbacks = {
+    '--widget-text-primary': '#000000',
+    '--widget-text-secondary': '#57534e',
+    '--widget-bg-primary': '#ffffff',
+    '--widget-bg-secondary': '#f5f5f4',
+    '--widget-border-light': '#d6d3d1',
+    '--widget-border-dark': '#44403c',
+    '--widget-accent': '#ea580c',
+    '--widget-primary': '#0ea5e9',
+    '--widget-primary-highlight': '#f97316',
+    '--widget-chart-line': '#dc2626'
+  };
+  return fallbacks[name] || '#000000';
+}
+
+
 /**
  * Main render function
  */
 export async function render({ model, el }) {
+  // Observe document for dark mode changes
+  const checkDarkMode = () => {
+    if (document.documentElement.classList.contains('dark')) {
+      el.classList.add('dark');
+    } else {
+      el.classList.remove('dark');
+    }
+  };
+  checkDarkMode();
+
+  const darkModeObserver = new MutationObserver(() => {
+    checkDarkMode();
+    if (typeof renderChart === 'function') renderChart();
+  });
+  darkModeObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['class']
+  });
+
   injectStyles(el);
   // Get model state
   let title = model.get('title');
@@ -213,9 +252,9 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
   const chartContainer = document.createElement('div');
   chartContainer.style.width = '100%';
   chartContainer.style.height = '500px';
-  chartContainer.style.border = `1px solid ${getColor(el, colors.border.light, colors.border.dark)}`;
+  chartContainer.style.border = `1px solid ${getCSSVar('--widget-border-light', el)}`;
   chartContainer.style.borderRadius = '4px';
-  chartContainer.style.background = getColor(el, colors.background.light, colors.background.dark);
+  chartContainer.style.background = getCSSVar('--widget-bg-primary', el);
   chartContainer.setAttribute('data-testid', 'chart-container');
   el.appendChild(chartContainer);
   
@@ -623,7 +662,7 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
         line.setAttribute('y1', margin.top);
         line.setAttribute('x2', xScale(xVal));
         line.setAttribute('y2', margin.top + chartHeight);
-        line.setAttribute('stroke', getColor(el, colors.accent.light, colors.accent.dark));
+        line.setAttribute('stroke', getCSSVar('--widget-accent', el));
         line.setAttribute('stroke-width', '1');
         line.setAttribute('stroke-dasharray', '4');
         line.setAttribute('data-testid', 'sd-line-vertical');
@@ -636,7 +675,7 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
         line.setAttribute('y1', yScale(yVal));
         line.setAttribute('x2', margin.left + chartWidth);
         line.setAttribute('y2', yScale(yVal));
-        line.setAttribute('stroke', getColor(el, colors.accent.light, colors.accent.dark));
+        line.setAttribute('stroke', getCSSVar('--widget-accent', el));
         line.setAttribute('stroke-width', '1');
         line.setAttribute('stroke-dasharray', '4');
         line.setAttribute('data-testid', 'sd-line-horizontal');
@@ -702,8 +741,8 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
       circle.setAttribute('cx', xScale(x[i]));
       circle.setAttribute('cy', yScale(y[i]));
       circle.setAttribute('r', '3');
-      circle.setAttribute('fill', getColor(el, colors.chart.bar.light, colors.chart.bar.dark));
-      circle.setAttribute('stroke', getColor(el, colors.border.light, colors.border.dark));
+      circle.setAttribute('fill', getCSSVar('--widget-primary', el));
+      circle.setAttribute('stroke', getCSSVar('--widget-border-light', el));
       circle.setAttribute('stroke-width', '0.5');
       circle.setAttribute('data-testid', 'data-point');
       chartGroup.appendChild(circle);
@@ -784,7 +823,7 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
     xAxis.setAttribute('y1', margin.top + chartHeight);
     xAxis.setAttribute('x2', margin.left + chartWidth);
     xAxis.setAttribute('y2', margin.top + chartHeight);
-    xAxis.setAttribute('stroke', getColor(el, colors.axis.light, colors.axis.dark));
+    xAxis.setAttribute('stroke', getCSSVar('--widget-border-dark', el));
     xAxis.setAttribute('stroke-width', '1');
     chartGroup.appendChild(xAxis);
     
@@ -793,7 +832,7 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
     yAxis.setAttribute('y1', margin.top);
     yAxis.setAttribute('x2', margin.left);
     yAxis.setAttribute('y2', margin.top + chartHeight);
-    yAxis.setAttribute('stroke', getColor(el, colors.axis.light, colors.axis.dark));
+    yAxis.setAttribute('stroke', getCSSVar('--widget-border-dark', el));
     yAxis.setAttribute('stroke-width', '1');
     chartGroup.appendChild(yAxis);
     
@@ -804,7 +843,7 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
       label.setAttribute('x', xScale(tick));
       label.setAttribute('y', margin.top + chartHeight + 20);
       label.setAttribute('text-anchor', 'middle');
-      label.setAttribute('fill', getColor(el, colors.text.light, colors.text.dark));
+      label.setAttribute('fill', getCSSVar('--widget-text-primary', el));
       label.setAttribute('font-size', '0.75rem');
       label.textContent = tick.toFixed(1);
       chartGroup.appendChild(label);
@@ -817,7 +856,7 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
       label.setAttribute('y', yScale(tick));
       label.setAttribute('text-anchor', 'end');
       label.setAttribute('dominant-baseline', 'middle');
-      label.setAttribute('fill', getColor(el, colors.text.light, colors.text.dark));
+      label.setAttribute('fill', getCSSVar('--widget-text-primary', el));
       label.setAttribute('font-size', '0.75rem');
       label.textContent = tick.toFixed(1);
       chartGroup.appendChild(label);
@@ -828,7 +867,7 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
     xLabel.setAttribute('x', margin.left + chartWidth / 2);
     xLabel.setAttribute('y', margin.top + chartHeight + 40);
     xLabel.setAttribute('text-anchor', 'middle');
-    xLabel.setAttribute('fill', getColor(el, colors.text.light, colors.text.dark));
+    xLabel.setAttribute('fill', getCSSVar('--widget-text-primary', el));
     xLabel.setAttribute('font-size', '0.875rem');
     xLabel.textContent = showResiduals ? xVar : xVar;
     chartGroup.appendChild(xLabel);
@@ -837,7 +876,7 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
     yLabel.setAttribute('x', margin.left - 45);
     yLabel.setAttribute('y', margin.top + chartHeight / 2);
     yLabel.setAttribute('text-anchor', 'middle');
-    yLabel.setAttribute('fill', getColor(el, colors.text.light, colors.text.dark));
+    yLabel.setAttribute('fill', getCSSVar('--widget-text-primary', el));
     yLabel.setAttribute('font-size', '0.875rem');
     yLabel.setAttribute('transform', `rotate(-90, ${margin.left - 45}, ${margin.top + chartHeight / 2})`);
     yLabel.textContent = showResiduals ? `${yVar} (residuals)` : yVar;
@@ -960,6 +999,7 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
   
   // Cleanup
   return () => {
+    if (typeof darkModeObserver !== "undefined") darkModeObserver.disconnect();
     svg.removeEventListener('click', handleClick);
   };
 }

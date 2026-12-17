@@ -16,8 +16,8 @@ function injectStyles(el) {
 }
 
 // Helper to get CSS variable value
-function getCSSVar(name) {
-  const root = document.querySelector('.sg-widget-root') || document.documentElement;
+function getCSSVar(name, rootElement) {
+  const root = rootElement || document.querySelector('.sg-widget-root') || document.documentElement;
   const val = getComputedStyle(root).getPropertyValue(name).trim();
   if (val) return val;
   const fallbacks = {
@@ -60,6 +60,26 @@ export function render({ model, el }) {
   // Create UI
   const container = document.createElement('div');
   container.className = 'sg-font-sans sg-p-6 sg-max-w-[800px] sg-bg-white dark:sg-bg-stone-950 sg-rounded-xl sg-shadow-sm sg-border sg-border-slate-200 dark:sg-border-stone-800 sg-text-slate-900 dark:sg-text-stone-100 sg-widget-root sg-transition-colors';
+  // Observe document for dark mode changes
+  const checkDarkMode = () => {
+    if (document.documentElement.classList.contains('dark')) {
+      container.classList.add('dark');
+    } else {
+      container.classList.remove('dark');
+    }
+  };
+  checkDarkMode();
+
+  const darkModeObserver = new MutationObserver(() => {
+    checkDarkMode();
+    // re-render the chart if needed to update internal SVG colors
+    if (typeof updateChart === 'function') updateChart();
+  });
+  darkModeObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['class']
+  });
+
   
   // Group 1: Configuration
   const configControls = document.createElement('div');
@@ -370,7 +390,7 @@ export function render({ model, el }) {
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     
     // Draw Pop
-    const popColor = getCSSVar('--widget-primary');
+    const popColor = getCSSVar('--widget-primary', container);
     if (showPopHist) {
       if (populationType === 'box') {
         for (let v in boxCounts) {
@@ -379,7 +399,7 @@ export function render({ model, el }) {
           const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
           rect.setAttribute('x', px); rect.setAttribute('y', py);
           rect.setAttribute('width', Math.max(1, pw)); rect.setAttribute('height', Math.max(0, ph));
-          rect.setAttribute('fill', popColor); rect.setAttribute('stroke', getCSSVar('--widget-border-dark'));
+          rect.setAttribute('fill', popColor); rect.setAttribute('stroke', getCSSVar('--widget-border-dark', container));
           rect.setAttribute('opacity', '0.4');
           g.appendChild(rect);
         }
@@ -389,7 +409,7 @@ export function render({ model, el }) {
           const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
           rect.setAttribute('x', px); rect.setAttribute('y', py);
           rect.setAttribute('width', Math.max(1, pw)); rect.setAttribute('height', Math.max(0, ph));
-          rect.setAttribute('fill', popColor); rect.setAttribute('stroke', getCSSVar('--widget-border-dark'));
+          rect.setAttribute('fill', popColor); rect.setAttribute('stroke', getCSSVar('--widget-border-dark', container));
           rect.setAttribute('opacity', '0.4');
           g.appendChild(rect);
         }
@@ -401,7 +421,7 @@ export function render({ model, el }) {
           const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
           rect.setAttribute('x', px); rect.setAttribute('y', py);
           rect.setAttribute('width', Math.max(1, pw)); rect.setAttribute('height', Math.max(0, ph));
-          rect.setAttribute('fill', popColor); rect.setAttribute('stroke', getCSSVar('--widget-border-dark'));
+          rect.setAttribute('fill', popColor); rect.setAttribute('stroke', getCSSVar('--widget-border-dark', container));
           rect.setAttribute('opacity', '0.4');
           g.appendChild(rect);
         }
@@ -410,7 +430,7 @@ export function render({ model, el }) {
     
     // Draw Samples
     hlCount = 0;
-    const highlightColor = getCSSVar('--widget-primary-highlight');
+    const highlightColor = getCSSVar('--widget-primary-highlight', container);
     if (sampleStats.length > 0) {
       bins.forEach(b => {
         const dens = b.length / (sampleStats.length * binWidth);
@@ -423,7 +443,7 @@ export function render({ model, el }) {
         rect.setAttribute('x', x); rect.setAttribute('y', by);
         rect.setAttribute('width', bw); rect.setAttribute('height', Math.max(0, bh));
         rect.setAttribute('fill', inRange ? highlightColor : popColor);
-        rect.setAttribute('stroke', getCSSVar('--widget-border-dark'));
+        rect.setAttribute('stroke', getCSSVar('--widget-border-dark', container));
         g.appendChild(rect);
       });
     }
@@ -437,7 +457,7 @@ export function render({ model, el }) {
       }
       const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       p.setAttribute('d', pts.join(' ')); p.setAttribute('fill', 'none');
-      p.setAttribute('stroke', getCSSVar('--widget-chart-line')); p.setAttribute('stroke-width', '3');
+      p.setAttribute('stroke', getCSSVar('--widget-chart-line', container)); p.setAttribute('stroke-width', '3');
       g.appendChild(p);
     }
     
@@ -445,7 +465,7 @@ export function render({ model, el }) {
     const axis = document.createElementNS('http://www.w3.org/2000/svg', 'line');
     axis.setAttribute('x1', padding); axis.setAttribute('y1', padding+ch);
     axis.setAttribute('x2', padding+cw); axis.setAttribute('y2', padding+ch);
-    axis.setAttribute('stroke', getCSSVar('--widget-border-dark'));
+    axis.setAttribute('stroke', getCSSVar('--widget-border-dark', container));
     g.appendChild(axis);
     
     for (let i = 0; i <= 8; i++) {
@@ -454,7 +474,7 @@ export function render({ model, el }) {
       const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
       text.setAttribute('x', px); text.setAttribute('y', padding+ch+20);
       text.setAttribute('text-anchor', 'middle');
-      text.setAttribute('fill', getCSSVar('--widget-text-primary'));
+      text.setAttribute('fill', getCSSVar('--widget-text-primary', container));
       text.setAttribute('font-size', '12px');
       text.textContent = v.toPrecision(3).replace(/\.0+$/, '');
       g.appendChild(text);
@@ -559,6 +579,7 @@ export function render({ model, el }) {
   
   requestAnimationFrame(refresh);
   
-  return () => { ro.disconnect(); el.innerHTML = ''; };
+  return () => {
+    if (typeof darkModeObserver !== "undefined") darkModeObserver.disconnect(); ro.disconnect(); el.innerHTML = ''; };
 }
 export default { render };

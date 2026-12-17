@@ -26,8 +26,8 @@ function injectStyles(el) {
 }
 
 // Helper to get CSS variable value
-function getCSSVar(name) {
-  const root = document.querySelector('.sg-widget-root') || document.documentElement;
+function getCSSVar(name, rootElement) {
+  const root = rootElement || document.querySelector('.sg-widget-root') || document.documentElement;
   const val = getComputedStyle(root).getPropertyValue(name).trim();
   if (val) return val;
   const fallbacks = {
@@ -116,22 +116,22 @@ function renderHistogramWithNormal(svg, width, height, data, numBins, lo, hi, xL
   g.append('g')
     .attr('transform', `translate(0,${innerHeight})`)
     .call(xAxis)
-    .style('color', getCSSVar('--widget-text-primary'))
+    .style('color', getCSSVar('--widget-text-primary', container))
     .selectAll('text')
-    .style('fill', getCSSVar('--widget-text-primary'));
+    .style('fill', getCSSVar('--widget-text-primary', container));
 
   g.append('g')
     .call(yAxis)
-    .style('color', getCSSVar('--widget-text-primary'))
+    .style('color', getCSSVar('--widget-text-primary', container))
     .selectAll('text')
-    .style('fill', getCSSVar('--widget-text-primary'));
+    .style('fill', getCSSVar('--widget-text-primary', container));
 
   // Axis labels
   g.append('text')
     .attr('x', innerWidth / 2)
     .attr('y', innerHeight + 40)
     .attr('text-anchor', 'middle')
-    .style('fill', getCSSVar('--widget-text-primary'))
+    .style('fill', getCSSVar('--widget-text-primary', container))
     .style('font-size', '12px')
     .text(xLabel || 'Value (Standard Units)');
 
@@ -140,7 +140,7 @@ function renderHistogramWithNormal(svg, width, height, data, numBins, lo, hi, xL
     .attr('x', -innerHeight / 2)
     .attr('y', -45)
     .attr('text-anchor', 'middle')
-    .style('fill', getCSSVar('--widget-text-primary'))
+    .style('fill', getCSSVar('--widget-text-primary', container))
     .style('font-size', '12px')
     .text('Density');
 
@@ -158,11 +158,11 @@ function renderHistogramWithNormal(svg, width, height, data, numBins, lo, hi, xL
       // Check if bin overlaps with highlight range
       const binMid = (d.x0 + d.x1) / 2;
       return binMid >= lo && binMid <= hi
-        ? getCSSVar('--widget-accent')
-        : getCSSVar('--widget-primary');
+        ? getCSSVar('--widget-accent', container)
+        : getCSSVar('--widget-primary', container);
     })
     .attr('opacity', 0.6)
-    .style('stroke', getCSSVar('--widget-border-dark'))
+    .style('stroke', getCSSVar('--widget-border-dark', container))
     .style('stroke-width', '0.5');
 
   // Draw normal curve
@@ -185,7 +185,7 @@ function renderHistogramWithNormal(svg, width, height, data, numBins, lo, hi, xL
     .datum(curveData)
     .attr('d', lineGenerator)
     .attr('fill', 'none')
-    .style('stroke', getCSSVar('--widget-chart-line'))
+    .style('stroke', getCSSVar('--widget-chart-line', container))
     .style('stroke-width', '2');
 
   // Draw highlighted area under curve
@@ -199,7 +199,7 @@ function renderHistogramWithNormal(svg, width, height, data, numBins, lo, hi, xL
     g.append('path')
       .datum(highlightCurveData)
       .attr('d', areaGenerator)
-      .style('fill', getCSSVar('--widget-chart-line'))
+      .style('fill', getCSSVar('--widget-chart-line', container))
       .attr('opacity', 0.2);
   }
 }
@@ -246,6 +246,26 @@ async function render({ model, el }) {
   // Container setup
   const container = document.createElement('div');
   container.className = 'sg-font-sans sg-p-6 sg-max-w-[800px] sg-bg-white dark:sg-bg-stone-950 sg-rounded-xl sg-shadow-sm sg-border sg-border-slate-200 dark:sg-border-stone-800 sg-text-slate-900 dark:sg-text-stone-100 sg-widget-root sg-transition-colors';
+  // Observe document for dark mode changes
+  const checkDarkMode = () => {
+    if (document.documentElement.classList.contains('dark')) {
+      container.classList.add('dark');
+    } else {
+      container.classList.remove('dark');
+    }
+  };
+  checkDarkMode();
+
+  const darkModeObserver = new MutationObserver(() => {
+    checkDarkMode();
+    // re-render the chart if needed to update internal SVG colors
+    if (typeof update === 'function') update();
+  });
+  darkModeObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['class']
+  });
+
 
   // Title (optional)
   if (title) {
@@ -404,6 +424,7 @@ async function render({ model, el }) {
 
   // Cleanup
   return () => {
+    if (typeof darkModeObserver !== "undefined") darkModeObserver.disconnect();
     resizeObserver.disconnect();
   };
 }

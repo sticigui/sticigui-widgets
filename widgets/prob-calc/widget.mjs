@@ -33,8 +33,8 @@ function injectStyles(el) {
 }
 
 // Helper to get CSS variable value
-function getCSSVar(name) {
-  const root = document.querySelector('.sg-widget-root') || document.documentElement;
+function getCSSVar(name, rootElement) {
+  const root = rootElement || document.querySelector('.sg-widget-root') || document.documentElement;
   const val = getComputedStyle(root).getPropertyValue(name).trim();
   if (val) return val;
   const fallbacks = {
@@ -253,6 +253,26 @@ export function render({ model, el }) {
   // Container setup
   const container = document.createElement('div');
   container.className = 'sg-font-sans sg-p-6 sg-max-w-[800px] sg-bg-white dark:sg-bg-stone-950 sg-rounded-xl sg-shadow-sm sg-border sg-border-slate-200 dark:sg-border-stone-800 sg-text-slate-900 dark:sg-text-stone-100 sg-widget-root sg-transition-colors';
+  // Observe document for dark mode changes
+  const checkDarkMode = () => {
+    if (document.documentElement.classList.contains('dark')) {
+      container.classList.add('dark');
+    } else {
+      container.classList.remove('dark');
+    }
+  };
+  checkDarkMode();
+
+  const darkModeObserver = new MutationObserver(() => {
+    checkDarkMode();
+    // re-render the chart if needed to update internal SVG colors
+    if (typeof updateResults === 'function') updateResults();
+  });
+  darkModeObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['class']
+  });
+
 
   // Title (optional)
   if (title) {
@@ -310,7 +330,7 @@ export function render({ model, el }) {
   if (presentationMode === 'table') {
     paramsContainer.style.marginBottom = '1rem';
     paramsContainer.style.padding = '1rem';
-    paramsContainer.style.background = getCSSVar('--widget-bg-secondary');
+    paramsContainer.style.background = getCSSVar('--widget-bg-secondary', container);
     paramsContainer.style.borderRadius = '4px';
   } else {
     paramsContainer.style.display = 'inline-block';
@@ -329,7 +349,7 @@ export function render({ model, el }) {
   if (presentationMode === 'table') {
     boundsContainer.style.marginBottom = '1rem';
     boundsContainer.style.padding = '1rem';
-    boundsContainer.style.background = getCSSVar('--widget-bg-secondary');
+    boundsContainer.style.background = getCSSVar('--widget-bg-secondary', container);
     boundsContainer.style.borderRadius = '4px';
     
     const boundsTitle = document.createElement('div');
@@ -433,7 +453,7 @@ export function render({ model, el }) {
   const resultsContainer = document.createElement(presentationMode === 'table' ? 'div' : 'span');
   if (presentationMode === 'table') {
     resultsContainer.style.padding = '1rem';
-    resultsContainer.style.background = getCSSVar('--widget-bg-secondary');
+    resultsContainer.style.background = getCSSVar('--widget-bg-secondary', container);
     resultsContainer.style.borderRadius = '4px';
     resultsContainer.style.fontSize = '1rem';
   } else {
@@ -632,7 +652,8 @@ export function render({ model, el }) {
   });
 
   // No cleanup needed (no ResizeObserver or other resources)
-  return () => {};
+  return () => {
+    if (typeof darkModeObserver !== "undefined") darkModeObserver.disconnect();};
 }
 
 export default { render };

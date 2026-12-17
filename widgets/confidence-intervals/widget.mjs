@@ -27,8 +27,8 @@ function injectStyles(el) {
 }
 
 // Helper to get CSS variable value
-function getCSSVar(name) {
-  const root = document.querySelector('.sg-widget-root') || document.documentElement;
+function getCSSVar(name, rootElement) {
+  const root = rootElement || document.querySelector('.sg-widget-root') || document.documentElement;
   const val = getComputedStyle(root).getPropertyValue(name).trim();
   if (val) return val;
   const fallbacks = {
@@ -71,6 +71,26 @@ export function render({ model, el }) {
   // Create container
   const container = document.createElement('div');
   container.className = 'sg-font-sans sg-p-6 sg-max-w-[800px] sg-bg-white dark:sg-bg-stone-950 sg-rounded-xl sg-shadow-sm sg-border sg-border-slate-200 dark:sg-border-stone-800 sg-text-slate-900 dark:sg-text-stone-100 sg-widget-root sg-transition-colors';
+  // Observe document for dark mode changes
+  const checkDarkMode = () => {
+    if (document.documentElement.classList.contains('dark')) {
+      container.classList.add('dark');
+    } else {
+      container.classList.remove('dark');
+    }
+  };
+  checkDarkMode();
+
+  const darkModeObserver = new MutationObserver(() => {
+    checkDarkMode();
+    // re-render the chart if needed to update internal SVG colors
+    if (typeof renderChart === 'function') renderChart();
+  });
+  darkModeObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['class']
+  });
+
   
   // Create title if specified
   if (title) {
@@ -149,9 +169,9 @@ export function render({ model, el }) {
   const chartContainer = document.createElement('div');
   chartContainer.style.width = '100%';
   chartContainer.style.height = '400px';
-  chartContainer.style.border = `1px solid ${getCSSVar('--widget-border-light')}`;
+  chartContainer.style.border = `1px solid ${getCSSVar('--widget-border-light', container)}`;
   chartContainer.style.borderRadius = '4px';
-  chartContainer.style.background = getCSSVar('--widget-bg-primary');
+  chartContainer.style.background = getCSSVar('--widget-bg-primary', container);
   chartContainer.style.position = 'relative';
   chartContainer.style.overflowY = 'auto';
   chartContainer.setAttribute('data-testid', 'chart-container');
@@ -290,7 +310,7 @@ export function render({ model, el }) {
     trueMeanLine.setAttribute('y2', height - margin.bottom);
     trueMeanLine.setAttribute('stroke-width', '2');
     trueMeanLine.setAttribute('stroke-dasharray', '4');
-    trueMeanLine.style.stroke = getCSSVar('--widget-border-dark');
+    trueMeanLine.style.stroke = getCSSVar('--widget-border-dark', container);
     chartGroup.appendChild(trueMeanLine);
     
     // Draw CI bars
@@ -306,7 +326,7 @@ export function render({ model, el }) {
       line.setAttribute('y2', y + barHeight / 2);
       line.setAttribute('stroke-width', barHeight);
       line.setAttribute('data-testid', 'ci-bar');
-      line.style.stroke = ci.covers ? getCSSVar('--widget-primary') : getCSSVar('--widget-chart-line');
+      line.style.stroke = ci.covers ? getCSSVar('--widget-primary', container) : getCSSVar('--widget-chart-line', container);
       chartGroup.appendChild(line);
     });
     
@@ -317,7 +337,7 @@ export function render({ model, el }) {
     xAxis.setAttribute('x2', margin.left + chartWidth);
     xAxis.setAttribute('y2', height - margin.bottom);
     xAxis.setAttribute('stroke-width', '1');
-    xAxis.style.stroke = getCSSVar('--widget-border-dark');
+    xAxis.style.stroke = getCSSVar('--widget-border-dark', container);
     chartGroup.appendChild(xAxis);
     
     // X-axis ticks and labels
@@ -328,7 +348,7 @@ export function render({ model, el }) {
       tickLine.setAttribute('y1', height - margin.bottom);
       tickLine.setAttribute('x2', xScale(tick));
       tickLine.setAttribute('y2', height - margin.bottom + 5);
-      tickLine.style.stroke = getCSSVar('--widget-border-dark');
+      tickLine.style.stroke = getCSSVar('--widget-border-dark', container);
       chartGroup.appendChild(tickLine);
       
       const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
@@ -336,7 +356,7 @@ export function render({ model, el }) {
       label.setAttribute('y', height - margin.bottom + 18);
       label.setAttribute('text-anchor', 'middle');
       label.setAttribute('font-size', '0.75rem');
-      label.style.fill = getCSSVar('--widget-text-primary');
+      label.style.fill = getCSSVar('--widget-text-primary', container);
       label.textContent = tick.toFixed(2);
       chartGroup.appendChild(label);
     });
@@ -346,7 +366,7 @@ export function render({ model, el }) {
     yLabel.setAttribute('x', 10);
     yLabel.setAttribute('y', margin.top + 10);
     yLabel.setAttribute('font-size', '0.75rem');
-    yLabel.style.fill = getCSSVar('--widget-text-primary');
+    yLabel.style.fill = getCSSVar('--widget-text-primary', container);
     yLabel.textContent = `n = ${intervals.length}`;
     chartGroup.appendChild(yLabel);
     
@@ -397,6 +417,7 @@ export function render({ model, el }) {
   
   // Cleanup
   return () => {
+    if (typeof darkModeObserver !== "undefined") darkModeObserver.disconnect();
     el.innerHTML = '';
   };
 }

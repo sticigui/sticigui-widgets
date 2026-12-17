@@ -32,8 +32,8 @@ function injectStyles(el) {
 }
 
 // Helper to get CSS variable value
-function getCSSVar(name) {
-  const root = document.querySelector('.sg-widget-root') || document.documentElement;
+function getCSSVar(name, rootElement) {
+  const root = rootElement || document.querySelector('.sg-widget-root') || document.documentElement;
   const val = getComputedStyle(root).getPropertyValue(name).trim();
   if (val) return val;
   const fallbacks = {
@@ -137,15 +137,15 @@ function renderCurve(svg, width, height, distribution, params, lo, hi) {
   g.append('g')
     .attr('transform', `translate(0,${innerHeight})`)
     .call(xAxis)
-    .style('color', getCSSVar('--widget-text-primary'))
+    .style('color', getCSSVar('--widget-text-primary', container))
     .selectAll('text')
-    .style('fill', getCSSVar('--widget-text-primary'));
+    .style('fill', getCSSVar('--widget-text-primary', container));
 
   g.append('g')
     .call(yAxis)
-    .style('color', getCSSVar('--widget-text-primary'))
+    .style('color', getCSSVar('--widget-text-primary', container))
     .selectAll('text')
-    .style('fill', getCSSVar('--widget-text-primary'));
+    .style('fill', getCSSVar('--widget-text-primary', container));
 
   // Create line and area generators
   const lineGenerator = line()
@@ -164,7 +164,7 @@ function renderCurve(svg, width, height, distribution, params, lo, hi) {
     .datum(curveData)
     .attr('d', lineGenerator)
     .attr('fill', 'none')
-    .style('stroke', getCSSVar('--widget-primary'))
+    .style('stroke', getCSSVar('--widget-primary', container))
     .attr('stroke-width', 2);
 
   // Draw highlighted area
@@ -173,7 +173,7 @@ function renderCurve(svg, width, height, distribution, params, lo, hi) {
     g.append('path')
       .datum(highlightData)
       .attr('d', areaGenerator)
-      .style('fill', getCSSVar('--widget-primary'))
+      .style('fill', getCSSVar('--widget-primary', container))
       .attr('opacity', 0.3);
   }
 }
@@ -206,6 +206,26 @@ function render({ model, el }) {
   // Create container
   const container = document.createElement('div');
   container.className = 'sg-font-sans sg-p-6 sg-max-w-[800px] sg-bg-white dark:sg-bg-stone-950 sg-rounded-xl sg-shadow-sm sg-border sg-border-slate-200 dark:sg-border-stone-800 sg-text-slate-900 dark:sg-text-stone-100 sg-widget-root sg-transition-colors';
+  // Observe document for dark mode changes
+  const checkDarkMode = () => {
+    if (document.documentElement.classList.contains('dark')) {
+      container.classList.add('dark');
+    } else {
+      container.classList.remove('dark');
+    }
+  };
+  checkDarkMode();
+
+  const darkModeObserver = new MutationObserver(() => {
+    checkDarkMode();
+    // re-render the chart if needed to update internal SVG colors
+    if (typeof update === 'function') update();
+  });
+  darkModeObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['class']
+  });
+
 
   // Title (optional)
   if (title) {
@@ -480,6 +500,7 @@ function render({ model, el }) {
 
   // Cleanup
   return () => {
+    if (typeof darkModeObserver !== "undefined") darkModeObserver.disconnect();
     resizeObserver.disconnect();
   };
 }

@@ -25,8 +25,8 @@ function injectStyles(el) {
 }
 
 // Helper to get CSS variable value
-function getCSSVar(name) {
-  const root = document.querySelector('.sg-widget-root') || document.documentElement;
+function getCSSVar(name, rootElement) {
+  const root = rootElement || document.querySelector('.sg-widget-root') || document.documentElement;
   const val = getComputedStyle(root).getPropertyValue(name).trim();
   if (val) return val;
   const fallbacks = {
@@ -64,6 +64,26 @@ export function render({ model, el }) {
   // Container setup
   const container = document.createElement('div');
   container.className = 'sg-font-sans sg-p-6 sg-max-w-[800px] sg-bg-white dark:sg-bg-stone-950 sg-rounded-xl sg-shadow-sm sg-border sg-border-slate-200 dark:sg-border-stone-800 sg-text-slate-900 dark:sg-text-stone-100 sg-widget-root sg-transition-colors';
+  // Observe document for dark mode changes
+  const checkDarkMode = () => {
+    if (document.documentElement.classList.contains('dark')) {
+      container.classList.add('dark');
+    } else {
+      container.classList.remove('dark');
+    }
+  };
+  checkDarkMode();
+
+  const darkModeObserver = new MutationObserver(() => {
+    checkDarkMode();
+    // re-render the chart if needed to update internal SVG colors
+    if (typeof renderChart === 'function') renderChart();
+  });
+  darkModeObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['class']
+  });
+
   
   // Title (optional)
   if (title) {
@@ -182,7 +202,7 @@ export function render({ model, el }) {
       text.setAttribute('y', '50%');
       text.setAttribute('text-anchor', 'middle');
       text.setAttribute('dominant-baseline', 'middle');
-      text.style.fill = getCSSVar('--widget-border-light');
+      text.style.fill = getCSSVar('--widget-border-light', container);
       text.style.fontSize = '1rem';
       text.textContent = 'Click "Run" to start simulation';
       svg.appendChild(text);
@@ -221,7 +241,7 @@ export function render({ model, el }) {
     xAxis.setAttribute('y1', yScale(0));
     xAxis.setAttribute('x2', margin.left + chartWidth);
     xAxis.setAttribute('y2', yScale(0));
-    xAxis.style.stroke = getCSSVar('--widget-text-primary');
+    xAxis.style.stroke = getCSSVar('--widget-text-primary', container);
     xAxis.style.strokeWidth = '2';
     chartGroup.appendChild(xAxis);
     
@@ -231,7 +251,7 @@ export function render({ model, el }) {
     yAxis.setAttribute('y1', margin.top);
     yAxis.setAttribute('x2', margin.left);
     yAxis.setAttribute('y2', margin.top + chartHeight);
-    yAxis.style.stroke = getCSSVar('--widget-text-primary');
+    yAxis.style.stroke = getCSSVar('--widget-text-primary', container);
     yAxis.style.strokeWidth = '1';
     chartGroup.appendChild(yAxis);
     
@@ -242,7 +262,7 @@ export function render({ model, el }) {
       label.setAttribute('x', xScale(tick));
       label.setAttribute('y', margin.top + chartHeight + 20);
       label.setAttribute('text-anchor', 'middle');
-      label.style.fill = getCSSVar('--widget-text-primary');
+      label.style.fill = getCSSVar('--widget-text-primary', container);
       label.style.fontSize = '0.75rem';
       label.textContent = Math.round(tick);
       chartGroup.appendChild(label);
@@ -253,7 +273,7 @@ export function render({ model, el }) {
     xAxisLabel.setAttribute('x', margin.left + chartWidth / 2);
     xAxisLabel.setAttribute('y', height - 5);
     xAxisLabel.setAttribute('text-anchor', 'middle');
-    xAxisLabel.style.fill = getCSSVar('--widget-text-primary');
+    xAxisLabel.style.fill = getCSSVar('--widget-text-primary', container);
     xAxisLabel.style.fontSize = '0.875rem';
     xAxisLabel.textContent = 'Trial Number';
     chartGroup.appendChild(xAxisLabel);
@@ -266,7 +286,7 @@ export function render({ model, el }) {
       label.setAttribute('y', yScale(tick));
       label.setAttribute('text-anchor', 'end');
       label.setAttribute('dominant-baseline', 'middle');
-      label.style.fill = getCSSVar('--widget-text-primary');
+      label.style.fill = getCSSVar('--widget-text-primary', container);
       label.style.fontSize = '0.75rem';
       label.textContent = tick.toFixed(3);
       chartGroup.appendChild(label);
@@ -277,7 +297,7 @@ export function render({ model, el }) {
     yAxisLabel.setAttribute('x', 15);
     yAxisLabel.setAttribute('y', margin.top + chartHeight / 2);
     yAxisLabel.setAttribute('text-anchor', 'middle');
-    yAxisLabel.style.fill = getCSSVar('--widget-text-primary');
+    yAxisLabel.style.fill = getCSSVar('--widget-text-primary', container);
     yAxisLabel.style.fontSize = '0.875rem';
     yAxisLabel.setAttribute('transform', `rotate(-90, 15, ${margin.top + chartHeight / 2})`);
     yAxisLabel.textContent = mode === 'count' ? 'Count - Expected' : 'Proportion - p';
@@ -293,7 +313,7 @@ export function render({ model, el }) {
     const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     path.setAttribute('d', pathData);
     path.setAttribute('fill', 'none');
-    path.style.stroke = getCSSVar('--widget-primary');
+    path.style.stroke = getCSSVar('--widget-primary', container);
     path.style.strokeWidth = '2';
     path.setAttribute('data-testid', 'difference-line');
     chartGroup.appendChild(path);
@@ -337,7 +357,8 @@ export function render({ model, el }) {
   runSimulation();
   
   // Cleanup
-  return () => {};
+  return () => {
+    if (typeof darkModeObserver !== "undefined") darkModeObserver.disconnect();};
 }
 
 export default { render };
