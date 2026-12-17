@@ -184,6 +184,7 @@ function renderHistogramWithNormal(svg, width, height, data, numBins, lo, hi, xL
   g.append('path')
     .datum(curveData)
     .attr('d', lineGenerator)
+    .attr('data-testid', 'normal-curve')
     .attr('fill', 'none')
     .style('stroke', getCSSVar('--widget-chart-line'))
     .style('stroke-width', '2');
@@ -199,6 +200,7 @@ function renderHistogramWithNormal(svg, width, height, data, numBins, lo, hi, xL
     g.append('path')
       .datum(highlightCurveData)
       .attr('d', areaGenerator)
+      .attr('data-testid', 'normal-curve-area')
       .style('fill', getCSSVar('--widget-chart-line'))
       .attr('opacity', 0.2);
   }

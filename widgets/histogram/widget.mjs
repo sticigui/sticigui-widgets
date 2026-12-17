@@ -186,12 +186,14 @@ export async function render({ model, el }) {
   const listDataBtn = document.createElement('button');
   listDataBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-border-slate-300 dark:sg-border-stone-700 sg-rounded-md sg-bg-white dark:sg-bg-stone-900 sg-text-slate-700 dark:sg-text-stone-200 sg-shadow-sm sg-cursor-pointer sg-transition-colors hover:sg-bg-slate-50 dark:hover:sg-bg-stone-800 sg-focus:outline-none sg-focus:ring-2 sg-focus:ring-blue-500 sg-focus:ring-offset-2 dark:sg-focus:ring-offset-stone-950';
   listDataBtn.textContent = 'List Data';
+  listDataBtn.setAttribute('data-testid', 'list-data-button');
   controls1.appendChild(listDataBtn);
 
   // Univariate Stats button
   const statsBtn = document.createElement('button');
   statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-border-slate-300 dark:sg-border-stone-700 sg-rounded-md sg-bg-white dark:sg-bg-stone-900 sg-text-slate-700 dark:sg-text-stone-200 sg-shadow-sm sg-cursor-pointer sg-transition-colors hover:sg-bg-slate-50 dark:hover:sg-bg-stone-800 sg-focus:outline-none sg-focus:ring-2 sg-focus:ring-blue-500 sg-focus:ring-offset-2 dark:sg-focus:ring-offset-stone-950';
   statsBtn.textContent = 'Univariate Stats';
+  statsBtn.setAttribute('data-testid', 'stats-button');
   controls1.appendChild(statsBtn);
 
   container.appendChild(controls1);
