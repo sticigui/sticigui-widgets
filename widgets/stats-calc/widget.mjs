@@ -263,22 +263,22 @@ export function render({ model, el }) {
     { label: '7', action: () => inputDigit(7) },
     { label: '8', action: () => inputDigit(8) },
     { label: '9', action: () => inputDigit(9) },
-    { label: '÷', action: () => handleBinaryOp('/'), class: 'operator' },
+    { label: '÷', spoken: 'divide', action: () => handleBinaryOp('/'), class: 'operator' },
     
     { label: '4', action: () => inputDigit(4) },
     { label: '5', action: () => inputDigit(5) },
     { label: '6', action: () => inputDigit(6) },
-    { label: '×', action: () => handleBinaryOp('*'), class: 'operator' },
+    { label: '×', spoken: 'multiply', action: () => handleBinaryOp('*'), class: 'operator' },
     
     { label: '1', action: () => inputDigit(1) },
     { label: '2', action: () => inputDigit(2) },
     { label: '3', action: () => inputDigit(3) },
-    { label: '−', action: () => handleBinaryOp('-'), class: 'operator' },
+    { label: '−', spoken: 'minus', action: () => handleBinaryOp('-'), class: 'operator' },
     
     { label: '0', action: () => inputDigit(0) },
-    { label: '.', action: () => inputDecimal() },
-    { label: '=', action: () => handleEquals(), class: 'equals' },
-    { label: '+', action: () => handleBinaryOp('+'), class: 'operator' },
+    { label: '.', spoken: 'decimal point', action: () => inputDecimal() },
+    { label: '=', spoken: 'equals', action: () => handleEquals(), class: 'equals' },
+    { label: '+', spoken: 'plus', action: () => handleBinaryOp('+'), class: 'operator' },
   ];
 
   buttons.forEach(btn => {
@@ -301,7 +301,8 @@ export function render({ model, el }) {
     }
     
     button.addEventListener('click', btn.action);
-    button.setAttribute('aria-label', btn.label);
+    button.setAttribute('aria-label', btn.spoken ?? btn.label);
+    button.dataset.key = btn.label;
     buttonGrid.appendChild(button);
   });
 
@@ -315,10 +316,10 @@ export function render({ model, el }) {
   sciRow1.style.marginTop = '0.5rem';
 
   const sciButtons1 = [
-    { label: 'x²', action: () => handleUnaryOp('square') },
-    { label: '√x', action: () => handleUnaryOp('sqrt') },
-    { label: '1/x', action: () => handleUnaryOp('inverse') },
-    { label: 'C', action: () => clear(), class: 'clear' },
+    { label: 'x²', spoken: 'square', action: () => handleUnaryOp('square') },
+    { label: '√x', spoken: 'square root', action: () => handleUnaryOp('sqrt') },
+    { label: '1/x', spoken: 'reciprocal', action: () => handleUnaryOp('inverse') },
+    { label: 'C', spoken: 'clear', action: () => clear(), class: 'clear' },
   ];
 
   sciButtons1.forEach(btn => {
@@ -338,7 +339,8 @@ export function render({ model, el }) {
     }
     
     button.addEventListener('click', btn.action);
-    button.setAttribute('aria-label', btn.label);
+    button.setAttribute('aria-label', btn.spoken ?? btn.label);
+    button.dataset.key = btn.label;
     sciRow1.appendChild(button);
   });
 
@@ -352,10 +354,10 @@ export function render({ model, el }) {
   sciRow2.style.marginTop = '0.5rem';
 
   const sciButtons2 = [
-    { label: 'log', action: () => handleUnaryOp('log') },
-    { label: 'ln', action: () => handleUnaryOp('ln') },
-    { label: 'eˣ', action: () => handleUnaryOp('exp') },
-    { label: '±', action: () => handleUnaryOp('negate') },
+    { label: 'log', spoken: 'log base 10', action: () => handleUnaryOp('log') },
+    { label: 'ln', spoken: 'natural log', action: () => handleUnaryOp('ln') },
+    { label: 'eˣ', spoken: 'e to the power x', action: () => handleUnaryOp('exp') },
+    { label: '±', spoken: 'change sign', action: () => handleUnaryOp('negate') },
   ];
 
   sciButtons2.forEach(btn => {
@@ -370,7 +372,8 @@ export function render({ model, el }) {
     button.className += ' sg-text-slate-900 dark:sg-text-stone-100';
     
     button.addEventListener('click', btn.action);
-    button.setAttribute('aria-label', btn.label);
+    button.setAttribute('aria-label', btn.spoken ?? btn.label);
+    button.dataset.key = btn.label;
     sciRow2.appendChild(button);
   });
 
@@ -387,7 +390,7 @@ export function render({ model, el }) {
     { label: 'sin', action: () => handleUnaryOp('sin') },
     { label: 'cos', action: () => handleUnaryOp('cos') },
     { label: 'tan', action: () => handleUnaryOp('tan') },
-    { label: 'π', action: () => handleConstant('pi') },
+    { label: 'π', spoken: 'pi', action: () => handleConstant('pi') },
   ];
 
   trigButtons.forEach(btn => {
@@ -402,7 +405,8 @@ export function render({ model, el }) {
     button.className += ' sg-text-slate-900 dark:sg-text-stone-100';
     
     button.addEventListener('click', btn.action);
-    button.setAttribute('aria-label', btn.label);
+    button.setAttribute('aria-label', btn.spoken ?? btn.label);
+    button.dataset.key = btn.label;
     trigRow.appendChild(button);
   });
 
@@ -416,9 +420,9 @@ export function render({ model, el }) {
   statRow.style.marginTop = '0.5rem';
 
   const statButtons = [
-    { label: 'nCk', action: () => handleBinaryOp('nCk') },
-    { label: 'nPk', action: () => handleBinaryOp('nPk') },
-    { label: 'U[0,1]', action: () => handleConstant('random') },
+    { label: 'nCk', spoken: 'n choose k', action: () => handleBinaryOp('nCk') },
+    { label: 'nPk', spoken: 'permutations of k from n', action: () => handleBinaryOp('nPk') },
+    { label: 'U[0,1]', spoken: 'random number from 0 to 1', action: () => handleConstant('random') },
   ];
 
   statButtons.forEach(btn => {
@@ -433,7 +437,8 @@ export function render({ model, el }) {
     button.className += ' sg-text-slate-900 dark:sg-text-stone-100';
     
     button.addEventListener('click', btn.action);
-    button.setAttribute('aria-label', btn.label);
+    button.setAttribute('aria-label', btn.spoken ?? btn.label);
+    button.dataset.key = btn.label;
     statRow.appendChild(button);
   });
 
