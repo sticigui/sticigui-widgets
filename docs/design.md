@@ -107,7 +107,10 @@ Where the port had to choose, it follows the original SticiGui JavaScript, which
   for probability 1, and S is drawn as the whole canvas, which is larger. The original
   SticiGui used rectangles whose areas were fractions of S; circles can't fill S that
   way. Instead, circles are kept close enough that each pair overlaps by at least
-  P(X) + P(Y) − 1, so the picture matches the displayed intersections.
+  P(X) + P(Y) − 1, and with three sets that A∪B∪C has area at most πC²: a dragged
+  circle stops at that limit, and a circle grown with its slider draws all three in
+  toward their center until they fit. Starting values that no sets could have (some
+  region of the diagram below 0) are replaced by values from the picture.
 
 ## Development
 

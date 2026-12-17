@@ -536,13 +536,88 @@ describe('Venn widget, 3 sets', () => {
     expect(text).toContain(`P(A∪B∪C) = ${expected.toFixed(3)}`);
   });
 
-  it('clamps initial intersections to set-theory bounds', () => {
+  // The probabilities of the eight regions of the diagram.
+  function regions(p) {
+    return {
+      ABC: p['A∩B∩C'],
+      ABonly: p['A∩B'] - p['A∩B∩C'],
+      AConly: p['A∩C'] - p['A∩B∩C'],
+      BConly: p['B∩C'] - p['A∩B∩C'],
+      Aonly: p.A - p['A∩B'] - p['A∩C'] + p['A∩B∩C'],
+      Bonly: p.B - p['A∩B'] - p['B∩C'] + p['A∩B∩C'],
+      Conly: p.C - p['A∩C'] - p['B∩C'] + p['A∩B∩C'],
+      none: 1 - p['A∪B∪C'],
+    };
+  }
+
+  // Every region has probability at least 0 (to display rounding).
+  function expectPossible(p) {
+    for (const [name, value] of Object.entries(regions(p))) {
+      expect(value, name).toBeGreaterThanOrEqual(-0.0025);
+    }
+  }
+
+  it('raises P(A∩B∩C) when the starting value leaves a region below 0', () => {
+    // A only = 0.5 - 0.3 - 0.3 + 0 < 0 unless P(A∩B∩C) >= 0.1
+    model.attributes = { sets: 3, pa: 0.5, pb: 0.4, pc: 0.4, pab: 0.3, pac: 0.3, pbc: 0.2, pabc: 0 };
+    mount(model);
+    const p = readProbs(container);
+    expect(p['A∩B∩C']).toBeCloseTo(0.1, 3);
+    expectPossible(p);
+  });
+
+  it('replaces impossible starting values with ones from the picture', () => {
+    // A lies in both B and C, so P(B∩C) must be at least P(A) = 0.2
     model.attributes = { sets: 3, pa: 0.2, pb: 0.4, pc: 0.3, pab: 0.35, pac: 0.25, pbc: 0.1, pabc: 0.2 };
     mount(model);
     const p = readProbs(container);
-    expect(p['A∩B']).toBeCloseTo(0.2, 3);
-    expect(p['A∩C']).toBeCloseTo(0.2, 3);
-    expect(p['A∩B∩C']).toBeCloseTo(0.1, 3);
+    expect(p.A).toBeCloseTo(0.2, 3);
+    expectPossible(p);
+  });
+
+  it('fits three disjoint large sets inside S', () => {
+    model.attributes = { sets: 3, pa: 0.5, pb: 0.5, pc: 0.5, pab: 0, pac: 0, pbc: 0, pabc: 0 };
+    mount(model);
+    const p = readProbs(container);
+    expect(p['A∪B∪C']).toBeLessThanOrEqual(1);
+    expectPossible(p);
+  });
+
+  it('draws the circles together when one grows too large to fit', () => {
+    mount(model);
+    setSlider(container, 'pc-slider', 0.9);
+    const p = readProbs(container);
+    expect(p.C).toBeCloseTo(0.9, 3);
+    expect(p['A∪B∪C']).toBeLessThanOrEqual(1);
+    expectPossible(p);
+  });
+
+  it('holds the limit through many small drag steps', () => {
+    model.attributes = { sets: 3, pa: 0.5, pb: 0.5, pc: 0.5, pab: 0, pac: 0, pbc: 0, pabc: 0 };
+    mount(model);
+    const c = circleCenter(container, 'circle-c');
+    const svg = q(container, 'venn-svg');
+    svg.dispatchEvent(pointer('pointerdown', c.x, c.y));
+    for (let i = 1; i <= 60; i++) {
+      window.dispatchEvent(pointer('pointermove', c.x + i * 3, c.y + i * 3));
+    }
+    window.dispatchEvent(pointer('pointerup', c.x + 180, c.y + 180));
+    expect(readProbs(container)['A∪B∪C']).toBeLessThanOrEqual(1);
+  });
+
+  it('stops a circle moved with the arrow keys when A∪B∪C fills S', () => {
+    // C is large enough to reach the limit before the edge of the drawing
+    model.attributes = { ...model.attributes, pc: 0.45 };
+    mount(model);
+    const c = q(container, 'circle-c');
+    // Small steps, many of them pressing against the limit
+    for (let i = 0; i < 150; i++) {
+      c.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    }
+    const p = readProbs(container);
+    expect(p['A∪B∪C']).toBeCloseTo(1, 2);
+    expect(p['A∪B∪C']).toBeLessThanOrEqual(1);
+    expectPossible(p);
   });
 
   it.each([['pa-slider', 'pa', 0.7], ['pb-slider', 'pb', 0.6], ['pc-slider', 'pc', 0.5]])(
@@ -646,7 +721,8 @@ describe('Venn widget, 3 sets', () => {
   });
 
   describe('dragging', () => {
-    it('dragging C far away removes its intersections', () => {
+    it('dragging C far away removes its intersections when it fits outside A∪B', () => {
+      model.attributes = { ...model.attributes, pc: 0.2 };
       mount(model);
       const c = circleCenter(container, 'circle-c');
       drag(container, c, { x: c.x + 400, y: c.y + 400 });
@@ -654,6 +730,17 @@ describe('Venn widget, 3 sets', () => {
       expect(model.get('pbc')).toBe(0);
       expect(model.get('pabc')).toBe(0);
       expectConsistent(readProbs(container));
+    });
+
+    it('dragging C away stops when A∪B∪C fills S', () => {
+      // P(A∪B) = 0.75, so C (0.3) cannot lie wholly outside it
+      mount(model);
+      const c = circleCenter(container, 'circle-c');
+      drag(container, c, { x: c.x + 400, y: c.y + 400 });
+      const p = readProbs(container);
+      expect(p['A∪B∪C']).toBeCloseTo(1, 2);
+      expect(p['A∩C'] + p['B∩C'] - p['A∩B∩C']).toBeCloseTo(0.05, 2);
+      expectPossible(p);
     });
 
     it('stacking all three circles gives nested intersections', () => {
