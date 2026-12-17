@@ -52,7 +52,6 @@ function getCSSVar(name, rootElement) {
 
 export default {
   render({ model, el }) {
-    console.log('[binhist] render called', { model, el });
     
     // Inject CSS
     injectStyles(el);
@@ -66,7 +65,6 @@ export default {
     let curvePoints = model.get('curve_points') ?? 200;
     let title = model.get('title');
     
-    console.log('[binhist] initial state', { n, p, lo, hi, showNormal, curvePoints });
 
     // Validate and constrain initial values
     n = Math.max(1, Math.min(200, Math.floor(n)));
@@ -320,7 +318,6 @@ export default {
 
     // Event handlers
     nInput.input.addEventListener('change', () => {
-      console.log('[binhist] n input changed, old:', n, 'new:', nInput.input.value);
       const newN = Math.max(1, Math.min(200, Math.floor(parseFloat(nInput.input.value) || 10)));
       n = newN;
       nInput.input.value = n;
@@ -331,17 +328,14 @@ export default {
       loInput.input.value = lo;
       hiInput.input.value = hi;
       model.set('n', n);
-      console.log('[binhist] calling updateChart after n change');
       updateChart();
     });
 
     pInput.input.addEventListener('change', () => {
-      console.log('[binhist] p input changed, old:', p, 'new:', pInput.input.value);
       const newP = Math.max(0.001, Math.min(0.999, parseFloat(pInput.input.value) || 0.5));
       p = newP;
       pInput.input.value = p;
       model.set('p', p);
-      console.log('[binhist] calling updateChart after p change');
       updateChart();
     });
 
@@ -411,7 +405,6 @@ export default {
       // height is already set to 400px, don't read from container
       chartWidth = width - margin.left - margin.right;
       // chartHeight is already calculated from fixed height
-      console.log('[binhist] initial dimensions', { width, height, chartWidth, chartHeight });
       updateChart();
     });
 
