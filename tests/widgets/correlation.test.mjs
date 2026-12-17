@@ -191,6 +191,16 @@ describe('Correlation Widget', () => {
     expect(regLine.getAttribute('stroke')).toBeTruthy();
   });
 
+  it('draws the SD line and regression line in different colors', () => {
+    mockModel.attributes.show_sd_line = true;
+    mockModel.attributes.show_regression = true;
+    render({ model: mockModel, el: container });
+
+    const sdLine = container.querySelector('[data-testid="sd-line"]');
+    const regLine = container.querySelector('[data-testid="regression-line"]');
+    expect(sdLine.getAttribute('stroke')).not.toBe(regLine.getAttribute('stroke'));
+  });
+
   it('hides overlays when checkboxes are unchecked', () => {
     mockModel.attributes.show_sd_lines = true;
     mockModel.attributes.show_sd_line = true;

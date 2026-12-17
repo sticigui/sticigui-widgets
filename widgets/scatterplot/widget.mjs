@@ -17,7 +17,7 @@
  */
 
 import { fetchData } from '../../src/utils/fetchData.mjs';
-import { mean, sampleSD, linearRegression } from '../../src/math/stats-math.mjs';
+import { mean, sd, linearRegression } from '../../src/math/stats-math.mjs';
 
 import styles from '../../css/sticigui-tailwind.css';
 
@@ -583,8 +583,8 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
     
     const mx = mean(x);
     const my = mean(y);
-    const sx = sampleSD(x);
-    const sy = sampleSD(y);
+    const sx = sd(x);
+    const sy = sd(y);
     
     // Compute correlation
     const n = Math.min(x.length, y.length);
@@ -592,7 +592,7 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
     for (let i = 0; i < n; i++) {
       sumXY += (x[i] - mx) * (y[i] - my);
     }
-    const r = sumXY / ((n - 1) * sx * sy);
+    const r = sumXY / (n * sx * sy);
     
     const regression = linearRegression(x, y);
     
@@ -635,8 +635,8 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
     // Compute stats
     const mx = mean(x);
     const my = mean(y);
-    const sx = sampleSD(x);
-    const sy = sampleSD(y);
+    const sx = sd(x);
+    const sy = sd(y);
     
     // Find data range
     const xMin = Math.min(...x);
@@ -690,7 +690,10 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
     
     // Draw SD Line (meaningless in residual plot since r=0)
     if (showSDLine && !showResiduals) {
-      const slope = sy / sx;
+      // The SD line slopes with the sign of r.
+      let sxy = 0;
+      for (let i = 0; i < x.length; i++) sxy += (x[i] - mx) * (y[i] - my);
+      const slope = (sxy >= 0 ? 1 : -1) * sy / sx;
       const x1 = xDomain[0];
       const y1 = my + slope * (x1 - mx);
       const x2 = xDomain[1];

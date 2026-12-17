@@ -492,6 +492,10 @@ export async function render({ model, el }) {
    */
   function loadDataset(name) {
     data = datasets[name] || [];
+    // A plain list of numbers becomes a single 'value' variable.
+    if (data.length > 0 && typeof data[0] !== 'object') {
+      data = data.map(value => ({ value }));
+    }
     currentDataset = name;
     
     // Filter to only numeric variables
@@ -511,8 +515,7 @@ export async function render({ model, el }) {
     }
     
     updateVariableSelector();
-    const firstVar = variables[0];
-    const values = firstVar ? data.map(row => parseFloat(row[firstVar])).filter(v => !isNaN(v)) : [];
+    const values = variable ? data.map(row => parseFloat(row[variable])).filter(v => !isNaN(v)) : [];
 
     if (values.length > 0) {
       const dataMin = Math.min(...values);

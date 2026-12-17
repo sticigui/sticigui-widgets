@@ -14,13 +14,13 @@ const CHART_W = WIDTH - MARGIN.left - MARGIN.right;
 const CHART_H = HEIGHT - MARGIN.top - MARGIN.bottom;
 
 // ---------------------------------------------------------------------------
-// Independent statistics (sample SD, n - 1 denominator, as the widget's stats
-// display is documented to use)
+// Independent statistics (SD with an n denominator, as in the original
+// SticiGui scatterplot)
 // ---------------------------------------------------------------------------
 const avg = (a) => a.reduce((s, v) => s + v, 0) / a.length;
-const sdSample = (a) => {
+const sdPop = (a) => {
   const m = avg(a);
-  return Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / (a.length - 1));
+  return Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / a.length);
 };
 function bivariate(x, y) {
   const mx = avg(x);
@@ -39,8 +39,8 @@ function bivariate(x, y) {
     n: x.length,
     mx,
     my,
-    sx: sdSample(x),
-    sy: sdSample(y),
+    sx: sdPop(x),
+    sy: sdPop(y),
     r,
     slope,
     intercept: my - slope * mx,
@@ -455,8 +455,7 @@ describe('Scatterplot Widget', () => {
     expect(line.slope * e.mx + line.intercept).toBeCloseTo(e.my, 6);
   });
 
-  // Bug: SD line slope ignores the sign of r (widget.mjs renderChart uses sy / sx), so it slopes up for negatively correlated data.
-  it.skip('draws the SD line with negative slope when r < 0', async () => {
+  it('draws the SD line with negative slope when r < 0', async () => {
     await renderWidget({ x_var: 'homeless_rate', y_var: 'vacancy_rate' });
     toggle('show-sd-line-checkbox', true);
 
@@ -788,15 +787,14 @@ describe('Scatterplot Widget', () => {
     expect(q('univariate-stats-modal')).toBeNull();
   });
 
-  // Bug: Univariate Stats SD divides by n (widget.mjs showStatsModal) while the stats display and SD lines use the n-1 sample SD, so the same variable shows two different SDs.
-  it.skip('reports the same SD in the Univariate Stats popover as in the stats display', async () => {
+  it('reports the same SD in the Univariate Stats popover as in the stats display', async () => {
     await renderWidget();
     q('univariate-stats-button').click();
     const table = readUnivariateTable(q('univariate-stats-modal'));
     const x = column(CITIES, 'homeless_rate');
     const y = column(CITIES, 'homeless_count');
-    expect(table.homeless_rate.sd).toBeCloseTo(sdSample(x), 2);
-    expect(table.homeless_count.sd).toBeCloseTo(sdSample(y), 2);
+    expect(table.homeless_rate.sd).toBeCloseTo(sdPop(x), 2);
+    expect(table.homeless_count.sd).toBeCloseTo(sdPop(y), 2);
     expect(table.homeless_rate.sd).toBeCloseTo(stats().sx, 2);
   });
 

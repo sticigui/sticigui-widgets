@@ -236,8 +236,7 @@ describe('histogram widget (simple mode)', () => {
     expect(q(container, 'variable-select').value).toBe('population');
   });
 
-  // BUG: widget.mjs:512 derives default lo/hi from variables[0], not the selected variable.
-  test.skip('defaults lo/hi from the selected variable, not the first one', async () => {
+  test('defaults lo/hi from the selected variable, not the first one', async () => {
     const model = createMockModel({ data: DATA, variable: 'population' });
     cleanup = await render({ model, el: container });
 
@@ -252,8 +251,7 @@ describe('histogram widget (simple mode)', () => {
     expect(hi).toBeCloseTo(max - range * 0.25, 4);
   });
 
-  // BUG: plain numeric arrays (e.g. GRAVITY) render nothing; pre-unification widget mapped them to a 'value' variable.
-  test.skip('renders a plain numeric array', async () => {
+  test('renders a plain numeric array', async () => {
     const model = createMockModel({ data: GRAVITY, bins: 10 });
     cleanup = await render({ model, el: container });
 

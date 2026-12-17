@@ -210,14 +210,25 @@ describe('Sampling Distribution Widget', () => {
     expect(text('theoretical-stats')).toContain('SE(variance): 0.5774');
   });
 
-  // Bug: no chi-square branch in updateChart's theory (widget.mjs "Update Stats Models"),
-  // so E/SE fall through to the mean's values (2.0000 / 0.2828) instead of df = k - 1.
-  it.skip('shows chi-square theory with k - 1 degrees of freedom', async () => {
+  it('shows chi-square theory with k - 1 degrees of freedom', async () => {
     mockModel.attributes.statistic = 'chi_square';
     await setup();
     // 5 categories -> E = 4, SE = sqrt(2 * 4)
     expect(text('theoretical-stats')).toContain('E(chi_square): 4.0000');
     expect(text('theoretical-stats')).toContain('SE(chi_square): 2.8284');
+  });
+
+  it('draws chi-square categories by their probabilities', async () => {
+    // All probability on the last category: every draw lands there, so the
+    // observed counts always equal the expected counts and chi-square is 0.
+    mockModel.attributes.statistic = 'chi_square';
+    mockModel.attributes.population_values = [0, 0, 0, 0, 1];
+    mockModel.attributes.samples_per_click = 20;
+    await setup();
+    q('sample-button').click();
+
+    expect(text('empirical-stats')).toContain('Mean(vals): 0.0000');
+    expect(text('empirical-stats')).toContain('SD(vals): 0.0000');
   });
 
   it('computes the mean statistic', async () => {
@@ -273,9 +284,7 @@ describe('Sampling Distribution Widget', () => {
     expect(text('empirical-stats')).toContain('SD(vals): 0.0000');
   });
 
-  // Bug: SE ignores the finite population correction when sampling without replacement
-  // (widget.mjs "seStat = pSD / Math.sqrt(sampleSize)"); drawing the whole box gives SE 0.
-  it.skip('applies the finite population correction without replacement', async () => {
+  it('applies the finite population correction without replacement', async () => {
     mockModel.attributes.with_replacement = false;
     mockModel.attributes.sample_size = 5;
     await setup();

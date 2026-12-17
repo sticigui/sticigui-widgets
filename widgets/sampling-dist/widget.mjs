@@ -282,6 +282,28 @@ export function render({ model, el }) {
     return sample;
   }
   
+  // For chi-square, the box holds category probabilities (as in the original
+  // SticiGui applet), normalized to sum to 1.
+  function categoryProbs(pop) {
+    const total = pop.reduce((a, b) => a + Math.abs(b), 0);
+    return pop.map(x => (total > 0 ? Math.abs(x) / total : 1 / pop.length));
+  }
+
+  // Draw n category indices, category i with probability probs[i].
+  function drawCategories(prng, probs, n) {
+    const draws = [];
+    for (let k = 0; k < n; k++) {
+      const u = prng.nextFloat();
+      let cum = 0, i = 0;
+      for (; i < probs.length - 1; i++) {
+        cum += probs[i];
+        if (u < cum) break;
+      }
+      draws.push(i);
+    }
+    return draws;
+  }
+
   function getTheoreticalMean(pop) {
     if (pop === 'uniform') return 0.5;
     if (pop === 'normal') return 0;
@@ -302,14 +324,11 @@ export function render({ model, el }) {
       return sample.reduce((a,x)=>a+Math.pow(x-m,2), 0) / (sample.length - 1 || 1);
     }
     if (stat === 'chi_square') {
+      // Here the sample holds category indices (see drawCategories).
       if (pop === 'uniform' || pop === 'normal') return 0;
-      const sSum = pop.reduce((a,b)=>a+Math.abs(b),0);
-      const probs = pop.map(x => Math.abs(x)/sSum);
+      const probs = categoryProbs(pop);
       const obs = new Array(probs.length).fill(0);
-      sample.forEach(v => {
-        const i = pop.indexOf(v);
-        if(i>=0) obs[i]++;
-      });
+      sample.forEach(i => { obs[i]++; });
       let c=0;
       probs.forEach((p,i) => {
         const exp = sample.length * p;
@@ -337,10 +356,19 @@ export function render({ model, el }) {
     const pSD = getTheoreticalSD(pop);
     
     // Update Stats Models
+    // Finite population correction when drawing from a box without replacement.
+    const popSize = Array.isArray(pop) ? pop.length : Infinity;
+    const fpc = !withReplacement && popSize > 1 && popSize !== Infinity
+      ? Math.sqrt(Math.max(0, popSize - sampleSize) / (popSize - 1))
+      : 1;
     eStat = pMean;
-    seStat = pSD / Math.sqrt(sampleSize);
-    if (statistic === 'sum') { eStat = pMean * sampleSize; seStat = pSD * Math.sqrt(sampleSize); }
+    seStat = fpc * pSD / Math.sqrt(sampleSize);
+    if (statistic === 'sum') { eStat = pMean * sampleSize; seStat = fpc * pSD * Math.sqrt(sampleSize); }
     else if (statistic === 'variance') { eStat = Math.pow(pSD,2); seStat = Math.pow(pSD,2)*Math.sqrt(2/(sampleSize-1)); }
+    else if (statistic === 'chi_square' && Array.isArray(pop)) {
+      const df = pop.length - 1;
+      eStat = df; seStat = Math.sqrt(2 * df);
+    }
     
     const sMean = sampleStats.length > 0 ? mean(sampleStats) : NaN;
     const sSD = sampleStats.length > 0 ? sampleSD(sampleStats) : NaN;
@@ -532,7 +560,10 @@ export function render({ model, el }) {
     const prng = new PRNG(seed);
     const pop = getPopulation();
     for (let i=0; i<samplesPerClick; i++) {
-      sampleStats.push(computeStat(drawSample(prng, pop, sampleSize, withReplacement), statistic, pop));
+      const sample = statistic === 'chi_square' && Array.isArray(pop)
+        ? drawCategories(prng, categoryProbs(pop), sampleSize)
+        : drawSample(prng, pop, sampleSize, withReplacement);
+      sampleStats.push(computeStat(sample, statistic, pop));
     }
     seed++; model.set('seed', seed);
     refresh();

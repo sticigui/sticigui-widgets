@@ -44,7 +44,8 @@ function getCSSVar(name, rootElement) {
     '--widget-accent': '#ea580c',
     '--widget-primary': '#0ea5e9',
     '--widget-primary-highlight': '#f97316',
-    '--widget-chart-line': '#dc2626'
+    '--widget-chart-line': '#dc2626',
+    '--widget-sd-line': '#7c3aed'
   };
   return fallbacks[name] || '#000000';
 }
@@ -412,7 +413,7 @@ export function render({ model, el }) {
       line.setAttribute('y1', yScale(y1));
       line.setAttribute('x2', xScale(x2));
       line.setAttribute('y2', yScale(y2));
-      line.setAttribute('stroke', getCSSVar('--widget-chart-line', container));
+      line.setAttribute('stroke', getCSSVar('--widget-sd-line', container));
       line.setAttribute('stroke-width', '2');
       line.setAttribute('data-testid', 'sd-line');
       chartGroup.appendChild(line);
