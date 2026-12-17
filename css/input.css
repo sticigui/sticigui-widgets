@@ -64,6 +64,7 @@
   --widget-primary: #0ea5e9;
   --widget-primary-highlight: #f97316;
   --widget-chart-line: #dc2626;
+  --widget-sd-line: #7c3aed;
 }
 
 .dark .sg-widget-root, .sg-widget-root.dark {
@@ -77,4 +78,5 @@
   --widget-primary: #38bdf8;
   --widget-primary-highlight: #fb923c;
   --widget-chart-line: #f87171;
+  --widget-sd-line: #a78bfa;
 }
