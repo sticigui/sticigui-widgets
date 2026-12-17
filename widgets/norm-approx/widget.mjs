@@ -231,7 +231,7 @@ async function render({ model, el }) {
   injectStyles(el);
   
   // Load data
-  const dataSpec = model.get('data') || '../../public-data/gravity.json';
+  const dataSpec = model.get('data') ?? '../../public-data/gravity.json';
   const datasets = await fetchData(dataSpec);
   const rawData = Object.values(datasets)[0]; // Use first (or only) dataset
   
@@ -346,7 +346,7 @@ async function render({ model, el }) {
     const width = svgContainer.clientWidth;
     const height = 400;
     
-    const xLabel = model.get('xLabel') || 'Value (Standard Units)';
+    const xLabel = model.get('xLabel') ?? 'Value (Standard Units)';
 
     renderHistogramWithNormal(svg, width, height, data, numBins, lo, hi, xLabel);
 

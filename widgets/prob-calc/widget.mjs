@@ -236,13 +236,13 @@ export function render({ model, el }) {
   
   // Get initial state
   let title = model.get('title');
-  let presentationMode = model.get('mode') || 'sentence'; // 'sentence' or 'table'
-  let distribution = model.get('distribution') || 'normal';
-  const initialParams = model.get('params') || {};
+  let presentationMode = model.get('mode') ?? 'sentence'; // 'sentence' or 'table'
+  let distribution = model.get('distribution') ?? 'normal';
+  const initialParams = model.get('params') ?? {};
   let useLo = model.get('use_lo') !== false;
-  let lo = model.get('lo') || -1;
+  let lo = model.get('lo') ?? -1;
   let useHi = model.get('use_hi') !== false;
-  let hi = model.get('hi') || 1;
+  let hi = model.get('hi') ?? 1;
   
   // Initialize params with defaults
   let params = {};

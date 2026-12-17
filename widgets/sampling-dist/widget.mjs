@@ -39,21 +39,21 @@ export function render({ model, el }) {
   injectStyles(el);
   
   // State
-  let statistic = model.get('statistic') || 'mean';
-  let populationType = model.get('population_type') || 'box';
-  let populationValues = model.get('population_values') || [0, 1, 2, 3, 4];
+  let statistic = model.get('statistic') ?? 'mean';
+  let populationType = model.get('population_type') ?? 'box';
+  let populationValues = model.get('population_values') ?? [0, 1, 2, 3, 4];
   let withReplacement = model.get('with_replacement') ?? true;
   
-  let sampleSize = model.get('sample_size') || 25;
-  let samplesPerClick = model.get('samples_per_click') || 1;
-  let numBins = model.get('bins') || 50;
+  let sampleSize = model.get('sample_size') ?? 25;
+  let samplesPerClick = model.get('samples_per_click') ?? 1;
+  let numBins = model.get('bins') ?? 50;
   
-  let lo = model.get('lo') || null;
-  let hi = model.get('hi') || null;
+  let lo = model.get('lo') ?? null;
+  let hi = model.get('hi') ?? null;
   
   let showPopHist = true;
   let curveType = 'Normal Curve';
-  let seed = model.get('seed') || 42;
+  let seed = model.get('seed') ?? 42;
   
   let sampleStats = [];
   

@@ -56,12 +56,12 @@ export default {
     injectStyles(el);
     
     // Get initial state from model
-    let n = model.get('n') || 10;
-    let p = model.get('p') || 0.5;
+    let n = model.get('n') ?? 10;
+    let p = model.get('p') ?? 0.5;
     let lo = model.get('lo') !== undefined ? model.get('lo') : 3;
     let hi = model.get('hi') !== undefined ? model.get('hi') : 7;
-    let showNormal = model.get('show_normal') || false;
-    let curvePoints = model.get('curve_points') || 200;
+    let showNormal = model.get('show_normal') ?? false;
+    let curvePoints = model.get('curve_points') ?? 200;
     let title = model.get('title');
     
     console.log('[binhist] initial state', { n, p, lo, hi, showNormal, curvePoints });

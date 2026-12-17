@@ -40,15 +40,15 @@ export async function render({ model, el }) {
   // Get model state
   let title = model.get('title');
   const dataSpec = model.get('data');
-  let xVar = model.get('x_var') || null;
-  let yVar = model.get('y_var') || null;
-  let showPointOfAverages = model.get('show_point_of_averages') || false;
-  let showSDLines = model.get('show_sd_lines') || false;
-  let showSDLine = model.get('show_sd_line') || false;
-  let showGraphOfAverages = model.get('show_graph_of_averages') || false;
-  let showRegression = model.get('show_regression') || false;
-  let showResiduals = model.get('show_residuals') || false;
-  let includeAddedPoints = model.get('include_added_points') || true;
+  let xVar = model.get('x_var') ?? null;
+  let yVar = model.get('y_var') ?? null;
+  let showPointOfAverages = model.get('show_point_of_averages') ?? false;
+  let showSDLines = model.get('show_sd_lines') ?? false;
+  let showSDLine = model.get('show_sd_line') ?? false;
+  let showGraphOfAverages = model.get('show_graph_of_averages') ?? false;
+  let showRegression = model.get('show_regression') ?? false;
+  let showResiduals = model.get('show_residuals') ?? false;
+  let includeAddedPoints = model.get('include_added_points') ?? true;
   
   const darkMode = isDarkMode(el);
   

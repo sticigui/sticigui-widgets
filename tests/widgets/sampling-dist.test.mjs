@@ -91,8 +91,7 @@ describe('Sampling Distribution Widget', () => {
     expect(q('curve-select').value).toBe('Normal Curve');
   });
 
-  // Bug: `model.get('lo') || null` (widget.mjs, "let lo = ...") discards a lower bound of 0.
-  it.skip('initializes an area bound of 0 from the model', async () => {
+  it('initializes an area bound of 0 from the model', async () => {
     mockModel.attributes.lo = 0;
     mockModel.attributes.hi = 2;
     await setup();

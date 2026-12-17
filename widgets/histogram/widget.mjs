@@ -35,16 +35,16 @@ export async function render({ model, el }) {
 
   // Get model state
   let title = model.get('title');
-  let advanced = model.get('advanced') || false;
+  let advanced = model.get('advanced') ?? false;
   const dataSpec = model.get('data');
-  let variable = model.get('variable') || null;
-  let bins = model.get('bins') || 20;
+  let variable = model.get('variable') ?? null;
+  let bins = model.get('bins') ?? 20;
   let lo = model.get('lo') !== undefined ? model.get('lo') : null;
   let hi = model.get('hi') !== undefined ? model.get('hi') : null;
-  let showNormal = model.get('show_normal') || false;
+  let showNormal = model.get('show_normal') ?? false;
   let showFull = model.get('show_full') !== undefined ? model.get('show_full') : true;
   let showRestricted = model.get('show_restricted') !== undefined ? model.get('show_restricted') : advanced;
-  let restrictions = model.get('restrictions') || [];
+  let restrictions = model.get('restrictions') ?? [];
   
   // Load data from URL, inline array, or object with named datasets
   let datasets = {};

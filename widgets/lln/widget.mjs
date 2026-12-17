@@ -53,10 +53,10 @@ export function render({ model, el }) {
   
   // Get model state
   let title = model.get('title');
-  let n = model.get('n') || 800;
-  let p = model.get('p') || 0.5;
-  let mode = model.get('mode') || 'count';
-  let seed = model.get('seed') || 42;
+  let n = model.get('n') ?? 800;
+  let p = model.get('p') ?? 0.5;
+  let mode = model.get('mode') ?? 'count';
+  let seed = model.get('seed') ?? 42;
   
   // Simulation results (not stored in model)
   let differences = null;

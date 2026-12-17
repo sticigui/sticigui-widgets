@@ -195,13 +195,13 @@ function render({ model, el }) {
 
   // Get initial state
   let title = model.get('title');
-  let distribution = model.get('distribution') || 'normal';
-  let mean = model.get('mean') || 0;
-  let sd = model.get('sd') || 1;
-  let df = model.get('df') || 5;
-  let lo = model.get('lo') || -1;
-  let hi = model.get('hi') || 1;
-  let showMeanSdSliders = model.get('show_mean_sd_sliders') || false;
+  let distribution = model.get('distribution') ?? 'normal';
+  let mean = model.get('mean') ?? 0;
+  let sd = model.get('sd') ?? 1;
+  let df = model.get('df') ?? 5;
+  let lo = model.get('lo') ?? -1;
+  let hi = model.get('hi') ?? 1;
+  let showMeanSdSliders = model.get('show_mean_sd_sliders') ?? false;
 
   // Create container
   const container = document.createElement('div');

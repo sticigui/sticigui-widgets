@@ -100,20 +100,20 @@ export function render({ model, el }) {
   injectStyles(el);
 
   // Get model state
-  let sets = model.get('sets') || 3;
+  let sets = model.get('sets') ?? 3;
   let title = model.get('title');
-  let pa = model.get('pa') || 0.5;
-  let pb = model.get('pb') || 0.4;
-  let pc = model.get('pc') || 0.3;
-  let pab = model.get('pab') || 0.15;
-  let pac = model.get('pac') || 0.12;
-  let pbc = model.get('pbc') || 0.10;
-  let pabc = model.get('pabc') || 0.05;
+  let pa = model.get('pa') ?? 0.5;
+  let pb = model.get('pb') ?? 0.4;
+  let pc = model.get('pc') ?? 0.3;
+  let pab = model.get('pab') ?? 0.15;
+  let pac = model.get('pac') ?? 0.12;
+  let pbc = model.get('pbc') ?? 0.10;
+  let pabc = model.get('pabc') ?? 0.05;
 
   // Coordinates for circles (initialize on first render)
   let coords = null;
 
-  let highlight = model.get('highlight') || (sets === 3 ? 'ABC' : 'AB');
+  let highlight = model.get('highlight') ?? (sets === 3 ? 'ABC' : 'AB');
   
   // Ensure valid probabilities
   pa = Math.max(0, Math.min(1, pa));
