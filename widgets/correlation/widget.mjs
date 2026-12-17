@@ -16,7 +16,7 @@
  */
 
 import { PRNG } from '../../src/sim/prng.mjs';
-import { mean, sampleSD, linearRegression } from '../../src/math/stats-math.mjs';
+import { mean, sd, linearRegression } from '../../src/math/stats-math.mjs';
 import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
@@ -283,8 +283,8 @@ export function render({ model, el }) {
     
     const mx = mean(data.x);
     const my = mean(data.y);
-    const sx = sampleSD(data.x);
-    const sy = sampleSD(data.y);
+    const sx = sd(data.x);
+    const sy = sd(data.y);
     
     // Compute correlation
     const n = data.x.length;
@@ -292,7 +292,7 @@ export function render({ model, el }) {
     for (let i = 0; i < n; i++) {
       sumXY += (data.x[i] - mx) * (data.y[i] - my);
     }
-    const rComputed = sumXY / ((n - 1) * sx * sy);
+    const rComputed = sumXY / (n * sx * sy);
     
     // Regression
     const regression = linearRegression(data.x, data.y);
@@ -329,8 +329,8 @@ export function render({ model, el }) {
     // Compute stats
     const mx = mean(data.x);
     const my = mean(data.y);
-    const sx = sampleSD(data.x);
-    const sy = sampleSD(data.y);
+    const sx = sd(data.x);
+    const sy = sd(data.y);
     
     // Find data range
     const xMin = Math.min(...data.x);

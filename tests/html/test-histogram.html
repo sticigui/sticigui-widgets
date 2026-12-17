@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Histogram Widget Test</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2rem;
+      background: #f5f5f5;
+    }
+    h1, h2 {
+      color: #333;
+    }
+    p {
+      color: #666;
+    }
+    .widget-container {
+      background: white;
+      border-radius: 8px;
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    /* CSS custom properties for theming */
+    :root {
+      --color-primary: steelblue;
+      --color-accent: orange;
+      --color-text-primary: #000;
+      --color-border-primary: #333;
+      --color-border-secondary: #666;
+      --color-background: white;
+      --color-bg-primary: white;
+      --color-bg-secondary: #f5f5f5;
+    }
+    
+    /* Dark mode support */
+    @media (prefers-color-scheme: dark) {
+      body {
+        background: #1a1a1a;
+        color: #e0e0e0;
+      }
+      
+      :root {
+        --color-primary: #6495ed;
+        --color-accent: #ffa500;
+        --color-text-primary: #e0e0e0;
+        --color-border-primary: #555;
+        --color-border-secondary: #666;
+        --color-background: #2a2a2a;
+        --color-bg-primary: #3a3a3a;
+        --color-bg-secondary: #333;
+      }
+      
+      h1, h2 {
+        color: #e0e0e0;
+      }
+      
+      p {
+        color: #999;
+      }
+      
+      .widget-container {
+        background: #2a2a2a;
+        border-color: #444;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>Histogram Widget Test</h1>
+  
+  <h2>Test 1: Default Configuration</h2>
+  <p>Gravity dataset with 20 bins, highlighting range [-0.0001, 0.0001]</p>
+  <div class="widget-container" id="test1"></div>
+  
+  <h2>Test 2: Narrow Range</h2>
+  <p>Gravity dataset with 10 bins, highlighting a narrow range</p>
+  <div class="widget-container" id="test2"></div>
+
+  <script type="module">
+    import widget from '../../widgets/histogram/dist/widget.mjs';
+    const { render } = widget;
+
+    // Test 1: Default configuration
+    const model1 = {
+      get(key) {
+        const state = {
+          dataset: 'gravity',
+          bins: 20,
+          lo: -0.0001,
+          hi: 0.0001
+        };
+        return state[key];
+      }
+    };
+    render({ model: model1, el: document.getElementById('test1') });
+
+    // Test 2: Narrow range
+    const model2 = {
+      get(key) {
+        const state = {
+          dataset: 'gravity',
+          bins: 10,
+          lo: -0.00005,
+          hi: 0.00005
+        };
+        return state[key];
+      }
+    };
+    render({ model: model2, el: document.getElementById('test2') });
+  </script>
+</body>
+</html>

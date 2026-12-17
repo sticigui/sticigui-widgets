@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BinHist Widget Test</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            padding: 20px;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            margin-bottom: 10px;
+        }
+        
+        .description {
+            color: #666;
+            margin-bottom: 30px;
+        }
+        
+        #widget-container {
+            border: 1px solid #ddd;
+            padding: 10px;
+            border-radius: 8px;
+            background: white;
+        }
+        
+        /* CSS custom properties for theming */
+        :root {
+            --color-primary: steelblue;
+            --color-accent: orange;
+            --color-text-primary: #000;
+            --color-border-primary: #333;
+            --color-border-secondary: #666;
+            --color-background: white;
+            --color-bg-primary: white;
+            --color-bg-secondary: #f5f5f5;
+        }
+        
+        /* Dark mode support */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: #1a1a1a;
+                color: #e0e0e0;
+            }
+            
+            :root {
+                --color-primary: #6495ed;
+                --color-accent: #ffa500;
+                --color-text-primary: #e0e0e0;
+                --color-border-primary: #555;
+                --color-border-secondary: #666;
+                --color-background: #2a2a2a;
+                --color-bg-primary: #3a3a3a;
+                --color-bg-secondary: #333;
+            }
+            
+            #widget-container {
+                background: #2a2a2a;
+                border-color: #444;
+            }
+            
+            .description {
+                color: #999;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>Binomial Histogram Widget Test</h1>
+    <p class="description">
+        This widget displays the binomial(n, p) probability mass function as a histogram.
+        Adjust the parameters and highlight range to explore the distribution.
+    </p>
+    
+    <div id="widget-container"></div>
+    
+    <script type="module">
+        // Import the widget
+        import widget from '../../widgets/binhist/dist/widget.mjs';
+        
+        // Create a mock model that mimics anywidget's model interface
+        const mockModel = {
+            attributes: {
+                n: 10,
+                p: 0.5,
+                lo: 3,
+                hi: 7,
+                show_normal: false
+            },
+            
+            get(key) {
+                return this.attributes[key];
+            },
+            
+            set(key, value) {
+                this.attributes[key] = value;
+                console.log(`Model updated: ${key} = ${value}`);
+            },
+            
+            save_changes() {
+                console.log('Model changes saved:', this.attributes);
+            },
+            
+            on(event, callback) {
+                // Mock event listener (not used in this widget)
+            }
+        };
+        
+        // Render the widget
+        const container = document.getElementById('widget-container');
+        const cleanup = widget.render({
+            model: mockModel,
+            el: container
+        });
+        
+        console.log('Widget rendered successfully!');
+        console.log('Cleanup function available:', typeof cleanup === 'function');
+    </script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+# Design notes
+
+The widgets port the interactive applets from Philip Stark's
+[SticiGui](https://www.stat.berkeley.edu/~stark/SticiGui/) textbook to
+[anywidget](https://anywidget.dev) ES modules for MyST Markdown sites. These notes
+record how the repository works and the decisions behind it. Each widget's model
+state and behavior are documented on its page in `docs/widgets/`.
+
+The project began from a phased implementation plan, written for a coding agent, in
+March 2026. That plan is in git history as `docs/plan.md`.
+
+## Architecture
+
+- Each widget is one ES module, `widgets/<name>/widget.mjs`, whose default export has
+  `render({ model, el })`, which returns a cleanup function. esbuild bundles it, with its
+  dependencies and CSS, into `widgets/<name>/dist/widget.mjs` (gitignored).
+- MyST pages embed a bundle with the `{anywidget}` directive, passing the initial model
+  state as JSON. There is no Python kernel: the widgets run entirely in the browser.
+- The docs site, including the bundles and `public-data/`, is built and deployed to
+  GitHub Pages by `.github/workflows/deploy-docs.yml` on every push to `main`.
+- D3 is imported by subpackage (`d3-scale`, `d3-selection`, ...); jstat does the
+  distribution math.
+
+### Model state
+
+The widgets read their initial state with `model.get()`. They don't call
+`model.save_changes()` or listen with `model.on()`, because in MyST nothing on the
+other side would receive or send changes. Using the widgets from Python in Jupyter
+would need both, and a decision about which values sync.
+
+## Repository layout
+
+```
+css/input.css               Tailwind input and --widget-* theme colors
+css/sticigui-tailwind.css   built, scoped CSS (committed; imported by widgets)
+scripts/build-all.mjs       builds every widget with esbuild
+scripts/scope-css.mjs       post-processes the Tailwind output (see Styling)
+src/math/stats-math.mjs     distributions, mean/SD, correlation, regression
+src/sim/prng.mjs            seeded PRNG (xoshiro128**)
+src/data/datasets.mjs       built-in datasets (gravity, cities, CCV, GMAT)
+src/utils/dark-mode.mjs     shared dark-mode sync
+src/utils/fetchData.mjs     loads datasets from a URL
+public-data/                the same datasets as JSON, served with the docs site
+widgets/<name>/widget.mjs   one directory per widget
+tests/                      vitest (jsdom) unit and widget tests
+tests/html/                 standalone pages for checking widgets in a browser
+docs/                       the MyST site
+```
+
+## Styling
+
+Widgets are injected into pages that have their own CSS, so the widget CSS must not
+leak out and the page's CSS should not leak in.
+
+- Tailwind runs with `prefix: 'sg-'` (no collisions with the host's Tailwind),
+  `preflight: false` (no global reset), and `important: '.sg-widget-root'`.
+- Every widget's root element has the class `sg-widget-root`. Tailwind's `important`
+  option produces `.sg-widget-root .sg-x`, which misses the root itself, so
+  `scripts/scope-css.mjs` rewrites those selectors to
+  `.sg-x:is(.sg-widget-root, .sg-widget-root *)`.
+- `tailwind.config.js` excludes `widgets/*/dist/`: the bundles contain the previous
+  CSS build, and scanning them would keep unused classes alive.
+- SVG colors come from `--widget-*` CSS variables defined in `css/input.css`, read
+  with `getComputedStyle` at draw time.
+
+### Dark mode
+
+MyST puts a `dark` or `light` class on `<html>`, from the reader's saved choice or
+otherwise their system setting. `syncDarkMode()` in `src/utils/dark-mode.mjs` mirrors
+it as a `dark` class on the widget root, falling back to the system setting on pages
+with neither class, and calls the widget's redraw function when the theme changes so
+SVG colors update. The Tailwind `dark:` variant is defined as an attribute selector
+(`[class~="dark"]`) so that the `sg-` prefix isn't applied to it.
+
+Other hosts mark themes differently (JupyterLab, for one, uses
+`data-jp-theme-light` on `<body>`). They aren't supported, since the widgets target
+MyST. A host-independent approach would be to check the background color behind the
+widget.
+
+## Statistical conventions
+
+Where the port had to choose, it follows the original SticiGui JavaScript, which is in
+[pbstark/SticiGui](https://github.com/pbstark/SticiGui) at `Java/sticigui.js`.
+
+- **SD divides by n** (`sd()` in the original). The scatterplot and correlation widgets
+  use it for the SD line, SD lines and summary statistics, so r = Σ(x−x̄)(y−ȳ) / (n·SDx·SDy).
+- **The SD line** passes through the point of averages with slope ±SDy/SDx, its sign
+  that of r.
+- **Chi-square in sampling-dist**: the box values are category probabilities
+  (normalized to sum to 1), draws are made with replacement by those probabilities,
+  and the theoretical E and SE are k−1 and √(2(k−1)) for k categories.
+- **Sampling without replacement** from a box applies the finite population
+  correction √((N−n)/(N−1)) to the SE of the sample sum and mean.
+
+## Known limitations
+
+- **Venn, 3 sets**: the circles are placed from the three pairwise intersections, so
+  P(A∩B∩C) follows from the geometry. It shows the model's value until the first slider
+  move or drag recomputes it.
+- **Venn universe**: probabilities are scaled to the area πC², but S is drawn as a
+  larger rectangle, so with large sets dragged apart the picture shows less overlap
+  than the numbers.
+
+## Development
+
+```bash
+npm install
+npm test          # vitest
+npm run build     # CSS, then every widget
+```
+
+To check widgets in a browser, build, serve the repository root (for example
+`python3 -m http.server`), and open the pages in `tests/html/`.
+
+## References
+
+- Original SticiGui: https://www.stat.berkeley.edu/~stark/SticiGui/
+- SticiGui source: https://github.com/pbstark/SticiGui
+- MyST anywidget example: https://github.com/jupyter-book/example-js-anywidget
+- jstat: https://jstat.github.io/
+- xoshiro128**: https://prng.di.unimi.it/xoshiro128starstar.c
