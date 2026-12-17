@@ -529,6 +529,34 @@ describe('Scatterplot Widget', () => {
     expect(line.slope * e.mx + line.intercept).toBeCloseTo(e.my, 6);
   });
 
+  it('clips the SD and regression lines to the plot area', async () => {
+    await renderWidget({ show_sd_line: true, show_regression: true });
+    const x = column(CITIES, 'homeless_rate');
+    const y = column(CITIES, 'homeless_count');
+    const sc = scales(x, y);
+
+    for (const id of ['sd-line', 'regression-line']) {
+      const group = q(id).closest('[clip-path]');
+      expect(group).not.toBeNull();
+      const clipId = group.getAttribute('clip-path').match(/url\(#(.+)\)/)[1];
+      const rect = container.querySelector(`[id="${clipId}"] rect`);
+      expect(attr(rect, 'x')).toBeCloseTo(sc.toPx(sc.xd[0]), 6);
+      expect(attr(rect, 'y')).toBeCloseTo(sc.toPy(sc.yd[1]), 6);
+      expect(attr(rect, 'x') + attr(rect, 'width')).toBeCloseTo(sc.toPx(sc.xd[1]), 6);
+      expect(attr(rect, 'y') + attr(rect, 'height')).toBeCloseTo(sc.toPy(sc.yd[0]), 6);
+    }
+
+    // A second widget on the page gets its own clip path id
+    const other = document.createElement('div');
+    document.body.appendChild(other);
+    const cleanupOther = await render({ model: mockModel, el: other });
+    const ids = [...document.querySelectorAll('clipPath')].map((c) => c.id);
+    expect(ids.length).toBe(2);
+    expect(new Set(ids).size).toBe(ids.length);
+    cleanupOther?.();
+    other.remove();
+  });
+
   it('respects overlay settings from the model on initial render', async () => {
     await renderWidget({
       show_point_of_averages: true,

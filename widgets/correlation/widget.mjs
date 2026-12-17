@@ -54,7 +54,10 @@ function getCSSVar(name, rootElement) {
 /**
  * Main render function
  */
+let correlationInstanceCount = 0;
+
 export function render({ model, el }) {
+  const clipId = `correlation${++correlationInstanceCount}-plot-area`;
   // Inject CSS
   injectStyles(el);
 
@@ -352,6 +355,22 @@ export function render({ model, el }) {
     
     // Chart group
     const chartGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+
+    // Lines are clipped to the plot area so they stop at the axes
+    const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+    const clipPath = document.createElementNS('http://www.w3.org/2000/svg', 'clipPath');
+    clipPath.setAttribute('id', clipId);
+    const clipRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    clipRect.setAttribute('x', margin.left);
+    clipRect.setAttribute('y', margin.top);
+    clipRect.setAttribute('width', chartWidth);
+    clipRect.setAttribute('height', chartHeight);
+    clipPath.appendChild(clipRect);
+    defs.appendChild(clipPath);
+    chartGroup.appendChild(defs);
+    const lineGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    lineGroup.setAttribute('clip-path', `url(#${clipId})`);
+    chartGroup.appendChild(lineGroup);
     
     // Draw SD Lines (horizontal and vertical at mean ± 1 SD)
     if (showSDLines) {
@@ -366,7 +385,7 @@ export function render({ model, el }) {
         line.setAttribute('stroke-width', '1');
         line.setAttribute('stroke-dasharray', '4');
         line.setAttribute('data-testid', 'sd-line-vertical');
-        chartGroup.appendChild(line);
+        lineGroup.appendChild(line);
       });
       
       // Horizontal lines at my - sy, my, my + sy
@@ -380,13 +399,16 @@ export function render({ model, el }) {
         line.setAttribute('stroke-width', '1');
         line.setAttribute('stroke-dasharray', '4');
         line.setAttribute('data-testid', 'sd-line-horizontal');
-        chartGroup.appendChild(line);
+        lineGroup.appendChild(line);
       });
     }
     
     // Draw SD Line (line through point of averages with slope SD_y/SD_x)
     if (showSDLine) {
-      const slope = sy / sx;
+      // Slope ±SD_y/SD_x, with the sign of r
+      let sxy = 0;
+      for (let i = 0; i < data.x.length; i++) sxy += (data.x[i] - mx) * (data.y[i] - my);
+      const slope = (sxy >= 0 ? 1 : -1) * sy / sx;
       const x1 = xDomain[0];
       const y1 = my + slope * (x1 - mx);
       const x2 = xDomain[1];
@@ -400,7 +422,7 @@ export function render({ model, el }) {
       line.setAttribute('stroke', getCSSVar('--widget-sd-line', container));
       line.setAttribute('stroke-width', '2');
       line.setAttribute('data-testid', 'sd-line');
-      chartGroup.appendChild(line);
+      lineGroup.appendChild(line);
     }
     
     // Draw regression line
@@ -419,7 +441,7 @@ export function render({ model, el }) {
       line.setAttribute('stroke', getCSSVar('--widget-chart-line', container));
       line.setAttribute('stroke-width', '2');
       line.setAttribute('data-testid', 'regression-line');
-      chartGroup.appendChild(line);
+      lineGroup.appendChild(line);
     }
     
     // Draw original data points
