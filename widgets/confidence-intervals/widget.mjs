@@ -306,6 +306,7 @@ export function render({ model, el }) {
       line.setAttribute('y2', y + barHeight / 2);
       line.setAttribute('stroke-width', barHeight);
       line.setAttribute('data-testid', 'ci-bar');
+      line.dataset.covers = String(ci.covers);
       line.style.stroke = ci.covers ? getCSSVar('--widget-primary') : getCSSVar('--widget-chart-line');
       chartGroup.appendChild(line);
     });

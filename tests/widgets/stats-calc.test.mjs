@@ -24,6 +24,7 @@ describe('stats-calc widget', () => {
 
   test('renders with default state', () => {
     const model = createMockModel({
+      title: 'Statistics Calculator',
       display: '0',
       memory: null
     });

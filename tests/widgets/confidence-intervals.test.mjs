@@ -30,6 +30,7 @@ describe('Confidence Intervals Widget', () => {
   });
 
   it('renders the widget with title and controls', () => {
+    mockModel.attributes.title = 'Confidence Intervals';
     render({ model: mockModel, el: container });
     
     expect(container.querySelector('h3').textContent).toBe('Confidence Intervals');
@@ -94,18 +95,18 @@ describe('Confidence Intervals Widget', () => {
     const svg = container.querySelector('svg');
     const bars = svg.querySelectorAll('[data-testid="ci-bar"]');
     
-    let blueCount = 0;
-    let redCount = 0;
+    const covering = [...bars].filter(bar => bar.dataset.covers === 'true').length;
+    const missing = [...bars].filter(bar => bar.dataset.covers === 'false').length;
     
-    bars.forEach(bar => {
-      const stroke = bar.getAttribute('stroke');
-      if (stroke === 'steelblue') blueCount++;
-      if (stroke === 'red') redCount++;
-    });
+    // Every bar is classified, and most should cover the true mean
+    expect(covering + missing).toBe(20);
+    expect(covering).toBeGreaterThan(missing);
     
-    // Should have both covering (blue) and non-covering (red) bars (most should be blue)
-    expect(blueCount + redCount).toBe(20);
-    expect(blueCount).toBeGreaterThan(redCount); // Most should cover
+    // Covering and non-covering bars are drawn in different colors
+    if (missing > 0) {
+      const strokeOf = covers => bars[[...bars].findIndex(b => b.dataset.covers === covers)].style.stroke;
+      expect(strokeOf('true')).not.toBe(strokeOf('false'));
+    }
   });
 
   it('accumulates intervals across multiple clicks', () => {

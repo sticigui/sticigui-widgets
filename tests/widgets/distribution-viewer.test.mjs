@@ -46,7 +46,7 @@ describe('distribution-viewer widget', () => {
     // Check probability display exists
     const probDisplay = container.querySelector('[data-testid="prob-display"]');
     expect(probDisplay).toBeTruthy();
-    expect(probDisplay.textContent).toMatch(/P\(/);
+    expect(probDisplay.textContent).toBe('Selected area: 68.2689%');
 
     cleanup();
   });
@@ -172,7 +172,7 @@ describe('distribution-viewer widget', () => {
 
     // Probability should update
     expect(probDisplay.textContent).not.toBe(initialText);
-    expect(probDisplay.textContent).toMatch(/P\(-2\.00/);
+    expect(probDisplay.textContent).toBe('Selected area: 81.8595%');
 
     cleanup();
   });
@@ -301,7 +301,7 @@ describe('distribution-viewer widget', () => {
 
     // Check that one path has fill (the area)
     const filledPaths = Array.from(paths).filter(p => {
-      const fill = p.getAttribute('fill');
+      const fill = p.style.fill || p.getAttribute('fill');
       return fill && fill !== 'none';
     });
     expect(filledPaths.length).toBeGreaterThan(0);

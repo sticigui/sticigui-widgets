@@ -5,8 +5,10 @@
 import { describe, test, expect, beforeEach } from 'vitest';
 import { render } from '../../widgets/prob-calc/widget.mjs';
 
-// Mock model interface
+// Mock model interface. Most tests exercise the labelled 'table' layout;
+// pass mode: 'sentence' (the widget default) to test the sentence layout.
 function createMockModel(state = {}) {
+  state = { mode: 'table', ...state };
   return {
     get(key) {
       return state[key];
@@ -24,6 +26,7 @@ describe('prob-calc widget', () => {
 
   test('renders with default normal distribution', () => {
     const model = createMockModel({
+      title: 'Probability Calculator',
       distribution: 'normal',
       params: { mean: 0, sd: 1 },
       use_lo: true,
@@ -74,6 +77,27 @@ describe('prob-calc widget', () => {
     expect(probResult.textContent).toMatch(/P\(/);
     expect(probResult.textContent).toMatch(/=\s*\d\.\d+/); // decimal
     expect(probResult.textContent).toMatch(/\d+\.\d+%/);   // percentage
+
+    cleanup();
+  });
+
+  test('renders results as a sentence by default', () => {
+    const model = createMockModel({
+      mode: undefined,
+      distribution: 'normal',
+      params: { mean: 0, sd: 1 },
+      use_lo: true,
+      lo: -1,
+      use_hi: true,
+      hi: 1
+    });
+
+    const cleanup = render({ model, el: container });
+
+    expect(container.textContent).toMatch(/If X has a/);
+    expect(container.querySelector('[data-testid="prob-result"]').textContent).toBe('0.6827 (68.27%).');
+    expect(container.querySelector('[data-testid="ev-result"]').textContent).toBe('E(X) = 0.0000,');
+    expect(container.querySelector('[data-testid="se-result"]').textContent).toBe('SE(X) = 1.0000.');
 
     cleanup();
   });
