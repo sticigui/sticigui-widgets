@@ -98,8 +98,8 @@
     const model1 = {
       attributes: {
         advanced: true,
-        dataset: 'cities',
-        variable: 'homeless_rate',
+        data: '../../public-data/cities.json',
+        variable: 'Homeless per 1000',
         bins: 20,
         lo: null,
         hi: null,
@@ -118,7 +118,7 @@
     const model2 = {
       attributes: {
         advanced: true,
-        dataset: 'ccv',
+        data: '../../public-data/ccv.json',
         variable: 'HC',
         bins: 15,
         lo: null,
@@ -138,8 +138,8 @@
     const model3 = {
       attributes: {
         advanced: true,
-        dataset: 'gmat',
-        variable: 'mgpa',
+        data: '../../public-data/gmat.json',
+        variable: '1st year MBA GPA',
         bins: 25,
         lo: null,
         hi: null,
@@ -148,7 +148,7 @@
         show_restricted: true,
         restrictions: [
           {
-            variable: 'quant',
+            variable: 'Quant. GMAT',
             use_min: true,
             min: 40,
             use_max: false,
