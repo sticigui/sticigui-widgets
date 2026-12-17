@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Distribution Viewer Widget Test</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2rem;
+      background: #f5f5f5;
+    }
+    h1, h2 {
+      color: #333;
+    }
+    .widget-container {
+      background: white;
+      border-radius: 8px;
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    button {
+      padding: 0.5rem 1rem;
+      font-size: 1rem;
+      cursor: pointer;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      background: white;
+      margin-bottom: 1rem;
+    }
+    
+    /* CSS custom properties for theming */
+    :root {
+      --color-primary: steelblue;
+      --color-text-primary: #000;
+      --color-border-primary: #333;
+      --color-border-secondary: #666;
+      --color-border-tertiary: #ccc;
+      --color-background: white;
+      --color-bg-primary: white;
+      --color-bg-secondary: #f5f5f5;
+    }
+    
+    /* Dark mode support */
+    @media (prefers-color-scheme: dark) {
+      body {
+        background: #1a1a1a;
+        color: #e0e0e0;
+      }
+      
+      :root {
+        --color-primary: #6495ed;
+        --color-text-primary: #e0e0e0;
+        --color-border-primary: #555;
+        --color-border-secondary: #666;
+        --color-border-tertiary: #555;
+        --color-background: #2a2a2a;
+        --color-bg-primary: #3a3a3a;
+        --color-bg-secondary: #333;
+      }
+      
+      h1, h2 {
+        color: #e0e0e0;
+      }
+      
+      .widget-container {
+        background: #2a2a2a;
+        border-color: #444;
+      }
+      
+      button {
+        background: #3a3a3a;
+        color: #e0e0e0;
+        border-color: #555;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>Distribution Viewer Widget Test</h1>
+  
+  <h2>Test 1: Normal Distribution (default)</h2>
+  <div class="widget-container" id="test1"></div>
+  
+  <h2>Test 2: Normal with Mean/SD Sliders</h2>
+  <div class="widget-container" id="test2"></div>
+  
+  <h2>Test 3: Chi-Square Distribution</h2>
+  <div class="widget-container" id="test3"></div>
+  
+  <h2>Test 4: Student's t Distribution</h2>
+  <div class="widget-container" id="test4"></div>
+
+  <script type="module">
+    import widget from '../../widgets/distribution-viewer/dist/widget.mjs';
+    const { render } = widget;
+
+    // Test 1: Normal distribution (default)
+    const model1 = {
+      get(key) {
+        const state = {
+          distribution: 'normal',
+          mean: 0,
+          sd: 1,
+          lo: -1,
+          hi: 1,
+          show_mean_sd_sliders: false
+        };
+        return state[key];
+      }
+    };
+    render({ model: model1, el: document.getElementById('test1') });
+
+    // Test 2: Normal with mean/sd sliders
+    const model2 = {
+      get(key) {
+        const state = {
+          distribution: 'normal',
+          mean: 10,
+          sd: 2,
+          lo: 8,
+          hi: 12,
+          show_mean_sd_sliders: true
+        };
+        return state[key];
+      }
+    };
+    render({ model: model2, el: document.getElementById('test2') });
+
+    // Test 3: Chi-square distribution
+    const model3 = {
+      get(key) {
+        const state = {
+          distribution: 'chisquare',
+          df: 5,
+          lo: 2,
+          hi: 8
+        };
+        return state[key];
+      }
+    };
+    render({ model: model3, el: document.getElementById('test3') });
+
+    // Test 4: Student's t distribution
+    const model4 = {
+      get(key) {
+        const state = {
+          distribution: 't',
+          df: 10,
+          lo: -2,
+          hi: 2
+        };
+        return state[key];
+      }
+    };
+    render({ model: model4, el: document.getElementById('test4') });
+  </script>
+</body>
+</html>
