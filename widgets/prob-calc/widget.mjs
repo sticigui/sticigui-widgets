@@ -15,13 +15,10 @@ import {
   hypergeometricCDF,
   negativeBinomialCDF,
   poissonCDF,
-  tCDF,
-  // For EV and SE calculations
-  mean,
-  sampleSD
+  tCDF
 } from '../../src/math/stats-math.mjs';
 import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
-import { linkLabels, announceChanges, describeChart } from '../../src/utils/a11y.mjs';
+import { linkLabels, announceChanges } from '../../src/utils/a11y.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
 // Inject styles into document
