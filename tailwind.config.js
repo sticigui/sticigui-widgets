@@ -9,7 +9,8 @@ export default {
   corePlugins: {
     preflight: false,
   },
-  darkMode: 'class',
+  // Attribute selector, not '.dark': Tailwind would prefix the class to '.sg-dark'.
+  darkMode: ['variant', '&:where([class~="dark"], [class~="dark"] *)'],
   theme: {
     extend: {},
   },
