@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "build:css": "tailwindcss -i ./css/input.css -o ./css/sticigui-tailwind.css --minify",
+    "build:css": "tailwindcss -i ./css/input.css -o ./css/sticigui-tailwind.css --minify && node scripts/scope-css.mjs ./css/sticigui-tailwind.css",
     "build": "npm run build:css && node scripts/build-all.mjs",
     "build:watch": "node scripts/build-all.mjs --watch",
     "test": "node --experimental-vm-modules node_modules/.bin/vitest run"
@@ -11,6 +11,7 @@
   "devDependencies": {
     "esbuild": "^0.25.0",
     "jsdom": "^29.0.1",
+    "postcss": "^8.5.35",
     "tailwindcss": "^3.4.19",
     "vitest": "^1.0.0"
   },
