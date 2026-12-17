@@ -117,6 +117,12 @@ npm test          # vitest
 npm run build     # CSS, then every widget
 ```
 
+`tests/widgets/screen-reader.test.mjs` reads each widget with Guidepup's
+[Virtual Screen Reader](https://github.com/guidepup/virtual-screen-reader), which
+derives speech from the accessibility tree: it checks that every control is announced
+with a name, that charts are described, and that changes are announced. It is not a
+real screen reader, so check with VoiceOver (Cmd-F5 on a Mac) after larger changes.
+
 To check widgets in a browser, build, serve the repository root (for example
 `python3 -m http.server`), and open the pages in `tests/html/`.
 
