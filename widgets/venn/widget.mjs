@@ -865,50 +865,54 @@ export function render({ model, el }) {
   // Drag handling
   let dragging = null;
   let dragOffset = { x: 0, y: 0 };
+  let dragPointerId = null;
   
-  function handleMouseDown(e) {
-    if (!currentGeom) return;
+  // Which circle (if any) is under client point (clientX, clientY).
+  // Overlaps go to the circle whose center is nearest.
+  function circleAt(clientX, clientY) {
+    if (!currentGeom) return null;
     const rect = svg.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    
-    const distA = Math.hypot(x - coords.xA, y - coords.yA);
-    const distB = Math.hypot(x - coords.xB, y - coords.yB);
-    const distC = Math.hypot(x - coords.xC, y - coords.yC);
-    
-    // Determine which circle was clicked. If overlapping, arbitrary priority C > B > A.
-    let clicked = null;
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    const names = sets === 3 ? ['A', 'B', 'C'] : ['A', 'B'];
+    let hit = null;
     let minDist = Infinity;
-    
-    if (sets === 3 && distC <= currentGeom.rC) { clicked = 'C'; minDist = distC; }
-    if (distB <= currentGeom.rB && (clicked === null || distB < minDist)) { clicked = 'B'; minDist = distB; }
-    if (distA <= currentGeom.rA && (clicked === null || distA < minDist)) { clicked = 'A'; minDist = distA; }
-    
-    if (clicked) {
-      dragging = clicked;
-      dragOffset = { x: x - coords[`x${clicked}`], y: y - coords[`y${clicked}`] };
-      e.preventDefault(); // Prevent text selection while dragging
+    for (const name of names) {
+      const dist = Math.hypot(x - coords[`x${name}`], y - coords[`y${name}`]);
+      if (dist <= currentGeom[`r${name}`] && dist < minDist) {
+        hit = name;
+        minDist = dist;
+      }
     }
+    return hit ? { name: hit, x, y } : null;
   }
-  
-  function handleMouseMove(e) {
-    if (!dragging || !currentGeom) {
-      if (currentGeom) {
-        const rect = svg.getBoundingClientRect();
-        const x = e.clientX - rect.left;
-        const y = e.clientY - rect.top;
-        const distA = Math.hypot(x - coords.xA, y - coords.yA);
-        const distB = Math.hypot(x - coords.xB, y - coords.yB);
-        const distC = Math.hypot(x - coords.xC, y - coords.yC);
-        
-        if (distA <= currentGeom.rA || distB <= currentGeom.rB || (sets === 3 && distC <= currentGeom.rC)) {
-          svg.style.cursor = 'grab';
-        } else {
-          svg.style.cursor = 'default';
-        }
+
+  // Pointer events cover mouse, touch and pen.
+  function handlePointerDown(e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const hit = circleAt(e.clientX, e.clientY);
+    if (!hit) return;
+    dragging = hit.name;
+    dragPointerId = e.pointerId;
+    dragOffset = { x: hit.x - coords[`x${hit.name}`], y: hit.y - coords[`y${hit.name}`] };
+    e.preventDefault(); // Prevent text selection while dragging
+  }
+
+  // A touch that starts on a circle drags it instead of scrolling the page;
+  // touches elsewhere on the diagram still scroll.
+  function handleTouchStart(e) {
+    const t = e.touches[0];
+    if (e.touches.length === 1 && circleAt(t.clientX, t.clientY)) e.preventDefault();
+  }
+
+  function handlePointerMove(e) {
+    if (!dragging) {
+      if (e.pointerType !== 'touch') {
+        svg.style.cursor = circleAt(e.clientX, e.clientY) ? 'grab' : 'default';
       }
       return;
     }
+    if (e.pointerId !== dragPointerId) return;
     svg.style.cursor = 'grabbing';
     const rect = svg.getBoundingClientRect();
     const x = e.clientX - rect.left - dragOffset.x;
@@ -923,8 +927,11 @@ export function render({ model, el }) {
     updateProbDisplay();
   }
   
-  function handleMouseUp() {
+  function handlePointerUp(e) {
+    if (e.pointerId !== dragPointerId) return;
     dragging = null;
+    dragPointerId = null;
+    svg.style.cursor = 'default';
   }
   
   /**
@@ -983,16 +990,20 @@ export function render({ model, el }) {
     }
   }
 
-  svg.addEventListener('mousedown', handleMouseDown);
-  window.addEventListener('mousemove', handleMouseMove);
-  window.addEventListener('mouseup', handleMouseUp);
+  svg.addEventListener('pointerdown', handlePointerDown);
+  svg.addEventListener('touchstart', handleTouchStart, { passive: false });
+  window.addEventListener('pointermove', handlePointerMove);
+  window.addEventListener('pointerup', handlePointerUp);
+  window.addEventListener('pointercancel', handlePointerUp);
   
   // Cleanup
   return () => {
     cleanupDarkMode();
-    svg.removeEventListener('mousedown', handleMouseDown);
-    window.removeEventListener('mousemove', handleMouseMove);
-    window.removeEventListener('mouseup', handleMouseUp);
+    svg.removeEventListener('pointerdown', handlePointerDown);
+    svg.removeEventListener('touchstart', handleTouchStart);
+    window.removeEventListener('pointermove', handlePointerMove);
+    window.removeEventListener('pointerup', handlePointerUp);
+    window.removeEventListener('pointercancel', handlePointerUp);
   };
 }
 
