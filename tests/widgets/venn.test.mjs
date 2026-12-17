@@ -61,12 +61,20 @@ function lensArea(r1, r2, d) {
   return a1 + a2 - k;
 }
 
+// A pointer event at client (x, y); mouse unless pointerType says otherwise.
+function pointer(type, x, y, opts = {}) {
+  return new PointerEvent(type, {
+    clientX: x, clientY: y, bubbles: true, cancelable: true,
+    pointerId: 1, pointerType: 'mouse', button: 0, ...opts,
+  });
+}
+
 // jsdom's getBoundingClientRect returns zeros, so client coords == svg coords.
-function drag(root, from, to) {
+function drag(root, from, to, opts = {}) {
   const svg = q(root, 'venn-svg');
-  svg.dispatchEvent(new MouseEvent('mousedown', { clientX: from.x, clientY: from.y, bubbles: true }));
-  window.dispatchEvent(new MouseEvent('mousemove', { clientX: to.x, clientY: to.y }));
-  window.dispatchEvent(new MouseEvent('mouseup', { clientX: to.x, clientY: to.y }));
+  svg.dispatchEvent(pointer('pointerdown', from.x, from.y, opts));
+  window.dispatchEvent(pointer('pointermove', to.x, to.y, opts));
+  window.dispatchEvent(pointer('pointerup', to.x, to.y, opts));
 }
 
 const EPS = 1e-3;
@@ -315,19 +323,70 @@ describe('Venn widget, 2 sets', () => {
       expect(model.get('pab')).toBeCloseTo(0.3, 5);
     });
 
-    it('does not move circles after mouseup', () => {
+    it('does not move circles after the pointer is released', () => {
       mount(model);
       const a = circleCenter(container, 'circle-a');
       drag(container, a, { x: a.x + 5, y: a.y });
       const after = circleCenter(container, 'circle-a');
-      window.dispatchEvent(new MouseEvent('mousemove', { clientX: 0, clientY: 0 }));
+      window.dispatchEvent(pointer('pointermove', 0, 0));
       expect(circleCenter(container, 'circle-a')).toEqual(after);
     });
 
-    it('ignores mousedown outside both circles', () => {
+    it('ignores a press outside both circles', () => {
       mount(model);
       const before = model.get('pab');
       drag(container, { x: 1, y: 1 }, { x: 250, y: 250 });
+      expect(model.get('pab')).toBe(before);
+    });
+
+    it('drags with touch', () => {
+      mount(model);
+      const a = circleCenter(container, 'circle-a');
+      const b = circleCenter(container, 'circle-b');
+      drag(container, a, b, { pointerType: 'touch', pointerId: 7 });
+      expect(model.get('pab')).toBeCloseTo(0.3, 5);
+    });
+
+    it('stops page scrolling only for touches that start on a circle', () => {
+      mount(model);
+      const svg = q(container, 'venn-svg');
+      const a = circleCenter(container, 'circle-a');
+      const touchAt = (x, y) => {
+        const e = new Event('touchstart', { bubbles: true, cancelable: true });
+        e.touches = [{ clientX: x, clientY: y }];
+        svg.dispatchEvent(e);
+        return e.defaultPrevented;
+      };
+      expect(touchAt(a.x, a.y)).toBe(true);
+      expect(touchAt(1, 1)).toBe(false);
+    });
+
+    it('follows only the pointer that started the drag', () => {
+      mount(model);
+      const svg = q(container, 'venn-svg');
+      const a = circleCenter(container, 'circle-a');
+      svg.dispatchEvent(pointer('pointerdown', a.x, a.y, { pointerType: 'touch', pointerId: 1 }));
+      window.dispatchEvent(pointer('pointermove', a.x + 300, a.y, { pointerType: 'touch', pointerId: 2 }));
+      expect(circleCenter(container, 'circle-a').x).toBeCloseTo(a.x, 6);
+      window.dispatchEvent(pointer('pointerup', a.x, a.y, { pointerType: 'touch', pointerId: 1 }));
+    });
+
+    it('ends a drag on pointercancel', () => {
+      mount(model);
+      const svg = q(container, 'venn-svg');
+      const a = circleCenter(container, 'circle-a');
+      svg.dispatchEvent(pointer('pointerdown', a.x, a.y));
+      window.dispatchEvent(pointer('pointercancel', a.x, a.y));
+      window.dispatchEvent(pointer('pointermove', a.x + 300, a.y));
+      expect(circleCenter(container, 'circle-a').x).toBeCloseTo(a.x, 6);
+    });
+
+    it('ignores right-button presses', () => {
+      mount(model);
+      const before = model.get('pab');
+      const a = circleCenter(container, 'circle-a');
+      const b = circleCenter(container, 'circle-b');
+      drag(container, a, b, { button: 2 });
       expect(model.get('pab')).toBe(before);
     });
 
@@ -374,8 +433,8 @@ describe('Venn widget, 2 sets', () => {
     expect(() => cleanup()).not.toThrow();
     const a = circleCenter(container, 'circle-a');
     const before = model.get('pab');
-    q(container, 'venn-svg').dispatchEvent(new MouseEvent('mousedown', { clientX: a.x, clientY: a.y }));
-    window.dispatchEvent(new MouseEvent('mousemove', { clientX: a.x - 400, clientY: a.y }));
+    q(container, 'venn-svg').dispatchEvent(pointer('pointerdown', a.x, a.y));
+    window.dispatchEvent(pointer('pointermove', a.x - 400, a.y));
     expect(model.get('pab')).toBe(before);
   });
 
