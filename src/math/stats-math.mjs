@@ -1,10 +1,24 @@
 /**
  * Statistical mathematics library
- * Wraps jstat and provides named functions for all statistical operations
- * All functions are pure (no side effects)
+ * Distribution functions come from stdlib (https://stdlib.io), one package per
+ * function so bundles include only what is used. Summary statistics are
+ * computed directly. All functions are pure (no side effects).
  */
 
-import jstat from 'jstat';
+import normalPdf from '@stdlib/stats-base-dists-normal-pdf';
+import normalCdf from '@stdlib/stats-base-dists-normal-cdf';
+import normalInv from '@stdlib/stats-base-dists-normal-quantile';
+import binomialPmf from '@stdlib/stats-base-dists-binomial-pmf';
+import binomialCdf from '@stdlib/stats-base-dists-binomial-cdf';
+import chisquarePdf from '@stdlib/stats-base-dists-chisquare-pdf';
+import chisquareCdf from '@stdlib/stats-base-dists-chisquare-cdf';
+import tPdf from '@stdlib/stats-base-dists-t-pdf';
+import tCdf from '@stdlib/stats-base-dists-t-cdf';
+import tInv from '@stdlib/stats-base-dists-t-quantile';
+import exponentialCdf from '@stdlib/stats-base-dists-exponential-cdf';
+import hypergeometricPmf from '@stdlib/stats-base-dists-hypergeometric-pmf';
+import negativeBinomialCdf from '@stdlib/stats-base-dists-negative-binomial-cdf';
+import poissonCdf from '@stdlib/stats-base-dists-poisson-cdf';
 
 // ============================================================================
 // Normal distribution
@@ -18,7 +32,7 @@ import jstat from 'jstat';
  * @returns {number} PDF value at x
  */
 export function normalPDF(x, mean = 0, sd = 1) {
-  return jstat.normal.pdf(x, mean, sd);
+  return normalPdf(x, mean, sd);
 }
 
 /**
@@ -29,7 +43,7 @@ export function normalPDF(x, mean = 0, sd = 1) {
  * @returns {number} CDF value at x
  */
 export function normalCDF(x, mean = 0, sd = 1) {
-  return jstat.normal.cdf(x, mean, sd);
+  return normalCdf(x, mean, sd);
 }
 
 /**
@@ -52,7 +66,7 @@ export function normalCDFRange(lo, hi, mean, sd) {
  * @returns {number} x value such that P(X ≤ x) = p
  */
 export function normalQuantile(p, mean = 0, sd = 1) {
-  return jstat.normal.inv(p, mean, sd);
+  return normalInv(p, mean, sd);
 }
 
 // ============================================================================
@@ -67,7 +81,7 @@ export function normalQuantile(p, mean = 0, sd = 1) {
  * @returns {number} P(X = k)
  */
 export function binomialPMF(k, n, p) {
-  return jstat.binomial.pdf(k, n, p);
+  return binomialPmf(k, n, p);
 }
 
 /**
@@ -78,7 +92,7 @@ export function binomialPMF(k, n, p) {
  * @returns {number} P(X ≤ k)
  */
 export function binomialCDF(k, n, p) {
-  return jstat.binomial.cdf(k, n, p);
+  return binomialCdf(k, n, p);
 }
 
 /**
@@ -108,7 +122,7 @@ export function binomialCDFRange(lo, hi, n, p) {
  * @returns {number} PDF value at x
  */
 export function chiSquarePDF(x, df) {
-  return jstat.chisquare.pdf(x, df);
+  return chisquarePdf(x, df);
 }
 
 /**
@@ -118,7 +132,7 @@ export function chiSquarePDF(x, df) {
  * @returns {number} CDF value at x
  */
 export function chiSquareCDF(x, df) {
-  return jstat.chisquare.cdf(x, df);
+  return chisquareCdf(x, df);
 }
 
 /**
@@ -143,7 +157,7 @@ export function chiSquareCDFRange(lo, hi, df) {
  * @returns {number} PDF value at x
  */
 export function tPDF(x, df) {
-  return jstat.studentt.pdf(x, df);
+  return tPdf(x, df);
 }
 
 /**
@@ -153,7 +167,7 @@ export function tPDF(x, df) {
  * @returns {number} CDF value at x
  */
 export function tCDF(x, df) {
-  return jstat.studentt.cdf(x, df);
+  return tCdf(x, df);
 }
 
 /**
@@ -174,7 +188,7 @@ export function tCDFRange(lo, hi, df) {
  * @returns {number} quantile value
  */
 export function tQuantile(p, df) {
-  return jstat.studentt.inv(p, df);
+  return tInv(p, df);
 }
 
 // ============================================================================
@@ -189,7 +203,7 @@ export function tQuantile(p, df) {
  * @returns {number} probability in range
  */
 export function exponentialCDFRange(lo, hi, rate) {
-  return jstat.exponential.cdf(hi, rate) - jstat.exponential.cdf(lo, rate);
+  return exponentialCdf(hi, rate) - exponentialCdf(lo, rate);
 }
 
 /**
@@ -199,7 +213,7 @@ export function exponentialCDFRange(lo, hi, rate) {
  * @returns {number} cumulative probability
  */
 export function exponentialCDF(x, rate) {
-  return jstat.exponential.cdf(x, rate);
+  return exponentialCdf(x, rate);
 }
 
 // ============================================================================
@@ -258,7 +272,7 @@ export function hypergeometricCDFRange(lo, hi, N, K, n) {
   if (lo > hi) return 0;
   let sum = 0;
   for (let k = lo; k <= hi; k++) {
-    sum += jstat.hypgeom.pdf(k, N, K, n);
+    sum += hypergeometricPmf(k, N, K, n);
   }
   return sum;
 }
@@ -274,7 +288,7 @@ export function hypergeometricCDFRange(lo, hi, N, K, n) {
 export function hypergeometricCDF(k, N, K, n) {
   let sum = 0;
   for (let i = 0; i <= k; i++) {
-    sum += jstat.hypgeom.pdf(i, N, K, n);
+    sum += hypergeometricPmf(i, N, K, n);
   }
   return sum;
 }
@@ -295,9 +309,9 @@ export function hypergeometricCDF(k, N, K, n) {
 export function negativeBinomialCDFRange(lo, hi, r, p) {
   if (lo > hi) return 0;
   if (lo === 0) {
-    return jstat.negbin.cdf(hi, r, p);
+    return negativeBinomialCdf(hi, r, p);
   }
-  return jstat.negbin.cdf(hi, r, p) - jstat.negbin.cdf(lo - 1, r, p);
+  return negativeBinomialCdf(hi, r, p) - negativeBinomialCdf(lo - 1, r, p);
 }
 
 /**
@@ -309,7 +323,7 @@ export function negativeBinomialCDFRange(lo, hi, r, p) {
  * @returns {number} cumulative probability
  */
 export function negativeBinomialCDF(k, r, p) {
-  return jstat.negbin.cdf(k, r, p);
+  return negativeBinomialCdf(k, r, p);
 }
 
 // ============================================================================
@@ -326,9 +340,9 @@ export function negativeBinomialCDF(k, r, p) {
 export function poissonCDFRange(lo, hi, lambda) {
   if (lo > hi) return 0;
   if (lo === 0) {
-    return jstat.poisson.cdf(hi, lambda);
+    return poissonCdf(hi, lambda);
   }
-  return jstat.poisson.cdf(hi, lambda) - jstat.poisson.cdf(lo - 1, lambda);
+  return poissonCdf(hi, lambda) - poissonCdf(lo - 1, lambda);
 }
 
 /**
@@ -338,7 +352,7 @@ export function poissonCDFRange(lo, hi, lambda) {
  * @returns {number} cumulative probability
  */
 export function poissonCDF(k, lambda) {
-  return jstat.poisson.cdf(k, lambda);
+  return poissonCdf(k, lambda);
 }
 
 // ============================================================================
@@ -352,7 +366,17 @@ export function poissonCDF(k, lambda) {
  */
 export function mean(arr) {
   if (!arr || arr.length === 0) return NaN;
-  return jstat.mean(arr);
+  let sum = 0;
+  for (const v of arr) sum += v;
+  return sum / arr.length;
+}
+
+// Σ(x − mean)², computed around the mean for accuracy
+function sumSquaredDeviations(arr) {
+  const m = mean(arr);
+  let ss = 0;
+  for (const v of arr) ss += (v - m) * (v - m);
+  return ss;
 }
 
 /**
@@ -362,7 +386,7 @@ export function mean(arr) {
  */
 export function sd(arr) {
   if (!arr || arr.length === 0) return NaN;
-  return jstat.stdev(arr, false); // false = population SD (divide by n)
+  return Math.sqrt(sumSquaredDeviations(arr) / arr.length);
 }
 
 /**
@@ -372,7 +396,7 @@ export function sd(arr) {
  */
 export function sampleSD(arr) {
   if (!arr || arr.length === 0) return NaN;
-  return jstat.stdev(arr, true); // true = sample SD (divide by n-1)
+  return Math.sqrt(sumSquaredDeviations(arr) / (arr.length - 1));
 }
 
 /**
@@ -382,7 +406,7 @@ export function sampleSD(arr) {
  */
 export function sampleVariance(arr) {
   if (!arr || arr.length === 0) return NaN;
-  return jstat.variance(arr, true); // true = sample variance (divide by n-1)
+  return sumSquaredDeviations(arr) / (arr.length - 1);
 }
 
 /**
@@ -394,7 +418,17 @@ export function sampleVariance(arr) {
 export function correlation(xArr, yArr) {
   if (!xArr || !yArr || xArr.length === 0 || yArr.length === 0) return NaN;
   if (xArr.length !== yArr.length) return NaN;
-  return jstat.corrcoeff(xArr, yArr);
+  const mx = mean(xArr);
+  const my = mean(yArr);
+  let sxy = 0, sxx = 0, syy = 0;
+  for (let i = 0; i < xArr.length; i++) {
+    const dx = xArr[i] - mx;
+    const dy = yArr[i] - my;
+    sxy += dx * dy;
+    sxx += dx * dx;
+    syy += dy * dy;
+  }
+  return sxy / Math.sqrt(sxx * syy);
 }
 
 /**

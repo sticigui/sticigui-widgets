@@ -18,8 +18,11 @@ March 2026. That plan is in git history as `docs/plan.md`.
   state as JSON. There is no Python kernel: the widgets run entirely in the browser.
 - The docs site, including the bundles and `public-data/`, is built and deployed to
   GitHub Pages by `.github/workflows/deploy-docs.yml` on every push to `main`.
-- D3 is imported by subpackage (`d3-scale`, `d3-selection`, ...); jstat does the
-  distribution math.
+- D3 is imported by subpackage (`d3-scale`, `d3-selection`, ...). Distribution
+  functions come from stdlib's per-function packages (`@stdlib/stats-base-dists-*`),
+  wrapped by `src/math/stats-math.mjs`; summary statistics are plain JavaScript.
+  stdlib's packages are CommonJS, so `scripts/build-all.mjs` marks them
+  side-effect free; otherwise every widget would bundle every imported package.
 
 ### Model state
 
@@ -119,5 +122,5 @@ To check widgets in a browser, build, serve the repository root (for example
 - Original SticiGui: https://www.stat.berkeley.edu/~stark/SticiGui/
 - SticiGui source: https://github.com/pbstark/SticiGui
 - MyST anywidget example: https://github.com/jupyter-book/example-js-anywidget
-- jstat: https://jstat.github.io/
+- stdlib: https://stdlib.io
 - xoshiro128**: https://prng.di.unimi.it/xoshiro128starstar.c

@@ -5,7 +5,7 @@ This repository contains interactive statistics widgets ported from Philip Stark
 ## Overview
 
 - Interactive widgets for statistics education
-- Built with D3.js and jstat, bundled as ES modules
+- Built with D3.js and stdlib, bundled as ES modules
 - Runs in the browser (no server required)
 - Follows the MyST site's light/dark theme
 - Uses seeded random number generation for reproducibility
@@ -49,4 +49,4 @@ See [docs/design.md](docs/design.md) for how the repository works and the conven
 - [MyST Markdown](https://mystmd.org)
 - [MyST anywidget example](https://github.com/jupyter-book/example-js-anywidget)
 - [D3](https://d3js.org)
-- [jstat](http://jstat.github.io/)
+- [stdlib](https://stdlib.io)

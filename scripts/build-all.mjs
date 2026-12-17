@@ -7,6 +7,25 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const widgetsDir = join(__dirname, '..', 'widgets');
 
+// stdlib's packages are CommonJS without a "sideEffects" field, so esbuild
+// keeps every one that src/math/stats-math.mjs imports, used or not. They are
+// pure, so mark them side-effect free and let unused ones drop out.
+const stdlibPure = {
+  name: 'stdlib-pure',
+  setup(build) {
+    build.onResolve({ filter: /^@stdlib\// }, async (args) => {
+      if (args.pluginData?.stdlibPure) return undefined;
+      const result = await build.resolve(args.path, {
+        kind: args.kind,
+        resolveDir: args.resolveDir,
+        importer: args.importer,
+        pluginData: { stdlibPure: true },
+      });
+      return { ...result, sideEffects: false };
+    });
+  },
+};
+
 async function buildWidget(widgetPath, widgetName) {
   const entryPoint = join(widgetPath, 'widget.mjs');
   const distDir = join(widgetPath, 'dist');
@@ -30,6 +49,7 @@ async function buildWidget(widgetPath, widgetName) {
       loader: {
         '.css': 'text'  // Import CSS as text strings
       },
+      plugins: [stdlibPure],
     });
     console.log(`✓ ${widgetName} built successfully`);
     return true;
