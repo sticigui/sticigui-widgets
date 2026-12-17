@@ -95,7 +95,12 @@ function findDistanceForIntersection(r1, r2, targetArea, maxIterations = 50) {
 /**
  * Main render function
  */
+let vennInstanceCount = 0;
+
 export function render({ model, el }) {
+  // Prefix SVG ids per instance so two diagrams on a page don't share clip paths or masks.
+  const svgIdPrefix = `venn${++vennInstanceCount}`;
+  const svgId = (name) => `${svgIdPrefix}-${name}`;
   // Inject CSS
   injectStyles(el);
 
@@ -119,9 +124,12 @@ export function render({ model, el }) {
   pa = Math.max(0, Math.min(1, pa));
   pb = Math.max(0, Math.min(1, pb));
   pc = Math.max(0, Math.min(1, pc));
-  pab = Math.max(0, Math.min(pa, pb, pab));
-  pac = Math.max(0, Math.min(pa, pc, pac));
-  pbc = Math.max(0, Math.min(pb, pc, pbc));
+  // P(X∩Y) lies between max(0, P(X)+P(Y)-1) and min(P(X), P(Y)); the lower
+  // bound keeps P(X∪Y) <= 1.
+  const clampPair = (px, py, pxy) => Math.max(0, px + py - 1, Math.min(px, py, pxy));
+  pab = clampPair(pa, pb, pab);
+  pac = clampPair(pa, pc, pac);
+  pbc = clampPair(pb, pc, pbc);
   pabc = Math.max(0, Math.min(pab, pac, pbc, pabc));
   
   // Create container
@@ -378,16 +386,25 @@ export function render({ model, el }) {
         const dAC = findDistanceForIntersection(rA, rC, targetAreaAC);
         const dBC = findDistanceForIntersection(rB, rC, targetAreaBC);
         
-        const avgDist = (dAB + dAC + dBC) / 3;
-        const triangleHeight = avgDist * Math.sqrt(3) / 2;
-        
+        // Place the centers on a triangle whose sides are the three pairwise
+        // distances, so each pairwise overlap matches its probability. B at
+        // the origin, C along the x-axis, A above them by the law of cosines
+        // (clamped when the distances can't form a triangle).
+        const cosB = dAB > 0 && dBC > 0
+          ? Math.max(-1, Math.min(1, (dAB * dAB + dBC * dBC - dAC * dAC) / (2 * dAB * dBC)))
+          : 1;
+        const pts = {
+          A: [dAB * cosB, -dAB * Math.sqrt(1 - cosB * cosB)],
+          B: [0, 0],
+          C: [dBC, 0]
+        };
+        // Center the triangle in the view.
+        const cx = (pts.A[0] + pts.B[0] + pts.C[0]) / 3;
+        const cy = (pts.A[1] + pts.B[1] + pts.C[1]) / 3;
         coords = {
-          xA: centerX,
-          yA: centerY - triangleHeight * 0.5,
-          xB: centerX - avgDist / 2,
-          yB: centerY + triangleHeight * 0.5,
-          xC: centerX + avgDist / 2,
-          yC: centerY + triangleHeight * 0.5
+          xA: centerX + pts.A[0] - cx, yA: centerY + pts.A[1] - cy,
+          xB: centerX + pts.B[0] - cx, yB: centerY + pts.B[1] - cy,
+          xC: centerX + pts.C[0] - cx, yC: centerY + pts.C[1] - cy
         };
       } else {
         coords = {
@@ -477,7 +494,7 @@ export function render({ model, el }) {
     
     // Clip path for circle A
     const clipA = document.createElementNS('http://www.w3.org/2000/svg', 'clipPath');
-    clipA.setAttribute('id', 'clipA');
+    clipA.setAttribute('id', svgId('clipA'));
     const clipACircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
     clipACircle.setAttribute('cx', geom.xA);
     clipACircle.setAttribute('cy', geom.yA);
@@ -487,7 +504,7 @@ export function render({ model, el }) {
     
     // Clip path for circle B
     const clipB = document.createElementNS('http://www.w3.org/2000/svg', 'clipPath');
-    clipB.setAttribute('id', 'clipB');
+    clipB.setAttribute('id', svgId('clipB'));
     const clipBCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
     clipBCircle.setAttribute('cx', geom.xB);
     clipBCircle.setAttribute('cy', geom.yB);
@@ -498,7 +515,7 @@ export function render({ model, el }) {
     // Clip path for circle C
     if (sets === 3) {
       const clipC = document.createElementNS('http://www.w3.org/2000/svg', 'clipPath');
-      clipC.setAttribute('id', 'clipC');
+      clipC.setAttribute('id', svgId('clipC'));
       const clipCCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
       clipCCircle.setAttribute('cx', geom.xC);
       clipCCircle.setAttribute('cy', geom.yC);
@@ -520,7 +537,7 @@ export function render({ model, el }) {
       maskCounter++;
       const maskId = 'mask_venn3_' + maskCounter;
       const mask = document.createElementNS('http://www.w3.org/2000/svg', 'mask');
-      mask.setAttribute('id', maskId);
+      mask.setAttribute('id', svgId(maskId));
       
       const baseRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
       baseRect.setAttribute('x', '0');
@@ -534,7 +551,7 @@ export function render({ model, el }) {
         let parent = mask;
         for (let i = 0; i < includes.length - 1; i++) {
           const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-          g.setAttribute('clip-path', `url(#${includes[i]})`);
+          g.setAttribute('clip-path', `url(#${svgId(includes[i])})`);
           parent.appendChild(g);
           parent = g;
         }
@@ -544,7 +561,7 @@ export function render({ model, el }) {
         includeRect.setAttribute('width', geom.width);
         includeRect.setAttribute('height', geom.height);
         includeRect.setAttribute('fill', 'white');
-        includeRect.setAttribute('clip-path', `url(#${includes[includes.length - 1]})`);
+        includeRect.setAttribute('clip-path', `url(#${svgId(includes[includes.length - 1])})`);
         parent.appendChild(includeRect);
       }
       
@@ -555,7 +572,7 @@ export function render({ model, el }) {
         excludeRect.setAttribute('width', geom.width);
         excludeRect.setAttribute('height', geom.height);
         excludeRect.setAttribute('fill', 'black');
-        excludeRect.setAttribute('clip-path', `url(#${ex})`);
+        excludeRect.setAttribute('clip-path', `url(#${svgId(ex)})`);
         mask.appendChild(excludeRect);
       });
       
@@ -567,7 +584,7 @@ export function render({ model, el }) {
       maskCounter++;
       const maskId = 'maskUnion_' + maskCounter;
       const mask = document.createElementNS('http://www.w3.org/2000/svg', 'mask');
-      mask.setAttribute('id', maskId);
+      mask.setAttribute('id', svgId(maskId));
       
       const baseRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
       baseRect.setAttribute('x', '0');
@@ -584,7 +601,7 @@ export function render({ model, el }) {
         incRect.setAttribute('width', geom.width);
         incRect.setAttribute('height', geom.height);
         incRect.setAttribute('fill', 'white');
-        incRect.setAttribute('clip-path', `url(#${inc})`);
+        incRect.setAttribute('clip-path', `url(#${svgId(inc)})`);
         mask.appendChild(incRect);
       });
       
@@ -596,7 +613,7 @@ export function render({ model, el }) {
       maskCounter++;
       const maskId = 'maskAcorBC_' + maskCounter;
       const mask = document.createElementNS('http://www.w3.org/2000/svg', 'mask');
-      mask.setAttribute('id', maskId);
+      mask.setAttribute('id', svgId(maskId));
       
       const baseRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
       baseRect.setAttribute('x', '0');
@@ -612,18 +629,18 @@ export function render({ model, el }) {
       exclA.setAttribute('width', geom.width);
       exclA.setAttribute('height', geom.height);
       exclA.setAttribute('fill', 'black');
-      exclA.setAttribute('clip-path', 'url(#clipA)');
+      exclA.setAttribute('clip-path', `url(#${svgId('clipA')})`);
       mask.appendChild(exclA);
       
       const gBC = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-      gBC.setAttribute('clip-path', 'url(#clipB)');
+      gBC.setAttribute('clip-path', `url(#${svgId('clipB')})`);
       const bcRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
       bcRect.setAttribute('x', '0');
       bcRect.setAttribute('y', '0');
       bcRect.setAttribute('width', geom.width);
       bcRect.setAttribute('height', geom.height);
       bcRect.setAttribute('fill', 'white');
-      bcRect.setAttribute('clip-path', 'url(#clipC)');
+      bcRect.setAttribute('clip-path', `url(#${svgId('clipC')})`);
       gBC.appendChild(bcRect);
       mask.appendChild(gBC);
       
@@ -635,7 +652,7 @@ export function render({ model, el }) {
       maskCounter++;
       const maskId = 'maskIntUn_' + maskCounter;
       const mask = document.createElementNS('http://www.w3.org/2000/svg', 'mask');
-      mask.setAttribute('id', maskId);
+      mask.setAttribute('id', svgId(maskId));
       
       const baseRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
       baseRect.setAttribute('x', '0');
@@ -646,7 +663,7 @@ export function render({ model, el }) {
       mask.appendChild(baseRect);
       
       const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-      g.setAttribute('clip-path', `url(#${intersectRegion})`);
+      g.setAttribute('clip-path', `url(#${svgId(intersectRegion)})`);
       
       unionRegions.forEach(inc => {
         const incRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
@@ -655,7 +672,7 @@ export function render({ model, el }) {
         incRect.setAttribute('width', geom.width);
         incRect.setAttribute('height', geom.height);
         incRect.setAttribute('fill', 'white');
-        incRect.setAttribute('clip-path', `url(#${inc})`);
+        incRect.setAttribute('clip-path', `url(#${svgId(inc)})`);
         g.appendChild(incRect);
       });
       
@@ -672,7 +689,7 @@ export function render({ model, el }) {
       rect.setAttribute('height', geom.height);
       rect.setAttribute('fill', fill);
       rect.setAttribute('fill-opacity', opacity);
-      rect.setAttribute('mask', `url(#${maskId})`);
+      rect.setAttribute('mask', `url(#${svgId(maskId)})`);
       highlightGroup.appendChild(rect);
     }
 
@@ -916,7 +933,7 @@ export function render({ model, el }) {
     
     const dAB = Math.hypot(coords.xA - coords.xB, coords.yA - coords.yB);
     const areaAB = circleIntersectionArea(geom.rA, geom.rB, dAB);
-    pab = Math.max(0, Math.min(pa, pb, areaAB / C2));
+    pab = clampPair(pa, pb, areaAB / C2);
     model.set('pab', pab);
 
     if (sets === 3) {
@@ -926,8 +943,8 @@ export function render({ model, el }) {
       const areaAC = circleIntersectionArea(geom.rA, geom.rC, dAC);
       const areaBC = circleIntersectionArea(geom.rB, geom.rC, dBC);
       
-      pac = Math.max(0, Math.min(pa, pc, areaAC / C2));
-      pbc = Math.max(0, Math.min(pb, pc, areaBC / C2));
+      pac = clampPair(pa, pc, areaAC / C2);
+      pbc = clampPair(pb, pc, areaBC / C2);
       
       const areaABC = get3CircleIntersectionArea(geom);
       pabc = Math.max(0, Math.min(pab, pac, pbc, areaABC / C2));

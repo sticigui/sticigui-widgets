@@ -229,8 +229,7 @@ describe('Venn widget, 2 sets', () => {
     expect(q(container, 'prob-display').textContent).toContain('P(A∩B) = 0.300');
   });
 
-  // Bug: no lower bound P(A∩B) >= P(A)+P(B)-1 (widget.mjs:122, 916), so P(A∪B) can exceed 1.
-  test.skip('enforces P(A∪B) <= 1', () => {
+  test('enforces P(A∪B) <= 1', () => {
     model.attributes = { sets: 2, pa: 0.8, pb: 0.8, pab: 0.1 };
     mount(model);
     const p = readProbs(container);
@@ -352,8 +351,7 @@ describe('Venn widget, 2 sets', () => {
     expect(q(container, 'circle-a')).toBeTruthy();
   });
 
-  // Bug: clipPath/mask ids are fixed strings (widget.mjs:480, 490, 503, 521), so two widgets on a page collide.
-  test.skip('uses unique SVG ids across multiple widget instances', () => {
+  test('uses unique SVG ids across multiple widget instances', () => {
     mount(model);
     const other = document.createElement('div');
     document.body.appendChild(other);
@@ -462,9 +460,7 @@ describe('Venn widget, 3 sets', () => {
     expectConsistent(readProbs(container));
   });
 
-  // Bug: initial 3-set layout averages the pairwise distances (widget.mjs:381), so the drawn
-  // diagram doesn't match the displayed intersections; any slider touch makes them jump.
-  test.skip('keeps intersections unchanged when P(A) is re-set to the same value', () => {
+  test('keeps intersections unchanged when P(A) is re-set to the same value', () => {
     model.attributes = { sets: 3, pa: 0.5, pb: 0.4, pc: 0.3, pab: 0.25, pac: 0.02, pbc: 0.1, pabc: 0.01 };
     mount(model);
     setSlider(container, 'pa-slider', 0.5);
