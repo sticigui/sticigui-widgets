@@ -236,6 +236,18 @@ describe('Other distributions', () => {
     expect(p).toBeGreaterThan(0);
     expect(p).toBeLessThan(1);
   });
+
+  test('poissonCDFRange stays finite for large λ and bounds', () => {
+    // jstat returned Infinity for P(X ≤ 149 | λ = 150) and NaN past k = 170
+    expect(poissonCDFRange(0, 149, 150)).toBeCloseTo(0.4891417702506, 10);
+    expect(poissonCDFRange(0, 300, 30)).toBeCloseTo(1, 12);
+    expect(poissonCDFRange(140, 160, 150)).toBeCloseTo(0.6088027, 6);
+  });
+
+  test('binomialPMF is 0 outside 0..n', () => {
+    expect(binomialPMF(-1, 10, 0.5)).toBe(0);
+    expect(binomialPMF(11, 10, 0.5)).toBe(0);
+  });
 });
 
 // ============================================================================
