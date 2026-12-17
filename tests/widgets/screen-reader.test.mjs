@@ -13,7 +13,10 @@ const WIDGETS = {
   'confidence-intervals': {},
   correlation: { r: 0.5, n: 30, seed: 1 },
   'distribution-viewer': { distribution: 'normal' },
-  histogram: { data: CITIES, variable: 'homeless_rate', advanced: true },
+  histogram: {
+    data: CITIES, variable: 'homeless_rate', advanced: true,
+    restrictions: [{ variable: 'unemployment_rate', use_min: true, min: 5, use_max: false, max: 15 }],
+  },
   lln: { n: 100, p: 0.5 },
   'norm-approx': { data: GRAVITY },
   'prob-calc': {},
