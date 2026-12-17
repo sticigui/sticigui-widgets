@@ -16,6 +16,7 @@
 import { select } from 'd3-selection';
 import { line } from 'd3-shape';
 import { binomialPMF, binomialCDFRange, normalPDF } from '../../src/math/stats-math.mjs';
+import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
 // Inject styles into document
@@ -29,8 +30,8 @@ function injectStyles(el) {
 }
 
 // Helper to get CSS variable value
-function getCSSVar(name) {
-  const root = document.querySelector('.sg-widget-root') || document.documentElement;
+function getCSSVar(name, rootElement) {
+  const root = rootElement || document.querySelector('.sg-widget-root') || document.documentElement;
   const val = getComputedStyle(root).getPropertyValue(name).trim();
   if (val) return val;
   const fallbacks = {
@@ -76,6 +77,8 @@ export default {
     // Create container
     const container = document.createElement('div');
     container.className = 'sg-font-sans sg-p-6 sg-max-w-[800px] sg-bg-white dark:sg-bg-stone-950 sg-rounded-xl sg-shadow-sm sg-border sg-border-slate-200 dark:sg-border-stone-800 sg-text-slate-900 dark:sg-text-stone-100 sg-widget-root sg-transition-colors';
+    // Follow the page's light/dark theme; redraw so SVG colors update.
+    const cleanupDarkMode = syncDarkMode(container, () => updateChart());
 
     // Create title if specified
     if (title) {
@@ -177,14 +180,14 @@ export default {
       .attr('x', margin.left + chartWidth / 2)
       .attr('y', height - 5)
       .style('font-size', '12px')
-      .style('fill', getCSSVar('--widget-text-primary'))
+      .style('fill', 'var(--widget-text-primary)')
       .text('Number of Successes');
 
     svg.append('text')
       .attr('text-anchor', 'middle')
       .attr('transform', `translate(15,${margin.top + chartHeight / 2}) rotate(-90)`)
       .style('font-size', '12px')
-      .style('fill', getCSSVar('--widget-text-primary'))
+      .style('fill', 'var(--widget-text-primary)')
       .text('Probability');
 
     /**
@@ -221,13 +224,13 @@ export default {
 
       xTicks.append('line')
         .attr('y2', 6)
-        .style('stroke', getCSSVar('--widget-border-dark'));
+        .style('stroke', getCSSVar('--widget-border-dark', container));
 
       xTicks.append('text')
         .attr('y', 20)
         .attr('text-anchor', 'middle')
         .style('font-size', '11px')
-        .style('fill', getCSSVar('--widget-text-primary'))
+        .style('fill', getCSSVar('--widget-text-primary', container))
         .text(d => d.k);
 
       // Y-axis
@@ -243,14 +246,14 @@ export default {
 
       yTicksGroup.append('line')
         .attr('x2', -6)
-        .style('stroke', getCSSVar('--widget-border-dark'));
+        .style('stroke', getCSSVar('--widget-border-dark', container));
 
       yTicksGroup.append('text')
         .attr('x', -10)
         .attr('text-anchor', 'end')
         .attr('dominant-baseline', 'middle')
         .style('font-size', '11px')
-        .style('fill', getCSSVar('--widget-text-primary'))
+        .style('fill', getCSSVar('--widget-text-primary', container))
         .text(d => d.toFixed(3));
 
       // Draw bars
@@ -265,9 +268,9 @@ export default {
         .attr('height', d => chartHeight - yScale(d.prob))
         .style('fill', d => {
           const isHighlighted = d.k >= lo && d.k <= hi;
-          return isHighlighted ? getCSSVar('--widget-primary-highlight') : getCSSVar('--widget-primary');
+          return isHighlighted ? getCSSVar('--widget-primary-highlight', container) : getCSSVar('--widget-primary', container);
         })
-        .style('stroke', getCSSVar('--widget-border-dark'))
+        .style('stroke', getCSSVar('--widget-border-dark', container))
         .style('stroke-width', '0.5');
 
       bars.exit().remove();
@@ -300,7 +303,7 @@ export default {
           .datum(points)
           .attr('d', lineGen)
           .attr('fill', 'none')
-          .style('stroke', getCSSVar('--widget-chart-line'))
+          .style('stroke', getCSSVar('--widget-chart-line', container))
           .style('stroke-width', '2');
       }
 
@@ -408,6 +411,7 @@ export default {
     // Cleanup function
     return () => {
       resizeObserver.disconnect();
+      cleanupDarkMode();
       el.innerHTML = '';
     };
   }
