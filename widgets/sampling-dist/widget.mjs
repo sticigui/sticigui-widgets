@@ -2,7 +2,7 @@
  * Sampling Distributions Widget
  */
 import { PRNG } from '../../src/sim/prng.mjs';
-import { mean, sampleSD, sd, normalPDF, normalCDFRange } from '../../src/math/stats-math.mjs';
+import { mean, sd, normalPDF, normalCDFRange } from '../../src/math/stats-math.mjs';
 import { bin } from 'd3-array';
 import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
 import { linkLabels, announceChanges, describeChart } from '../../src/utils/a11y.mjs';
@@ -360,7 +360,7 @@ export function render({ model, el }) {
     }
     
     const sMean = sampleStats.length > 0 ? mean(sampleStats) : NaN;
-    const sSD = sampleStats.length > 0 ? sampleSD(sampleStats) : NaN;
+    const sSD = sampleStats.length > 0 ? sd(sampleStats) : NaN;
     
     // Determine Bounds
     let popMin = pMean, popMax = pMean;

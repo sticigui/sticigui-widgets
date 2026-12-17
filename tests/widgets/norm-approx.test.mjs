@@ -4,7 +4,7 @@
 
 import { describe, test, expect, beforeEach, afterEach } from 'vitest';
 import { GRAVITY } from '../../src/data/datasets.mjs';
-import { mean, sampleSD, normalCDF } from '../../src/math/stats-math.mjs';
+import { mean, sd, normalCDF } from '../../src/math/stats-math.mjs';
 import widget from '../../widgets/norm-approx/widget.mjs';
 const { render } = widget;
 
@@ -23,7 +23,7 @@ function createMockModel(state = {}) {
 
 // GRAVITY in standard units, as the widget transforms it
 const M = mean(GRAVITY);
-const SD = sampleSD(GRAVITY);
+const SD = sd(GRAVITY); // SticiGui's SD divides by n
 const Z = GRAVITY.map(x => (x - M) / SD);
 
 function expectedHist(lo, hi) {
@@ -71,6 +71,14 @@ describe('norm-approx widget', () => {
     const model = createMockModel({ data: GRAVITY });
     cleanup = await render({ model, el: container });
     expect(container.querySelector('h3')).toBeNull();
+  });
+
+  test('converts to standard units with the SD that divides by n', async () => {
+    // mean 5, SD 2 (n divisor), so 9 is exactly 2 SDs above the mean;
+    // with the n-1 SD (2.14) it would be 1.87 and fall outside [1.95, 2.05]
+    const model = createMockModel({ data: [2, 4, 4, 4, 5, 5, 7, 9], lo: 1.95, hi: 2.05 });
+    cleanup = await render({ model, el: container });
+    expect(q(container, 'hist-area').textContent).toContain('(1/8 values)');
   });
 
   test('defaults to 10 bins and lo/hi of -2/2', async () => {

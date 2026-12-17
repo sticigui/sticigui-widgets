@@ -12,7 +12,7 @@ import { axisBottom, axisLeft } from 'd3-axis';
 import { bin } from 'd3-array';
 import { line, area } from 'd3-shape';
 import { fetchData } from '../../src/utils/fetchData.mjs';
-import { mean, sampleSD, normalPDF, normalCDF } from '../../src/math/stats-math.mjs';
+import { mean, sd as populationSD, normalPDF, normalCDF } from '../../src/math/stats-math.mjs';
 import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
 import { linkLabels, announceChanges, describeChart } from '../../src/utils/a11y.mjs';
 import styles from '../../css/sticigui-tailwind.css';
@@ -84,7 +84,7 @@ function renderHistogramWithNormal(svg, width, height, data, numBins, lo, hi, xL
 
   // Compute statistics
   const dataMean = mean(data);
-  const dataSD = sampleSD(data);
+  const dataSD = populationSD(data);
 
   // Compute bins
   const bins = computeBins(data, numBins);
@@ -222,7 +222,7 @@ function calculateHistogramProportion(data, lo, hi) {
  */
 function calculateNormalArea(data, lo, hi) {
   const dataMean = mean(data);
-  const dataSD = sampleSD(data);
+  const dataSD = populationSD(data);
   return normalCDF(hi, dataMean, dataSD) - normalCDF(lo, dataMean, dataSD);
 }
 
@@ -240,7 +240,7 @@ async function render({ model, el }) {
   
   // Transform to standard units automatically since the original applet did this
   const m = mean(rawData);
-  const sd = sampleSD(rawData);
+  const sd = populationSD(rawData);
   const data = rawData.map(x => (x - m) / sd);
   
   let title = model.get('title');
