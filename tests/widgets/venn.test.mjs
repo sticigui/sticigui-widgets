@@ -51,6 +51,16 @@ function circleCenter(root, id) {
   };
 }
 
+// Area of overlap of two circles with radii r1, r2 and centers d apart.
+function lensArea(r1, r2, d) {
+  if (d >= r1 + r2) return 0;
+  if (d <= Math.abs(r1 - r2)) return Math.PI * Math.min(r1, r2) ** 2;
+  const a1 = r1 * r1 * Math.acos((d * d + r1 * r1 - r2 * r2) / (2 * d * r1));
+  const a2 = r2 * r2 * Math.acos((d * d + r2 * r2 - r1 * r1) / (2 * d * r2));
+  const k = 0.5 * Math.sqrt((-d + r1 + r2) * (d + r1 - r2) * (d - r1 + r2) * (d + r1 + r2));
+  return a1 + a2 - k;
+}
+
 // jsdom's getBoundingClientRect returns zeros, so client coords == svg coords.
 function drag(root, from, to) {
   const svg = q(root, 'venn-svg');
@@ -328,6 +338,34 @@ describe('Venn widget, 2 sets', () => {
       setSlider(container, 'pa-slider', 0.5);
       expect(model.get('pab')).toBe(0);
     });
+  });
+
+  it('stops dragging where the overlap reaches P(A) + P(B) - 1', () => {
+    const m = makeModel({ sets: 2, pa: 0.8, pb: 0.7, pab: 0.6 });
+    mount(m);
+    const a = circleCenter(container, 'circle-a');
+    drag(container, a, { x: a.x - 400, y: a.y });
+
+    // The picture's overlap, as a fraction of the area that P = 1 maps to,
+    // matches the displayed P(A∩B) instead of falling below it.
+    const A = circleCenter(container, 'circle-a');
+    const B = circleCenter(container, 'circle-b');
+    const C = A.r / Math.sqrt(0.8);
+    const drawn = lensArea(A.r, B.r, Math.hypot(A.x - B.x, A.y - B.y)) / (Math.PI * C * C);
+    expect(m.get('pab')).toBeCloseTo(0.5, 3);
+    expect(drawn).toBeCloseTo(0.5, 2);
+  });
+
+  it('moves a growing circle in so the picture keeps the union bound', () => {
+    const m = makeModel({ sets: 2, pa: 0.4, pb: 0.3, pab: 0 });
+    mount(m);
+    setSlider(container, 'pa-slider', 0.9);
+    const A = circleCenter(container, 'circle-a');
+    const B = circleCenter(container, 'circle-b');
+    const C = A.r / Math.sqrt(0.9);
+    const drawn = lensArea(A.r, B.r, Math.hypot(A.x - B.x, A.y - B.y)) / (Math.PI * C * C);
+    expect(m.get('pab')).toBeCloseTo(0.2, 3);
+    expect(drawn).toBeCloseTo(0.2, 2);
   });
 
   it('returns a cleanup function that removes window listeners', () => {

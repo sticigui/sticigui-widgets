@@ -201,6 +201,40 @@ describe('Correlation Widget', () => {
     expect(sdLine.getAttribute('stroke')).not.toBe(regLine.getAttribute('stroke'));
   });
 
+  it('draws the SD line sloping down when r < 0', () => {
+    mockModel.attributes.r = -0.6;
+    mockModel.attributes.show_sd_line = true;
+    mockModel.attributes.show_regression = true;
+    render({ model: mockModel, el: container });
+
+    // The regression line slopes the same way as r, so the SD line's pixel
+    // direction must match it (jsdom's zero-height chart flips the y axis).
+    const dir = (id) => {
+      const line = container.querySelector(`[data-testid="${id}"]`);
+      const n = (a) => parseFloat(line.getAttribute(a));
+      return Math.sign((n('y2') - n('y1')) / (n('x2') - n('x1')));
+    };
+    expect(dir('sd-line')).not.toBe(0);
+    expect(dir('sd-line')).toBe(dir('regression-line'));
+  });
+
+  it('clips the overlay lines to the plot area', () => {
+    mockModel.attributes.show_sd_lines = true;
+    mockModel.attributes.show_sd_line = true;
+    mockModel.attributes.show_regression = true;
+    render({ model: mockModel, el: container });
+
+    const ids = ['sd-line-vertical', 'sd-line-horizontal', 'sd-line', 'regression-line'];
+    for (const id of ids) {
+      const line = container.querySelector(`[data-testid="${id}"]`);
+      const group = line.closest('[clip-path]');
+      expect(group).not.toBeNull();
+      const clipId = group.getAttribute('clip-path').match(/url\(#(.+)\)/)[1];
+      expect(container.querySelector(`[id="${clipId}"] rect`)).not.toBeNull();
+    }
+    expect(container.querySelector('[data-testid="data-point"]').closest('[clip-path]')).toBeNull();
+  });
+
   it('hides overlays when checkboxes are unchecked', () => {
     mockModel.attributes.show_sd_lines = true;
     mockModel.attributes.show_sd_line = true;

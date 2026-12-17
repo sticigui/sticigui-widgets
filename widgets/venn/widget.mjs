@@ -94,6 +94,21 @@ function findDistanceForIntersection(r1, r2, targetArea, maxIterations = 50) {
 }
 
 /**
+ * Largest center distance at which two circles still overlap by at least
+ * `area` (overlap shrinks as distance grows, so bisect on distance).
+ */
+function maxDistanceForOverlap(r1, r2, area) {
+  let lo = Math.abs(r1 - r2);
+  let hi = r1 + r2;
+  if (area <= 0) return hi;
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2;
+    if (circleIntersectionArea(r1, r2, mid) >= area) lo = mid; else hi = mid;
+  }
+  return lo;
+}
+
+/**
  * Main render function
  */
 let vennInstanceCount = 0;
@@ -202,7 +217,7 @@ export function render({ model, el }) {
   const paSlider = createSlider('P(A):', pa, 'pa-slider', (newValue) => {
     pa = newValue;
     model.set('pa', pa);
-    if (coords) updateProbsFromCoords();
+    if (coords) { pullTogether('A'); updateProbsFromCoords(); }
     renderVenn();
     updateProbDisplay();
   });
@@ -212,7 +227,7 @@ export function render({ model, el }) {
   const pbSlider = createSlider('P(B):', pb, 'pb-slider', (newValue) => {
     pb = newValue;
     model.set('pb', pb);
-    if (coords) updateProbsFromCoords();
+    if (coords) { pullTogether('B'); updateProbsFromCoords(); }
     renderVenn();
     updateProbDisplay();
   });
@@ -223,7 +238,7 @@ export function render({ model, el }) {
     const pcSlider = createSlider('P(C):', pc, 'pc-slider', (newValue) => {
       pc = newValue;
       model.set('pc', pc);
-      if (coords) updateProbsFromCoords();
+      if (coords) { pullTogether('C'); updateProbsFromCoords(); }
       renderVenn();
       updateProbDisplay();
     });
@@ -901,6 +916,7 @@ export function render({ model, el }) {
     
     coords[`x${dragging}`] = x;
     coords[`y${dragging}`] = y;
+    pullTogether(dragging);
     
     updateProbsFromCoords();
     renderVenn();
@@ -911,6 +927,34 @@ export function render({ model, el }) {
     dragging = null;
   }
   
+  /**
+   * Keep the picture consistent with P(X∩Y) ≥ P(X) + P(Y) − 1: move circle
+   * `moving` toward any circle it is too far from to overlap that much.
+   */
+  function pullTogether(moving) {
+    if (!coords) return;
+    const geom = computeGeometry();
+    const C2 = Math.PI * geom.C * geom.C;
+    const p = { A: pa, B: pb, C: pc };
+    const r = { A: geom.rA, B: geom.rB, C: geom.rC };
+    const names = sets === 3 ? ['A', 'B', 'C'] : ['A', 'B'];
+    for (let pass = 0; pass < 3; pass++) {
+      for (const other of names) {
+        if (other === moving) continue;
+        const minOverlap = p[moving] + p[other] - 1;
+        if (minOverlap <= 0) continue;
+        const dMax = maxDistanceForOverlap(r[moving], r[other], minOverlap * C2);
+        const dx = coords[`x${moving}`] - coords[`x${other}`];
+        const dy = coords[`y${moving}`] - coords[`y${other}`];
+        const d = Math.hypot(dx, dy);
+        if (d > dMax) {
+          coords[`x${moving}`] = coords[`x${other}`] + dx * dMax / d;
+          coords[`y${moving}`] = coords[`y${other}`] + dy * dMax / d;
+        }
+      }
+    }
+  }
+
   function updateProbsFromCoords() {
     const geom = computeGeometry();
     const C2 = Math.PI * geom.C * geom.C;

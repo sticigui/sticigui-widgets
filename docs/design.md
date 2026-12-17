@@ -97,9 +97,11 @@ Where the port had to choose, it follows the original SticiGui JavaScript, which
 - **Venn, 3 sets**: the circles are placed from the three pairwise intersections, so
   P(A∩B∩C) follows from the geometry. It shows the model's value until the first slider
   move or drag recomputes it.
-- **Venn universe**: probabilities are scaled to the area πC², but S is drawn as a
-  larger rectangle, so with large sets dragged apart the picture shows less overlap
-  than the numbers.
+- **Venn universe**: probabilities are scaled to the area πC², where C is the radius
+  for probability 1, and S is drawn as the whole canvas, which is larger. The original
+  SticiGui used rectangles whose areas were fractions of S; circles can't fill S that
+  way. Instead, circles are kept close enough that each pair overlaps by at least
+  P(X) + P(Y) − 1, so the picture matches the displayed intersections.
 
 ## Development
 

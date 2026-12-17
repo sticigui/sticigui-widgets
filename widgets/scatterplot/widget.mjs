@@ -48,7 +48,8 @@ function getCSSVar(name, rootElement) {
     '--widget-primary': '#0ea5e9',
     '--widget-primary-highlight': '#f97316',
     '--widget-chart-line': '#dc2626',
-    '--widget-sd-line': '#7c3aed'
+    '--widget-sd-line': '#7c3aed',
+    '--widget-point-of-averages': '#15803d'
   };
   return fallbacks[name] || '#000000';
 }
@@ -57,7 +58,10 @@ function getCSSVar(name, rootElement) {
 /**
  * Main render function
  */
+let scatterplotInstanceCount = 0;
+
 export async function render({ model, el }) {
+  const clipId = `scatterplot${++scatterplotInstanceCount}-plot-area`;
   // Follow the page's light/dark theme; redraw so SVG colors update.
   const cleanupDarkMode = syncDarkMode(el, () => renderChart());
 
@@ -615,8 +619,6 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
     const width = containerRect.width;
     const height = containerRect.height;
     const margin = { top: 20, right: 20, bottom: 50, left: 60 };
-    const chartWidth = width - margin.left - margin.right;
-    const chartHeight = height - margin.top - margin.bottom;
     
     // Compute stats
     const mx = mean(x);
@@ -635,6 +637,15 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
     const yPad = (yMax - yMin) * 0.1 || 1;
     const xDomain = [xMin - xPad, xMax + xPad];
     const yDomain = [yMin - yPad, yMax + yPad];
+
+    // Widen the left margin so the y tick labels clear the axis title
+    // (0.75rem digits are about 7px wide; the title sits at x = 16).
+    const yTicks = [yDomain[0], (yDomain[0] + yDomain[1]) / 2, yDomain[1]];
+    const yTickChars = Math.max(...yTicks.map(t => t.toFixed(1).length));
+    margin.left = Math.max(60, 10 + yTickChars * 7 + 34);
+    svg._margin = margin;
+    const chartWidth = width - margin.left - margin.right;
+    const chartHeight = height - margin.top - margin.bottom;
     
     // Scales
     const xScale = (value) => margin.left + ((value - xDomain[0]) / (xDomain[1] - xDomain[0])) * chartWidth;
@@ -644,6 +655,22 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
     
     // Chart group
     const chartGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+
+    // Lines are clipped to the plot area so they stop at the axes
+    const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+    const clipPath = document.createElementNS('http://www.w3.org/2000/svg', 'clipPath');
+    clipPath.setAttribute('id', clipId);
+    const clipRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    clipRect.setAttribute('x', margin.left);
+    clipRect.setAttribute('y', margin.top);
+    clipRect.setAttribute('width', chartWidth);
+    clipRect.setAttribute('height', chartHeight);
+    clipPath.appendChild(clipRect);
+    defs.appendChild(clipPath);
+    chartGroup.appendChild(defs);
+    const lineGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    lineGroup.setAttribute('clip-path', `url(#${clipId})`);
+    chartGroup.appendChild(lineGroup);
     
     // Draw SD Lines
     if (showSDLines) {
@@ -657,7 +684,7 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
         line.setAttribute('stroke-width', '1');
         line.setAttribute('stroke-dasharray', '4');
         line.setAttribute('data-testid', 'sd-line-vertical');
-        chartGroup.appendChild(line);
+        lineGroup.appendChild(line);
       });
       
       [my - sy, my, my + sy].forEach(yVal => {
@@ -670,7 +697,7 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
         line.setAttribute('stroke-width', '1');
         line.setAttribute('stroke-dasharray', '4');
         line.setAttribute('data-testid', 'sd-line-horizontal');
-        chartGroup.appendChild(line);
+        lineGroup.appendChild(line);
       });
     }
     
@@ -693,7 +720,7 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
       line.setAttribute('stroke', getCSSVar('--widget-sd-line', el));
       line.setAttribute('stroke-width', '2');
       line.setAttribute('data-testid', 'sd-line');
-      chartGroup.appendChild(line);
+      lineGroup.appendChild(line);
     }
     
     // Draw regression line (or y=0 line in residual view)
@@ -708,7 +735,7 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
         line.setAttribute('stroke', getCSSVar('--widget-chart-line', el));
         line.setAttribute('stroke-width', '2');
         line.setAttribute('data-testid', 'regression-line');
-        chartGroup.appendChild(line);
+        lineGroup.appendChild(line);
       } else {
         const { x: origX, y: origY } = getXY(combined);
         const regression = linearRegression(origX, origY);
@@ -725,7 +752,7 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
         line.setAttribute('stroke', getCSSVar('--widget-chart-line', el));
         line.setAttribute('stroke-width', '2');
         line.setAttribute('data-testid', 'regression-line');
-        chartGroup.appendChild(line);
+        lineGroup.appendChild(line);
       }
     }
     
@@ -804,8 +831,8 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
       circle.setAttribute('cx', xScale(mx));
       circle.setAttribute('cy', yScale(my));
       circle.setAttribute('r', '5');
-      circle.setAttribute('fill', 'green');
-      circle.setAttribute('stroke', 'darkgreen');
+      circle.setAttribute('fill', getCSSVar('--widget-point-of-averages', el));
+      circle.setAttribute('stroke', getCSSVar('--widget-bg-primary', el));
       circle.setAttribute('stroke-width', '2');
       circle.setAttribute('data-testid', 'point-of-averages');
       chartGroup.appendChild(circle);
@@ -843,7 +870,6 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
       chartGroup.appendChild(label);
     });
     
-    const yTicks = [yDomain[0], (yDomain[0] + yDomain[1]) / 2, yDomain[1]];
     yTicks.forEach(tick => {
       const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
       label.setAttribute('x', margin.left - 10);
@@ -867,12 +893,12 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
     chartGroup.appendChild(xLabel);
     
     const yLabel = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-    yLabel.setAttribute('x', margin.left - 45);
+    yLabel.setAttribute('x', 16);
     yLabel.setAttribute('y', margin.top + chartHeight / 2);
     yLabel.setAttribute('text-anchor', 'middle');
     yLabel.setAttribute('fill', getCSSVar('--widget-text-primary', el));
     yLabel.setAttribute('font-size', '0.875rem');
-    yLabel.setAttribute('transform', `rotate(-90, ${margin.left - 45}, ${margin.top + chartHeight / 2})`);
+    yLabel.setAttribute('transform', `rotate(-90, 16, ${margin.top + chartHeight / 2})`);
     yLabel.textContent = showResiduals ? `${yVar} (residuals)` : yVar;
     chartGroup.appendChild(yLabel);
     
@@ -896,7 +922,7 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
       const dataY = svg._yScaleInverse(y);
       
       const containerRect = chartContainer.getBoundingClientRect();
-      const margin = { top: 20, right: 20, bottom: 50, left: 60 };
+      const margin = svg._margin;
       if (x >= margin.left && x <= containerRect.width - margin.right &&
           y >= margin.top && y <= containerRect.height - margin.bottom) {
         addedPoints.push({ x: dataX, y: dataY });
