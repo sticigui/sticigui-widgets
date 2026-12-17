@@ -19,6 +19,7 @@
 import { fetchData } from '../../src/utils/fetchData.mjs';
 import { mean, sd, linearRegression } from '../../src/math/stats-math.mjs';
 
+import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
 // Inject styles into document
@@ -46,7 +47,8 @@ function getCSSVar(name, rootElement) {
     '--widget-accent': '#ea580c',
     '--widget-primary': '#0ea5e9',
     '--widget-primary-highlight': '#f97316',
-    '--widget-chart-line': '#dc2626'
+    '--widget-chart-line': '#dc2626',
+    '--widget-sd-line': '#7c3aed'
   };
   return fallbacks[name] || '#000000';
 }
@@ -56,24 +58,8 @@ function getCSSVar(name, rootElement) {
  * Main render function
  */
 export async function render({ model, el }) {
-  // Observe document for dark mode changes
-  const checkDarkMode = () => {
-    if (document.documentElement.classList.contains('dark')) {
-      el.classList.add('dark');
-    } else {
-      el.classList.remove('dark');
-    }
-  };
-  checkDarkMode();
-
-  const darkModeObserver = new MutationObserver(() => {
-    checkDarkMode();
-    if (typeof renderChart === 'function') renderChart();
-  });
-  darkModeObserver.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ['class']
-  });
+  // Follow the page's light/dark theme; redraw so SVG colors update.
+  const cleanupDarkMode = syncDarkMode(el, () => renderChart());
 
   injectStyles(el);
   // Get model state
@@ -704,7 +690,7 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
       line.setAttribute('y1', yScale(y1));
       line.setAttribute('x2', xScale(x2));
       line.setAttribute('y2', yScale(y2));
-      line.setAttribute('stroke', 'purple');
+      line.setAttribute('stroke', getCSSVar('--widget-sd-line', el));
       line.setAttribute('stroke-width', '2');
       line.setAttribute('data-testid', 'sd-line');
       chartGroup.appendChild(line);
@@ -719,7 +705,7 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
         line.setAttribute('y1', yScale(0));
         line.setAttribute('x2', margin.left + chartWidth);
         line.setAttribute('y2', yScale(0));
-        line.setAttribute('stroke', 'red');
+        line.setAttribute('stroke', getCSSVar('--widget-chart-line', el));
         line.setAttribute('stroke-width', '2');
         line.setAttribute('data-testid', 'regression-line');
         chartGroup.appendChild(line);
@@ -736,7 +722,7 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
         line.setAttribute('y1', yScale(y1));
         line.setAttribute('x2', xScale(x2));
         line.setAttribute('y2', yScale(y2));
-        line.setAttribute('stroke', 'red');
+        line.setAttribute('stroke', getCSSVar('--widget-chart-line', el));
         line.setAttribute('stroke-width', '2');
         line.setAttribute('data-testid', 'regression-line');
         chartGroup.appendChild(line);
@@ -763,7 +749,7 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
       circle.setAttribute('cx', xScale(x[i]));
       circle.setAttribute('cy', yScale(y[i]));
       circle.setAttribute('r', '4');
-      circle.setAttribute('fill', 'red');
+      circle.setAttribute('fill', getCSSVar('--widget-chart-line', el));
       circle.setAttribute('stroke', 'darkred');
       circle.setAttribute('stroke-width', '1');
       circle.setAttribute('data-testid', 'added-point');
@@ -1007,7 +993,7 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
   
   // Cleanup
   return () => {
-    if (typeof darkModeObserver !== "undefined") darkModeObserver.disconnect();
+    cleanupDarkMode();
     svg.removeEventListener('click', handleClick);
   };
 }
