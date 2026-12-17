@@ -646,6 +646,47 @@ describe('Scatterplot Widget', () => {
   // Added points
   // -------------------------------------------------------------------------
 
+  it('adds a point typed into the Add point form', async () => {
+    await renderWidget();
+    q('add-point-x').value = '10';
+    q('add-point-y').value = '20000';
+    q('add-point-form').requestSubmit();
+
+    expect(qa('added-point').length).toBe(1);
+    const x = column(CITIES, 'homeless_rate');
+    const y = column(CITIES, 'homeless_count');
+    const e = bivariate([...x, 10], [...y, 20000]);
+    expect(stats().n).toBe(51);
+    expect(stats().slope).toBeCloseTo(e.slope, 3);
+  });
+
+  it('rejects a non-numeric entry in the Add point form', async () => {
+    await renderWidget();
+    q('add-point-x').value = '10';
+    q('add-point-y').value = '';
+    q('add-point-form').requestSubmit();
+
+    expect(qa('added-point').length).toBe(0);
+    expect(q('add-point-y').getAttribute('aria-invalid')).toBe('true');
+    expect(document.activeElement).toBe(q('add-point-y'));
+  });
+
+  it('adds a residual-view click at the point with that residual', async () => {
+    await renderWidget({ show_residuals: true });
+    const x = column(CITIES, 'homeless_rate');
+    const y = column(CITIES, 'homeless_count');
+    const before = bivariate(x, y);
+    const residuals = y.map((yi, i) => yi - (before.slope * x[i] + before.intercept));
+
+    // Click on the zero line: the new point lies on the regression line,
+    // which therefore does not move.
+    const s = scales(x, residuals);
+    clickChart(300, s.toPy(0));
+    expect(stats().n).toBe(51);
+    expect(stats().slope).toBeCloseTo(before.slope, 3);
+    expect(stats().intercept).toBeCloseTo(before.intercept, 2);
+  });
+
   it('adds a point where the chart is clicked and includes it in stats', async () => {
     await renderWidget();
     const x = column(CITIES, 'homeless_rate');

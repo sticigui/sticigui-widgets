@@ -235,6 +235,17 @@ describe('Correlation Widget', () => {
     expect(container.querySelector('[data-testid="data-point"]').closest('[clip-path]')).toBeNull();
   });
 
+  it('adds a point typed into the Add point form', () => {
+    render({ model: mockModel, el: container });
+    const n = () => Number(container.querySelector('[data-testid="stats-display"]').textContent.match(/n = (\d+)/)[1]);
+    const before = n();
+    container.querySelector('[data-testid="add-point-x"]').value = '1.5';
+    container.querySelector('[data-testid="add-point-y"]').value = '-2';
+    container.querySelector('[data-testid="add-point-form"]').requestSubmit();
+    expect(n()).toBe(before + 1);
+    expect(container.querySelectorAll('[data-testid="added-point"]').length).toBe(1);
+  });
+
   it('hides overlays when checkboxes are unchecked', () => {
     mockModel.attributes.show_sd_lines = true;
     mockModel.attributes.show_sd_line = true;
