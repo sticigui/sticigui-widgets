@@ -855,6 +855,7 @@ export async function render({ model, el }) {
       varSelect.className = 'sg-px-3 sg-py-2 sg-text-sm sg-border sg-border-slate-300 dark:sg-border-stone-700 sg-rounded-md sg-bg-white dark:sg-bg-stone-900 sg-text-slate-900 dark:sg-text-stone-100 sg-shadow-sm sg-transition-colors hover:sg-border-slate-400 dark:hover:sg-border-stone-500 sg-focus:outline-none sg-focus:ring-2 sg-focus:ring-blue-500 sg-focus:border-blue-500';
       varSelect.style.fontSize = '12px';
       varSelect.setAttribute('data-testid', `restriction-var-${index}`);
+      varSelect.setAttribute('aria-label', `Restriction ${index + 1} variable`);
       variables.forEach(v => {
         const option = document.createElement('option');
         option.value = v;
@@ -878,6 +879,7 @@ export async function render({ model, el }) {
       minCheckbox.className = 'sg-w-4 sg-h-4 sg-accent-blue-600 sg-cursor-pointer sg-rounded sg-border-slate-300 dark:sg-border-stone-600';
       minCheckbox.checked = r.use_min;
       minCheckbox.setAttribute('data-testid', `restriction-use-min-${index}`);
+      minCheckbox.setAttribute('aria-label', `Restriction ${index + 1}: use minimum`);
       minCheckbox.addEventListener('change', () => {
         r.use_min = minCheckbox.checked;
         model.set('restrictions', restrictions);
@@ -899,6 +901,7 @@ export async function render({ model, el }) {
       minInput.style.width = '80px';
       minInput.style.fontSize = '12px';
       minInput.setAttribute('data-testid', `restriction-min-${index}`);
+      minInput.setAttribute('aria-label', `Restriction ${index + 1}: minimum`);
       minInput.addEventListener('input', () => {
         r.min = parseFloat(minInput.value);
         model.set('restrictions', restrictions);
@@ -915,6 +918,7 @@ export async function render({ model, el }) {
       maxCheckbox.className = 'sg-w-4 sg-h-4 sg-accent-blue-600 sg-cursor-pointer sg-rounded sg-border-slate-300 dark:sg-border-stone-600';
       maxCheckbox.checked = r.use_max;
       maxCheckbox.setAttribute('data-testid', `restriction-use-max-${index}`);
+      maxCheckbox.setAttribute('aria-label', `Restriction ${index + 1}: use maximum`);
       maxCheckbox.addEventListener('change', () => {
         r.use_max = maxCheckbox.checked;
         model.set('restrictions', restrictions);
@@ -936,6 +940,7 @@ export async function render({ model, el }) {
       maxInput.style.width = '80px';
       maxInput.style.fontSize = '12px';
       maxInput.setAttribute('data-testid', `restriction-max-${index}`);
+      maxInput.setAttribute('aria-label', `Restriction ${index + 1}: maximum`);
       maxInput.addEventListener('input', () => {
         r.max = parseFloat(maxInput.value);
         model.set('restrictions', restrictions);
@@ -951,6 +956,7 @@ export async function render({ model, el }) {
       removeButton.style.padding = '2px 8px';
       removeButton.style.fontWeight = 'bold';
       removeButton.setAttribute('data-testid', `restriction-remove-${index}`);
+      removeButton.setAttribute('aria-label', `Remove restriction ${index + 1}`);
       removeButton.addEventListener('click', () => {
         restrictions.splice(index, 1);
         model.set('restrictions', restrictions);
