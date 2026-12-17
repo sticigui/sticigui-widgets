@@ -26,9 +26,10 @@ March 2026. That plan is in git history as `docs/plan.md`.
 
 ### Model state
 
-The widgets read their initial state with `model.get()`. They don't call
-`model.save_changes()` or listen with `model.on()`, because in MyST nothing on the
-other side would receive or send changes. Using the widgets from Python in Jupyter
+The widgets read their initial state with `model.get()`, and most record changes
+with `model.set()`, but none calls `model.save_changes()` or listens with
+`model.on()`, because in MyST nothing on the other side would receive or send
+changes. Using the widgets from Python in Jupyter
 would need both, and a decision about which values sync.
 
 ## Repository layout
@@ -41,6 +42,8 @@ scripts/scope-css.mjs       post-processes the Tailwind output (see Styling)
 src/math/stats-math.mjs     distributions, mean/SD, correlation, regression
 src/sim/prng.mjs            seeded PRNG (xoshiro128**)
 src/data/datasets.mjs       built-in datasets (gravity, cities, CCV, GMAT)
+src/utils/a11y.mjs          label linking, live regions, chart descriptions
+src/utils/add-point.mjs     the Add point form (scatterplot, correlation)
 src/utils/dark-mode.mjs     shared dark-mode sync
 src/utils/fetchData.mjs     loads datasets from a URL
 public-data/                the same datasets as JSON, served with the docs site
@@ -80,6 +83,26 @@ Other hosts mark themes differently (JupyterLab, for one, uses
 MyST. A host-independent approach would be to check the background color behind the
 widget.
 
+## Accessibility
+
+Every widget must work from the keyboard and with a screen reader. The helpers in
+`src/utils/a11y.mjs` cover the common cases:
+
+- `linkLabels(root)` connects each `<label>` to its control, with ids unique on the
+  page, so two copies of a widget don't share them. Call it after building or
+  rebuilding controls. Controls without a visible label (calculator keys, the
+  histogram's restriction rows) get an `aria-label` instead.
+- `announceChanges(el)` makes the element that shows results a polite live region,
+  so a screen reader reads new results without moving focus.
+- `describeChart(svg, text)` gives a chart `role="img"` and a text description,
+  updated whenever the chart is redrawn.
+
+Anything done with the mouse needs a keyboard way too. In venn, Tab reaches each
+circle and the arrow keys move it (Shift for larger steps). In scatterplot and
+correlation, the Add point form takes x and y in data units. Venn's circles can also
+be dragged on touch screens: they use pointer events, and a touch that starts on a
+circle doesn't scroll the page.
+
 ## Statistical conventions
 
 Where the port had to choose, it follows the original SticiGui JavaScript, which is in
@@ -102,7 +125,7 @@ Where the port had to choose, it follows the original SticiGui JavaScript, which
 
 - **Venn, 3 sets**: the circles are placed from the three pairwise intersections, so
   P(A∩B∩C) follows from the geometry. It shows the model's value until the first slider
-  move or drag recomputes it.
+  move or drag recomputes it, unless the starting values are impossible (see below).
 - **Venn universe**: probabilities are scaled to the area πC², where C is the radius
   for probability 1, and S is drawn as the whole canvas, which is larger. The original
   SticiGui used rectangles whose areas were fractions of S; circles can't fill S that
@@ -119,6 +142,11 @@ npm install
 npm test          # vitest
 npm run build     # CSS, then every widget
 ```
+
+GitHub Actions runs the tests and the build on every push and pull request
+(`.github/workflows/test.yml`), and again before deploying the docs.
+`tests/widgets/a11y.test.mjs` checks every widget for control names, chart
+descriptions, live regions and unique ids.
 
 `tests/widgets/screen-reader.test.mjs` reads each widget with Guidepup's
 [Virtual Screen Reader](https://github.com/guidepup/virtual-screen-reader), which

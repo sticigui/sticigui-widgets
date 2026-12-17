@@ -6,7 +6,7 @@
  */
 
 import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
-import { linkLabels, announceChanges, describeChart } from '../../src/utils/a11y.mjs';
+import { linkLabels, announceChanges } from '../../src/utils/a11y.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
 // Inject styles into document
