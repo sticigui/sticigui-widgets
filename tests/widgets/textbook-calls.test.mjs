@@ -13,6 +13,8 @@ import { join } from 'path';
 import { render as renderSampleDist } from '../../widgets/sampling-dist/widget.mjs';
 import { render as renderScatterplot, correlation } from '../../widgets/scatterplot/widget.mjs';
 import { render as renderHistogram, areaBetween } from '../../widgets/histogram/widget.mjs';
+import { render as renderViewer } from '../../widgets/distribution-viewer/widget.mjs';
+import { normalCDF, tCDF, chiSquareCDF } from '../../src/math/stats-math.mjs';
 
 const CALLS = JSON.parse(readFileSync(join(process.cwd(), 'tests/fixtures/textbook-calls.json'), 'utf8'));
 
@@ -225,5 +227,29 @@ describe('Stici_HistHiLite calls', () => {
     const heights = ends.slice(0, -1).map((e) => bars.find((b) => b.lo === e)?.h ?? 0);
     const shown = Number(q('area-stats').textContent.match(/Selected area: ([\d.]+)%/)[1]);
     expect(shown).toBeCloseTo(100 * areaBetween(lo, hi, ends, heights), 2);
+  });
+});
+
+describe('Stici_NormHiLite calls', () => {
+  const isExpr = (v) => v && typeof v === 'object' && 'expr' in v;
+  it.each(CALLS.Stici_NormHiLite.map((c) => [c.page, c.params]))('%s', async (page, raw) => {
+    const p = { ...raw };
+    // Stand-ins for what pages compute
+    if (isExpr(p.df)) p.df = '7';
+    if (isExpr(p.hiLiteLo)) p.hiLiteLo = '-1.2';
+    if (isExpr(p.hiLiteHi)) p.hiLiteHi = '1.7';
+    await mount(renderViewer, p);
+    const dist = p.distribution ?? 'normal';
+    const df = Number(p.df ?? 2);
+    const lo = Number(p.hiLiteLo ?? 0);
+    const hi = Number(p.hiLiteHi ?? 0);
+    const cdf = dist === 'Student-t' ? (x) => tCDF(x, df)
+      : dist === 'chi-square' ? (x) => (x <= 0 ? 0 : chiSquareCDF(x, df)) : (x) => normalCDF(x);
+    const expected = hi > lo ? 100 * (cdf(hi) - cdf(lo)) : 0;
+    expect(q('prob-display').textContent).toBe(`Selected area: ${expected.toFixed(2)}%`);
+    expect(q('density-curve').dataset.distribution).toBe({ 'Student-t': 't', 'chi-square': 'chi_square' }[dist] ?? 'normal');
+    // Degrees of freedom for t and chi-square only, as in the original
+    expect(q('df-input').closest('[hidden]') === null).toBe(dist !== 'normal');
+    if (dist !== 'normal') expect(q('df-input').value).toBe(String(df));
   });
 });

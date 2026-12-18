@@ -16,7 +16,7 @@ Binomial distribution probability mass function with optional normal approximati
 
 :::{card} Distribution Viewer
 :link: distribution-viewer.md
-Normal, t, chi-square, and F distributions with adjustable parameters.
+Areas under the normal, Student t and chi-square curves.
 :::
 
 :::{card} Normal Approximation

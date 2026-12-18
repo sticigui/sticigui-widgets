@@ -159,6 +159,10 @@ Where the port had to choose, it follows the original SticiGui JavaScript, which
   density on the same bins; the selected area prorates bins the range cuts; there is no
   vertical axis, as in the original. Binhist and norm-approx are the histogram with
   their tool pages' settings.
+- **Distribution viewer** follows the original's Stici_NormHiLite: lower and upper
+  endpoints, degrees of freedom for t and chi-square, the original's plotted ranges, and
+  no vertical axis. A menu of distributions and the normal's mean and SD are the port's,
+  off by default.
 - **Percentiles** are the textbook's (the original's `percentile()`): the smallest value
   with at least p% of the list at or below it.
 - **Sampling-dist** follows the original's Stici_SampleDist: sum, mean, t, S² and
