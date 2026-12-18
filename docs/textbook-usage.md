@@ -14,7 +14,7 @@ original itself ignored (typos such as `residualButton`) as read.
 |---|---|---:|---:|---:|---:|---:|
 | `Stici_Scatterplot` | scatterplot, correlation | 39 | 15 | 15 | 2 | 25 of 25 |
 | `Stici_HistHiLite` | histogram, binhist, norm-approx | 19 | 6 | 0 | 7 | 15 of 15 |
-| `Stici_NormHiLite` | distribution-viewer | 22 | 5 | 0 | 3 | 2 of 4 |
+| `Stici_NormHiLite` | distribution-viewer | 22 | 5 | 0 | 3 | 4 of 4 |
 | `Stici_SampleDist` | sampling-dist | 11 | 3 | 0 | 2 | 21 of 21 |
 | `Stici_Ci` | confidence-intervals | 2 | 1 | 0 | 1 | 3 of 9 |
 | `Stici_Venn` | venn | 2 | 4 | 0 | 1 | 0 of 0 |
@@ -89,8 +89,8 @@ Port: `widgets/distribution-viewer`.
 
 | Parameter | Calls | Values seen (most common first) | Read by port |
 |---|---:|---|:---:|
-| `hiLiteHi` | 22 | `5`, `2.3`, `18`, `pctile.toString()` | **no** |
-| `hiLiteLo` | 22 | `0`, `-1.5`, `7.8`, `2` | **no** |
+| `hiLiteHi` | 22 | `5`, `2.3`, `18`, `pctile.toString()` | yes |
+| `hiLiteLo` | 22 | `0`, `-1.5`, `7.8`, `2` | yes |
 | `distribution` | 8 | `"Student-t"`, `"chi-square"`, `'normal'`, `'Student-t'` | yes |
 | `df` | 6 | `2`, `3`, `df2`, `25` | yes |
 

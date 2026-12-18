@@ -123,7 +123,8 @@
           sd: 2,
           lo: 8,
           hi: 12,
-          show_mean_sd_sliders: true
+          show_mean_sd_sliders: true,
+          distribution_control: true
         };
         return state[key];
       }
@@ -134,7 +135,7 @@
     const model3 = {
       get(key) {
         const state = {
-          distribution: 'chisquare',
+          distribution: 'chi-square',
           df: 5,
           lo: 2,
           hi: 8
@@ -148,7 +149,7 @@
     const model4 = {
       get(key) {
         const state = {
-          distribution: 't',
+          distribution: 'Student-t',
           df: 10,
           lo: -2,
           hi: 2
