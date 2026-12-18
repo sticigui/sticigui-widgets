@@ -33,7 +33,7 @@ const TOOLS = {
   Stici_SampleDist: ['sampling-dist'],
   Stici_Ci: ['confidence-intervals'],
   Stici_Venn: ['venn'],
-  Stici_Venn3: ['venn'],
+  Stici_Venn3: ['venn3', 'venn'],
   Stici_Lln: ['lln'],
   statCalc: ['stats-calc'],
   distCalc: ['prob-calc'],

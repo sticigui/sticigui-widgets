@@ -168,6 +168,11 @@ Where the port had to choose, it follows the original SticiGui JavaScript, which
   negative binomial X count draws, as in the textbook.
 - **Confidence intervals** follow the original's Stici_Ci and its defaults (samples of
   2, one per click); the bound on the SE applies to any box of 0s and 1s.
+- **Venn diagrams** follow the original's Stici_Venn and Stici_Venn3: events are
+  rectangles with S's proportions and areas equal to their probabilities, and overlaps come
+  only from dragging. Every event's probability is measured exactly by cutting S into cells
+  at the rectangles' edges. `venn3` is the three-event widget.
+- **Law of large numbers** follows the original's Stici_Lln.
 - **Percentiles** are the textbook's (the original's `percentile()`): the smallest value
   with at least p% of the list at or below it.
 - **Sampling-dist** follows the original's Stici_SampleDist: sum, mean, t, S² and

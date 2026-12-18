@@ -17,6 +17,9 @@ import { render as renderViewer } from '../../widgets/distribution-viewer/widget
 import { render as renderProbCalc } from '../../widgets/prob-calc/widget.mjs';
 import { render as renderStatCalc, DEFAULT_KEYS } from '../../widgets/stats-calc/widget.mjs';
 import { render as renderCi } from '../../widgets/confidence-intervals/widget.mjs';
+import { render as renderVenn } from '../../widgets/venn/widget.mjs';
+import { render as renderVenn3 } from '../../widgets/venn3/widget.mjs';
+import { render as renderLln } from '../../widgets/lln/widget.mjs';
 import { normalCDF, tCDF, chiSquareCDF } from '../../src/math/stats-math.mjs';
 
 const CALLS = JSON.parse(readFileSync(join(process.cwd(), 'tests/fixtures/textbook-calls.json'), 'utf8'));
@@ -315,5 +318,34 @@ describe('Stici_Ci calls', () => {
       const fpc = p.replace === false ? Math.sqrt((N - n) / (N - 1)) : 1;
       expect(Number(bar.dataset.hi) - Number(bar.dataset.lo)).toBeCloseTo(2 * Number(p.factor ?? 1) * fpc * 0.5 / Math.sqrt(n), 9);
     }
+  });
+});
+
+describe('Stici_Venn and Stici_Venn3 calls', () => {
+  const calls = [
+    ...CALLS.Stici_Venn.map((c) => ['Stici_Venn', c.page, c.params]),
+    ...CALLS.Stici_Venn3.map((c) => ['Stici_Venn3', c.page, c.params]),
+  ];
+  it.each(calls)('%s %s', async (tool, page, p) => {
+    const three = tool === 'Stici_Venn3';
+    await mount(three ? renderVenn3 : renderVenn, p);
+    // P(A) 30%, P(B) 20% (and P(C) 10%), as in the original
+    expect(q('pa-input').value).toBe('30');
+    expect(q('pb-input').value).toBe('20');
+    expect(q('pc-input')?.value).toBe(three ? '10' : undefined);
+    const radios = container.querySelectorAll('input[type=radio]').length;
+    expect(radios).toBe(three ? (p.showConditional ? 26 : 20) : 10);
+    expect(q('prob-display').textContent).toMatch(/^P\(AB\): \d+\.\d%/);
+  });
+});
+
+describe('Stici_Lln calls', () => {
+  it.each(CALLS.Stici_Lln.map((c) => [c.page, c.params]))('%s', async (page, p) => {
+    await mount(renderLln, p);
+    expect(q('lln-heading').textContent).toBe(p.percent
+      ? 'Law of Large Numbers: %Successes - %Expected'
+      : 'Law of Large Numbers: #Successes - #Expected');
+    expect(q('p-input').value).toBe('50');
+    expect(q('n-input').value).toBe('800');
   });
 });

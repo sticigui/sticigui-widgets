@@ -18,8 +18,8 @@ original itself ignored (typos such as `residualButton`) as read.
 | `Stici_SampleDist` | sampling-dist | 11 | 3 | 0 | 2 | 21 of 21 |
 | `Stici_Ci` | confidence-intervals | 2 | 1 | 0 | 1 | 9 of 9 |
 | `Stici_Venn` | venn | 2 | 4 | 0 | 1 | 0 of 0 |
-| `Stici_Venn3` | venn | 0 | 1 | 0 | 1 | 0 of 1 |
-| `Stici_Lln` | lln | 1 | 0 | 0 | 1 | 0 of 1 |
+| `Stici_Venn3` | venn3, venn | 0 | 1 | 0 | 1 | 1 of 1 |
+| `Stici_Lln` | lln | 1 | 0 | 0 | 1 | 1 of 1 |
 | `statCalc` | stats-calc | 1 | 33 | 0 | 4 | 2 of 2 |
 | `distCalc` | prob-calc | 5 | 9 | 0 | 1 | 2 of 2 |
 
@@ -155,11 +155,11 @@ Pages: Text/probabilityAxioms.htm, Text/sets.htm, Problems/logicj.htm, Problems/
 
 ## `Stici_Venn3`
 
-Port: `widgets/venn`.
+Port: `widgets/venn3`, `widgets/venn`.
 
 | Parameter | Calls | Values seen (most common first) | Read by port |
 |---|---:|---|:---:|
-| `showConditional` | 1 | `true` | **no** |
+| `showConditional` | 1 | `true` | yes |
 
 Pages: Problems/categoricalLogicj.htm, Html/Venn3.htm.
 
@@ -169,7 +169,7 @@ Port: `widgets/lln`.
 
 | Parameter | Calls | Values seen (most common first) | Read by port |
 |---|---:|---|:---:|
-| `percent` | 1 | `true` | **no** |
+| `percent` | 1 | `true` | yes |
 
 Pages: Text/expectation.htm, Html/lln.htm.
 
