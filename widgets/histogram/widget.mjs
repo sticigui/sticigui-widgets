@@ -8,6 +8,7 @@
 import { fetchData } from '../../src/utils/fetchData.mjs';
 import { mean, sd as populationSD, normalPDF } from '../../src/math/stats-math.mjs';
 import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
+import { getCSSVar, addCasing } from '../../src/utils/theme.mjs';
 import { linkLabels, announceChanges, describeChart } from '../../src/utils/a11y.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
@@ -20,11 +21,6 @@ function injectStyles(el) {
     styleEl.textContent = styles;
     el.appendChild(styleEl);
   }
-}
-
-// Helper to get CSS variable value
-function getCSSVar(name, el = document.documentElement) {
-  return getComputedStyle(el).getPropertyValue(name).trim();
 }
 
 /**
@@ -705,11 +701,13 @@ export async function render({ model, el }) {
     const chartGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     
     // Get CSS vars for colors
-    const primaryColor = getCSSVar('--widget-primary', container) || '#0ea5e9';
-    const borderColor = getCSSVar('--widget-border-dark', container) || '#44403c';
-    const accentColor = getCSSVar('--widget-accent', container) || '#ea580c';
-    const chartLineColor = getCSSVar('--widget-chart-line', container) || '#dc2626';
-    const textColor = getCSSVar('--widget-text-primary', container) || '#000000';
+    const barColor = getCSSVar('--widget-bar', container);
+    const barHighlightColor = getCSSVar('--widget-bar-highlight', container);
+    const restrictedColor = getCSSVar('--widget-bar-second', container);
+    const restrictedHighlightColor = getCSSVar('--widget-bar-second-highlight', container);
+    const borderColor = getCSSVar('--widget-border-dark', container);
+    const chartLineColor = getCSSVar('--widget-chart-line', container);
+    const textColor = getCSSVar('--widget-text-primary', container);
     
     // Draw full histogram
     if (showFull) {
@@ -720,8 +718,7 @@ export async function render({ model, el }) {
         rect.setAttribute('width', Math.max(1, xScale(bin.end) - xScale(bin.start) - 1));
         rect.setAttribute('height', margin.top + chartHeight - yScale(bin.count));
         const isHighlighted = lo !== null && hi !== null && bin.mid >= lo && bin.mid <= hi;
-        rect.setAttribute('fill', isHighlighted ? accentColor : primaryColor);
-        rect.setAttribute('fill-opacity', '0.6');
+        rect.setAttribute('fill', isHighlighted ? barHighlightColor : barColor);
         rect.setAttribute('stroke', borderColor);
         rect.setAttribute('stroke-width', '1');
         rect.setAttribute('data-testid', 'full-bar');
@@ -738,8 +735,8 @@ export async function render({ model, el }) {
         rect.setAttribute('width', Math.max(1, xScale(bin.end) - xScale(bin.start) - 1));
         rect.setAttribute('height', margin.top + chartHeight - yScale(bin.count));
         const isHighlighted = lo !== null && hi !== null && bin.mid >= lo && bin.mid <= hi;
-        rect.setAttribute('fill', isHighlighted ? '#d946ef' : '#22c55e'); // Magenta when highlighted, green otherwise
-        rect.setAttribute('fill-opacity', '0.6');
+        // Restricted counts never exceed the full ones, so these sit inside the full bars
+        rect.setAttribute('fill', isHighlighted ? restrictedHighlightColor : restrictedColor);
         rect.setAttribute('stroke', borderColor);
         rect.setAttribute('stroke-width', '1');
         rect.setAttribute('data-testid', 'restricted-bar');
@@ -778,6 +775,7 @@ export async function render({ model, el }) {
       path.setAttribute('stroke-width', '2');
       path.setAttribute('data-testid', 'normal-curve');
       chartGroup.appendChild(path);
+      addCasing(path, container);
     }
     
     // Draw axes

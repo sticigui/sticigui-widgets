@@ -20,6 +20,7 @@ import {
   tCDF
 } from '../../src/math/stats-math.mjs';
 import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
+import { getCSSVar } from '../../src/utils/theme.mjs';
 import { linkLabels, announceChanges, describeChart } from '../../src/utils/a11y.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
@@ -31,26 +32,6 @@ function injectStyles(el) {
     styleEl.textContent = styles;
     el.appendChild(styleEl);
   }
-}
-
-// Helper to get CSS variable value
-function getCSSVar(name, rootElement) {
-  const root = rootElement || document.querySelector('.sg-widget-root') || document.documentElement;
-  const val = getComputedStyle(root).getPropertyValue(name).trim();
-  if (val) return val;
-  const fallbacks = {
-    '--widget-text-primary': '#000000',
-    '--widget-text-secondary': '#57534e',
-    '--widget-bg-primary': '#ffffff',
-    '--widget-bg-secondary': '#f5f5f4',
-    '--widget-border-light': '#d6d3d1',
-    '--widget-border-dark': '#44403c',
-    '--widget-accent': '#ea580c',
-    '--widget-primary': '#0ea5e9',
-    '--widget-primary-highlight': '#f97316',
-    '--widget-chart-line': '#dc2626'
-  };
-  return fallbacks[name] || '#000000';
 }
 
 /**
@@ -167,7 +148,7 @@ function renderCurve(svg, width, height, distribution, params, lo, hi) {
     .datum(curveData)
     .attr('d', lineGenerator)
     .attr('fill', 'none')
-    .style('stroke', getCSSVar('--widget-primary', container))
+    .style('stroke', getCSSVar('--widget-curve', container))
     .attr('stroke-width', 2);
 
   // Draw highlighted area
@@ -176,8 +157,11 @@ function renderCurve(svg, width, height, distribution, params, lo, hi) {
     g.append('path')
       .datum(highlightData)
       .attr('d', areaGenerator)
-      .style('fill', getCSSVar('--widget-primary', container))
-      .attr('opacity', 0.3);
+      .style('fill', getCSSVar('--widget-curve', container))
+      .attr('fill-opacity', 0.3)
+      // The faint fill alone is too pale to see against the background
+      .style('stroke', getCSSVar('--widget-curve', container))
+      .attr('stroke-width', 1.5);
   }
 }
 

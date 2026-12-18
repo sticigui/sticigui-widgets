@@ -296,7 +296,7 @@ export function render({ model, el }) {
       button.className += ' !sg-bg-blue-600 dark:!sg-bg-blue-700 hover:!sg-bg-blue-700 dark:hover:!sg-bg-blue-600 !sg-border-transparent';
       button.style.color = 'white';
     } else if (btn.class === 'equals') {
-      button.className += ' !sg-bg-rose-500 dark:!sg-bg-rose-600 hover:!sg-bg-rose-600 dark:hover:!sg-bg-rose-500 !sg-border-transparent';
+      button.className += ' !sg-bg-rose-700 dark:!sg-bg-rose-700 hover:!sg-bg-rose-800 dark:hover:!sg-bg-rose-800 !sg-border-transparent';
       button.style.color = 'white';
     }
     
@@ -335,7 +335,8 @@ export function render({ model, el }) {
     
     if (btn.class === 'clear') {
       button.className += ' !sg-bg-amber-500 dark:!sg-bg-amber-600 hover:!sg-bg-amber-600 dark:hover:!sg-bg-amber-500 !sg-border-transparent';
-      button.style.color = 'white';
+      // White on amber is too faint (2:1); black is about 10:1
+      button.style.color = 'black';
     }
     
     button.addEventListener('click', btn.action);

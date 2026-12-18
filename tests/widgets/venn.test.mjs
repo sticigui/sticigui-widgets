@@ -705,8 +705,11 @@ describe('Venn widget, 3 sets', () => {
       selectHighlight(container, opt);
       expect(model.get('highlight')).toBe(opt);
       const svg = q(container, 'venn-svg');
-      const rects = q(container, 'highlight-region').querySelectorAll(':scope > rect');
+      const rects = q(container, 'highlight-region').querySelectorAll(':scope > rect:not([data-hatch])');
       expect(rects.length).toBe(CONDITIONAL.includes(opt) ? 2 : 1);
+      // Each region is also hatched, through the same mask
+      const hatches = q(container, 'highlight-region').querySelectorAll(':scope > rect[data-hatch]');
+      expect([...hatches].map((h) => h.getAttribute('mask'))).toEqual([...rects].map((r) => r.getAttribute('mask')));
       for (const r of rects) {
         const id = r.getAttribute('mask').match(/url\(#(.+)\)/)[1];
         expect(svg.querySelector(`mask[id="${id}"]`)).toBeTruthy();

@@ -14,6 +14,7 @@ import { line, area } from 'd3-shape';
 import { fetchData } from '../../src/utils/fetchData.mjs';
 import { mean, sd as populationSD, normalPDF, normalCDF } from '../../src/math/stats-math.mjs';
 import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
+import { getCSSVar, addCasing } from '../../src/utils/theme.mjs';
 import { linkLabels, announceChanges, describeChart } from '../../src/utils/a11y.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
@@ -25,26 +26,6 @@ function injectStyles(el) {
     styleEl.textContent = styles;
     el.appendChild(styleEl);
   }
-}
-
-// Helper to get CSS variable value
-function getCSSVar(name, rootElement) {
-  const root = rootElement || document.querySelector('.sg-widget-root') || document.documentElement;
-  const val = getComputedStyle(root).getPropertyValue(name).trim();
-  if (val) return val;
-  const fallbacks = {
-    '--widget-text-primary': '#000000',
-    '--widget-text-secondary': '#57534e',
-    '--widget-bg-primary': '#ffffff',
-    '--widget-bg-secondary': '#f5f5f4',
-    '--widget-border-light': '#d6d3d1',
-    '--widget-border-dark': '#44403c',
-    '--widget-accent': '#ea580c',
-    '--widget-primary': '#0ea5e9',
-    '--widget-primary-highlight': '#f97316',
-    '--widget-chart-line': '#dc2626'
-  };
-  return fallbacks[name] || '#000000';
 }
 
 /**
@@ -161,10 +142,9 @@ function renderHistogramWithNormal(svg, width, height, data, numBins, lo, hi, xL
       // Check if bin overlaps with highlight range
       const binMid = (d.x0 + d.x1) / 2;
       return binMid >= lo && binMid <= hi
-        ? getCSSVar('--widget-accent', container)
-        : getCSSVar('--widget-primary', container);
+        ? getCSSVar('--widget-bar-highlight', container)
+        : getCSSVar('--widget-bar', container);
     })
-    .attr('opacity', 0.6)
     .style('stroke', getCSSVar('--widget-border-dark', container))
     .style('stroke-width', '0.5');
 
@@ -184,13 +164,14 @@ function renderHistogramWithNormal(svg, width, height, data, numBins, lo, hi, xL
     .y(d => yScale(d.y));
 
   // Draw full curve
-  g.append('path')
+  const curve = g.append('path')
     .datum(curveData)
     .attr('d', lineGenerator)
     .attr('data-testid', 'normal-curve')
     .attr('fill', 'none')
     .style('stroke', getCSSVar('--widget-chart-line', container))
     .style('stroke-width', '2');
+  addCasing(curve.node(), container);
 
   // Draw highlighted area under curve
   const highlightCurveData = curveData.filter(d => d.x >= lo && d.x <= hi);
@@ -205,7 +186,10 @@ function renderHistogramWithNormal(svg, width, height, data, numBins, lo, hi, xL
       .attr('d', areaGenerator)
       .attr('data-testid', 'normal-curve-area')
       .style('fill', getCSSVar('--widget-chart-line', container))
-      .attr('opacity', 0.2);
+      .attr('fill-opacity', 0.2)
+      // The faint fill alone is too pale to see against the background
+      .style('stroke', getCSSVar('--widget-chart-line', container))
+      .attr('stroke-width', 1.5);
   }
 }
 

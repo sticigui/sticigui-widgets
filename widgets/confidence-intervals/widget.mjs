@@ -32,6 +32,7 @@
 import { PRNG } from '../../src/sim/prng.mjs';
 import { normalQuantile } from '../../src/math/stats-math.mjs';
 import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
+import { getCSSVar } from '../../src/utils/theme.mjs';
 import { linkLabels, announceChanges, describeChart } from '../../src/utils/a11y.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
@@ -42,19 +43,6 @@ function injectStyles(el) {
     styleEl.textContent = styles;
     el.appendChild(styleEl);
   }
-}
-
-function getCSSVar(name, rootElement) {
-  const root = rootElement || document.querySelector('.sg-widget-root') || document.documentElement;
-  const val = getComputedStyle(root).getPropertyValue(name).trim();
-  if (val) return val;
-  const fallbacks = {
-    '--widget-text-primary': '#000000',
-    '--widget-border-dark': '#44403c',
-    '--widget-primary': '#0ea5e9',
-    '--widget-chart-line': '#dc2626'
-  };
-  return fallbacks[name] || '#000000';
 }
 
 const MAX_SAMPLES = 1000;      // as in the original
@@ -442,12 +430,16 @@ export function render({ model, el }) {
     // Every interval fits in the chart: bars get thinner as samples accumulate.
     const step = chartHeight / intervals.length;
     const barHeight = Math.max(0.5, Math.min(8, step * 0.8));
-    const coverColor = getCSSVar('--widget-primary', container);
-    const missColor = getCSSVar('--widget-chart-line', container);
+    // Until the truth is shown, intervals are neutral blue; then green ones
+    // cover the mean and dark magenta ones miss it (also visible by position:
+    // a miss doesn't cross the true-mean line).
+    const plainColor = getCSSVar('--widget-bar', container);
+    const coverColor = getCSSVar('--widget-ci-cover', container);
+    const missColor = getCSSVar('--widget-ci-miss', container);
     intervals.forEach((ci, i) => {
       const y = margin.top + (i + 0.5) * step;
       const bar = line(xScale(ci.lower), y, xScale(ci.upper), y,
-        !showTruth ? coverColor : ci.covers ? coverColor : missColor, barHeight);
+        !showTruth ? plainColor : ci.covers ? coverColor : missColor, barHeight);
       bar.setAttribute('data-testid', 'ci-bar');
       if (showTruth) bar.dataset.covers = String(ci.covers);
     });

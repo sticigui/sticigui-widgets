@@ -60,10 +60,20 @@
   --widget-bg-secondary: #f5f5f4;
   --widget-border-light: #d6d3d1;
   --widget-border-dark: #44403c;
-  --widget-accent: #ea580c;
-  --widget-primary: #0ea5e9;
-  --widget-primary-highlight: #f97316;
   --widget-chart-line: #dc2626;
+  /* Bars, curves and intervals: the original SticiGui's hues (blue bars with a
+     yellow highlight; green bars with a magenta highlight for a second histogram,
+     such as restricted data or samples; navy curves), in shades that keep 3:1
+     contrast with the background, the bar outlines, or each other */
+  --widget-bar: #2563eb;
+  --widget-bar-highlight: #fde047;
+  --widget-bar-second: #86efac;
+  --widget-bar-second-highlight: #c026d3;
+  --widget-curve: #1e40af;
+  --widget-ci-cover: #16a34a;
+  --widget-ci-miss: #4a044e;
+  --widget-venn-c: #b45309;
+  --widget-venn-hatch: #b45309;
   /* Scatterplot overlays: the original SticiGui's hues, in shades with at
      least 3:1 contrast against the background (WCAG 1.4.11) */
   --widget-data-point: #0284c7;
@@ -81,10 +91,16 @@
   --widget-bg-secondary: #292524;
   --widget-border-light: #57534e;
   --widget-border-dark: #a8a29e;
-  --widget-accent: #fb923c;
-  --widget-primary: #38bdf8;
-  --widget-primary-highlight: #fb923c;
   --widget-chart-line: #f87171;
+  --widget-bar: #2563eb;
+  --widget-bar-highlight: #fde047;
+  --widget-bar-second: #86efac;
+  --widget-bar-second-highlight: #c026d3;
+  --widget-curve: #93c5fd;
+  --widget-ci-cover: #86efac;
+  --widget-ci-miss: #c026d3;
+  --widget-venn-c: #f59e0b;
+  --widget-venn-hatch: #fbbf24;
   --widget-data-point: #38bdf8;
   --widget-added-point: #4ade80;
   --widget-regression-line: #4ade80;
