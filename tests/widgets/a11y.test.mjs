@@ -7,7 +7,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { CITIES, GRAVITY } from '../../src/data/datasets.mjs';
 
 const WIDGETS = {
-  binhist: { n: 10, p: 0.5, lo: 3, hi: 7 },
+  binhist: { n: 10, p: 0.5, lo: 2.5, hi: 7.5 },
   'confidence-intervals': {},
   correlation: { r: 0.5, n: 30, seed: 1 },
   'distribution-viewer': { distribution: 'normal' },

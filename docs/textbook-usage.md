@@ -13,7 +13,7 @@ original itself ignored (typos such as `residualButton`) as read.
 | Function | Port | Chapters | Problem sets | Review | Tool pages | Parameters read |
 |---|---|---:|---:|---:|---:|---:|
 | `Stici_Scatterplot` | scatterplot, correlation | 39 | 15 | 15 | 2 | 25 of 25 |
-| `Stici_HistHiLite` | histogram, binhist, norm-approx | 19 | 6 | 0 | 7 | 4 of 15 |
+| `Stici_HistHiLite` | histogram, binhist, norm-approx | 19 | 6 | 0 | 7 | 15 of 15 |
 | `Stici_NormHiLite` | distribution-viewer | 22 | 5 | 0 | 3 | 2 of 4 |
 | `Stici_SampleDist` | sampling-dist | 11 | 3 | 0 | 2 | 21 of 21 |
 | `Stici_Ci` | confidence-intervals | 2 | 1 | 0 | 1 | 3 of 9 |
@@ -65,21 +65,21 @@ Port: `widgets/histogram`, `widgets/binhist`, `widgets/norm-approx`.
 
 | Parameter | Calls | Values seen (most common first) | Read by port |
 |---|---:|---|:---:|
-| `showNormalButton` | 23 | `false`, `true` | **no** |
+| `showNormalButton` | 23 | `false`, `true` | yes |
 | `bins` | 16 | `30`, `15`, `5`, `9` | yes |
 | `data` | 14 | `['../../Java/Data/gmat.json']`, `['../../Java/Data/baseball98.json']`, `['../../Java/Data/gravity.json']`, `['../../Java/Data/gmat.json', '../../Jav` | yes |
-| `showUnivariateStats` | 13 | `true`, `false` | **no** |
+| `showUnivariateStats` | 13 | `true`, `false` | yes |
 | `n` | 12 | `50`, `10`, `5`, `nVal1.toString()` | yes |
 | `p` | 12 | `0.5`, `.5`, `0.666667`, `0.6666667` | yes |
-| `hiLiteHi` | 9 | `0`, `6.5`, `limHi.toString()`, `50.5` | **no** |
-| `hiLiteLo` | 9 | `0`, `3.5`, `limLo.toString()`, `29.5` | **no** |
-| `changeNumBins` | 8 | `false` | **no** |
-| `counts` | 6 | `[9, 10, 13, 20, 25, 14, 5, 2, 2]`, `[10, 2, 10, 2, 10]`, `[1, 2, 3, 2, 1]`, `[0, 0, 1, 0, 0]` | **no** |
-| `ends` | 6 | `[-2.5, -1.5, -.5, .5, 1.5, 2.5]`, `[-160, -110, -90, -70, -40, -10, 20, 50,`, `[-2.04,-1.45,-.87,-0.29,0.3,0.82,1.46,2.`, `[0,1,2,3,4,5,6,7,10,15,25,50]` | **no** |
-| `restrict` | 4 | `true` | **no** |
-| `showNormal` | 2 | `true` | **no** |
-| `mu` | 1 | `0` | **no** |
-| `sd` | 1 | `1` | **no** |
+| `hiLiteHi` | 9 | `0`, `6.5`, `limHi.toString()`, `50.5` | yes |
+| `hiLiteLo` | 9 | `0`, `3.5`, `limLo.toString()`, `29.5` | yes |
+| `changeNumBins` | 8 | `false` | yes |
+| `counts` | 6 | `[9, 10, 13, 20, 25, 14, 5, 2, 2]`, `[10, 2, 10, 2, 10]`, `[1, 2, 3, 2, 1]`, `[0, 0, 1, 0, 0]` | yes |
+| `ends` | 6 | `[-2.5, -1.5, -.5, .5, 1.5, 2.5]`, `[-160, -110, -90, -70, -40, -10, 20, 50,`, `[-2.04,-1.45,-.87,-0.29,0.3,0.82,1.46,2.`, `[0,1,2,3,4,5,6,7,10,15,25,50]` | yes |
+| `restrict` | 4 | `true` | yes |
+| `showNormal` | 2 | `true` | yes |
+| `mu` | 1 | `0` | yes |
+| `sd` | 1 | `1` | yes |
 
 Pages: Text/association.htm, Text/clt.htm, Text/confidenceIntervals.htm (2), Text/expectation.htm, Text/histograms.htm (2), Text/location.htm (4), Text/montyHallTest.htm (4), Text/regression.htm, Text/regressionErrors.htm, Text/scatterplots.htm, Text/standardError.htm, Problems/binomialj.htm, Problems/cltj.htm, Problems/histogramsj.htm, Problems/locationi.htm, Problems/locationj.htm, Problems/scatterplotsj.htm, Html/BinHist.htm, Html/HistControl.htm, Html/HistHiLite.htm, Html/HistHiLiteRead.htm, Html/NormApprox.htm, Html/ScatterPlot.htm, Html/histogram.htm.
 

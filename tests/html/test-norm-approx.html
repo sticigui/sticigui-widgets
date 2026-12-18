@@ -78,12 +78,12 @@
      The red curve represents the fitted normal distribution, allowing visual comparison
      of the data's distribution with the normal approximation.</p>
   
-  <h2>Test 1: Narrow Range</h2>
-  <p>Highlighting a narrow central range to compare histogram and normal curve areas</p>
+  <h2>Test 1: The original tool page</h2>
+  <p>The tool page's histogram (gravity in standard units), the normal curve with mean 0 and SD 1, from -1 to 1</p>
   <div class="widget-container" id="test1"></div>
   
-  <h2>Test 2: Wide Range</h2>
-  <p>Highlighting a wider range that includes most of the data</p>
+  <h2>Test 2: Raw data</h2>
+  <p>The gravity measurements themselves, with the normal curve, within about one SD of 0</p>
   <div class="widget-container" id="test2"></div>
 
   <script type="module">
@@ -94,8 +94,9 @@
     const model1 = {
       get(key) {
         const state = {
-          lo: -0.00005,
-          hi: 0.00005
+          // The original tool page's histogram, within one SD
+          lo: -1,
+          hi: 1
         };
         return state[key];
       }
@@ -106,8 +107,10 @@
     const model2 = {
       get(key) {
         const state = {
-          lo: -0.0001,
-          hi: 0.0001
+          // The raw gravity data, with the curve
+          data: '../../public-data/gravity.json',
+          lo: -0.0000005,
+          hi: 0.0000005
         };
         return state[key];
       }

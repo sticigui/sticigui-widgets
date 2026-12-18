@@ -113,6 +113,22 @@
       }
     };
     render({ model: model2, el: document.getElementById('test2') });
+  
+    // Textbook calls, with the original's parameter names
+    const plain = (attributes) => ({ get: (k) => attributes[k], set: (k, v) => { attributes[k] = v; }, save_changes() {} });
+    for (const [id, heading, params] of [
+      ['tb1', 'Monty Hall: 50 trials, p = 0.5, 30 or more wins', { hiLiteHi: 50.5, hiLiteLo: 29.5, n: 50, p: 0.5, showNormalButton: false }],
+      ['tb2', 'Given counts in uneven bins', { counts: [1, 2, 3, 4, 5, 5, 5, 15, 26, 26, 8], ends: [0, 1, 2, 3, 4, 5, 6, 7, 10, 15, 25, 50], bins: 11, hiLiteLo: 11, hiLiteHi: 40 }],
+      ['tb3', 'Restricted data', { data: '../../public-data/cities.json', restrict: true, bins: 15, changeNumBins: false, showNormalButton: false, restrictions: [{ variable: 'Unemployed per 1000', use_min: true, min: 7 }] }],
+    ]) {
+      const h = document.createElement('h2');
+      h.textContent = heading;
+      const div = document.createElement('div');
+      div.className = 'widget-container';
+      div.id = id;
+      document.body.append(h, div);
+      render({ model: plain(params), el: div });
+    }
   </script>
 </body>
 </html>

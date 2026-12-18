@@ -153,6 +153,14 @@ Where the port had to choose, it follows the original SticiGui JavaScript, which
   strips of x, plotted at their middles; the SD line and regression line span the points'
   range of x; the residual plot shows no SDs, SD line or regression line; added points are
   left out of r and the lines until the reader asks for them.
+- **Histogram** follows the original's Stici_HistHiLite: data (equal bins spanning it,
+  with an optional restriction on another variable), the binomial, or given counts and
+  bin ends. Bars are on a density scale; the restricted histogram is the subset's own
+  density on the same bins; the selected area prorates bins the range cuts; there is no
+  vertical axis, as in the original. Binhist and norm-approx are the histogram with
+  their tool pages' settings.
+- **Percentiles** are the textbook's (the original's `percentile()`): the smallest value
+  with at least p% of the list at or below it.
 - **Sampling-dist** follows the original's Stici_SampleDist: sum, mean, t, S² and
   chi-squared, with normal, Student t and chi-squared curves; the population and
   sample histograms share bins; the selected area prorates partly covered bins.
