@@ -771,36 +771,106 @@ describe('Scatterplot Widget', () => {
   // Popovers
   // -------------------------------------------------------------------------
 
-  it('lists the current dataset in the List Data popover', async () => {
+  // List Data: a panel below the chart whose rows select points
+  const row = (i) => container.querySelectorAll('[data-testid="list-data-row"]')[i];
+  const point = (i) => container.querySelector(`[data-testid="data-point"][data-row="${i}"]`);
+
+  it('toggles the List Data panel below the chart', async () => {
     await renderWidget();
+    const panel = q('list-data-panel');
+    expect(panel.hidden).toBe(true);
+    expect(q('list-data-button').getAttribute('aria-expanded')).toBe('false');
+
     q('list-data-button').click();
+    expect(panel.hidden).toBe(false);
+    expect(q('list-data-button').getAttribute('aria-expanded')).toBe('true');
+    expect(panel.querySelector('caption').textContent).toContain('Data: cities');
+    const headers = Array.from(panel.querySelectorAll('th')).map((th) => th.textContent);
+    expect(headers).toEqual(['Select', ...Object.keys(CITIES[0])]);
+    expect(qa('list-data-row').length).toBe(50);
+    expect(row(0).querySelectorAll('td')[1].textContent).toBe(CITIES[0].city);
+    expect(row(0).querySelector('input').getAttribute('aria-label')).toBe('Select row 1');
 
-    const modal = q('list-data-modal');
-    expect(modal).toBeTruthy();
-    expect(modal.textContent).toContain('Data: cities');
-    const headers = Array.from(modal.querySelectorAll('th')).map((th) => th.textContent);
-    expect(headers).toEqual(Object.keys(CITIES[0]));
-    const rows = modal.querySelectorAll('tbody tr');
-    expect(rows.length).toBe(50);
-    expect(rows[0].querySelector('td').textContent).toBe(CITIES[0].city);
-
-    modal.querySelector('[data-testid="modal-close-button"]').click();
-    expect(q('list-data-modal')).toBeNull();
+    q('list-data-button').click();
+    expect(panel.hidden).toBe(true);
   });
 
-  it('closes the List Data popover when the overlay is clicked', async () => {
+  it('lists the current dataset after a change of dataset', async () => {
     await renderWidget();
-    select('dataset-select', 'ccv');
     q('list-data-button').click();
-    const modal = q('list-data-modal');
-    expect(modal.querySelectorAll('tbody tr').length).toBe(96);
+    select('dataset-select', 'ccv');
+    expect(qa('list-data-row').length).toBe(96);
+  });
 
-    // Clicking inside the content does not close it
-    modal.querySelector('table').click();
-    expect(q('list-data-modal')).toBeTruthy();
+  it('selects points by clicking their rows, as many as wanted', async () => {
+    await renderWidget();
+    q('list-data-button').click();
+    row(3).click();
+    row(7).querySelector('input').click();
+    expect(point(3).dataset.selected).toBe('true');
+    expect(point(7).dataset.selected).toBe('true');
+    expect(point(4).dataset.selected).toBe('false');
+    expect(row(3).querySelector('input').checked).toBe(true);
+    expect(row(7).querySelector('input').checked).toBe(true);
+    expect(point(3).getAttribute('r')).toBe('4.5');
 
-    modal.click();
-    expect(q('list-data-modal')).toBeNull();
+    row(3).click();
+    expect(point(3).dataset.selected).toBe('false');
+    expect(row(3).querySelector('input').checked).toBe(false);
+  });
+
+  it('highlights a row\'s point on hover or keyboard focus, on top of the others', async () => {
+    await renderWidget();
+    q('list-data-button').click();
+    row(5).dispatchEvent(new MouseEvent('mouseenter'));
+    expect(point(5).dataset.active).toBe('true');
+    expect(point(5).getAttribute('r')).toBe('6');
+    expect(point(5).parentNode.lastElementChild).toBe(point(5));
+    row(5).dispatchEvent(new MouseEvent('mouseleave'));
+    expect(point(5).dataset.active).toBe('false');
+
+    row(9).querySelector('input').dispatchEvent(new FocusEvent('focus'));
+    expect(point(9).dataset.active).toBe('true');
+    row(9).querySelector('input').dispatchEvent(new FocusEvent('blur'));
+    expect(point(9).dataset.active).toBe('false');
+  });
+
+  it('keeps selections when the variables change, but not the dataset', async () => {
+    await renderWidget();
+    q('list-data-button').click();
+    row(2).click();
+    select('x-var-select', Object.keys(CITIES[0]).find((k) => k !== 'city' && k !== mockModel.attributes.x_var && typeof CITIES[0][k] === 'number'));
+    expect(point(2).dataset.selected).toBe('true');
+    select('dataset-select', 'ccv');
+    expect(point(2).dataset.selected).toBe('false');
+    expect(row(2).querySelector('input').checked).toBe(false);
+  });
+
+  it('matches points to rows when a row has a missing value', async () => {
+    const rows = [{ a: 1, b: 2 }, { a: 2, b: NaN }, { a: 3, b: 5 }, { a: 4, b: 1 }];
+    await renderWidget({ data: { test: rows }, x_var: 'a', y_var: 'b' });
+    expect(qa('data-point').length).toBe(3);
+    expect(point(1)).toBeNull();
+    const s = scales([1, 3, 4], [2, 5, 1]);
+    expect(Number(point(2).getAttribute('cx'))).toBeCloseTo(s.toPx(3), 5);
+    expect(Number(point(2).getAttribute('cy'))).toBeCloseTo(s.toPy(5), 5);
+  });
+
+  it('shows the coordinates under the pointer', async () => {
+    await renderWidget();
+    const x = column(CITIES, 'homeless_rate');
+    const y = column(CITIES, 'homeless_count');
+    const s = scales(x, y);
+    const svg = container.querySelector('svg');
+    svg.dispatchEvent(new MouseEvent('pointermove', { clientX: 300, clientY: 200 }));
+    expect(q('cursor-position').textContent).toBe(
+      `x = ${s.fromPx(300).toFixed(2)}  y = ${s.fromPy(200).toFixed(2)}`);
+    // Outside the plotting area, and after leaving the chart, nothing
+    svg.dispatchEvent(new MouseEvent('pointermove', { clientX: 5, clientY: 200 }));
+    expect(q('cursor-position').textContent).toBe('');
+    svg.dispatchEvent(new MouseEvent('pointermove', { clientX: 300, clientY: 200 }));
+    svg.dispatchEvent(new MouseEvent('pointerleave'));
+    expect(q('cursor-position').textContent).toBe('');
   });
 
   // Univariate Stats rows as {variable: {cases, mean, sd, min, lq, median, uq, max}}

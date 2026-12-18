@@ -266,94 +266,145 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
   svg.style.height = '100%';
   svg.style.cursor = 'crosshair';
   chartContainer.appendChild(svg);
+
+  // The data coordinates under the pointer, as in the original
+  const cursorPos = document.createElement('div');
+  cursorPos.className = 'sg-mt-1 sg-text-sm sg-text-slate-700 dark:sg-text-stone-300 sg-font-mono';
+  cursorPos.style.minHeight = '1.25rem';
+  cursorPos.setAttribute('data-testid', 'cursor-position');
+  el.appendChild(cursorPos);
   
   /**
    * Load a dataset by name
    */
 
-  function showDataModal() {
+  // ---- List Data: a table below the chart whose rows select points ----
+
+  // Rows selected in List Data (data row indices), and the row whose point
+  // is highlighted while the pointer is over it or its checkbox has focus.
+  const selectedRows = new Set();
+  let activeRow = null;
+  let pointByRow = new Map();
+  let pointGroup = null;
+
+  function stylePoint(row) {
+    const circle = pointByRow.get(row);
+    if (!circle) return;
+    const active = row === activeRow;
+    const selected = selectedRows.has(row);
+    circle.setAttribute('r', active ? '6' : selected ? '4.5' : '3');
+    circle.setAttribute('fill', active ? '#fff799' : selected ? '#e0ffff' : getCSSVar('--widget-primary', el));
+    circle.setAttribute('stroke', active || selected ? getCSSVar('--widget-text-primary', el) : getCSSVar('--widget-border-light', el));
+    circle.setAttribute('stroke-width', active ? '2' : selected ? '1' : '0.5');
+    circle.dataset.selected = String(selected);
+    circle.dataset.active = String(active);
+  }
+
+  function raisePoint(row) {
+    const circle = pointByRow.get(row);
+    if (circle && pointGroup) pointGroup.appendChild(circle);
+  }
+
+  function setActiveRow(row) {
+    const previous = activeRow;
+    activeRow = row;
+    if (previous !== null) stylePoint(previous);
+    if (row !== null) { stylePoint(row); raisePoint(row); }
+  }
+
+  function toggleRow(row, tr, checkbox) {
+    if (selectedRows.has(row)) selectedRows.delete(row); else selectedRows.add(row);
+    const on = selectedRows.has(row);
+    checkbox.checked = on;
+    tr.classList.toggle('sg-bg-cyan-50', on);
+    tr.classList.toggle('dark:sg-bg-cyan-950', on);
+    stylePoint(row);
+    if (on) raisePoint(row);
+  }
+
+  const listPanel = document.createElement('div');
+  listPanel.id = `sg-list-data-${Math.random().toString(36).slice(2, 9)}`;
+  listPanel.className = 'sg-mt-4 sg-border sg-border-slate-200 dark:sg-border-stone-700 sg-rounded-md';
+  listPanel.style.maxHeight = '320px';
+  listPanel.style.overflow = 'auto';
+  listPanel.hidden = true;
+  listPanel.setAttribute('data-testid', 'list-data-panel');
+  listDataBtn.setAttribute('aria-expanded', 'false');
+  listDataBtn.setAttribute('aria-controls', listPanel.id);
+
+  function buildListPanel() {
+    listPanel.replaceChildren();
     if (!data || data.length === 0) return;
-
-    const wrapper = document.createElement('div');
-    wrapper.className = 'sg-widget-root';
-
-    // Create modal overlay
-    const overlay = document.createElement('div');
-    overlay.className = 'sg-fixed sg-inset-0 sg-bg-black/50 sg-flex sg-items-center sg-justify-center sg-z-50';
-    
-    // Create modal content
-    const modalContent = document.createElement('div');
-    modalContent.className = 'sg-bg-white dark:sg-bg-stone-900 sg-p-6 sg-rounded-xl sg-shadow-xl sg-max-w-2xl sg-w-full sg-max-h-[90vh] sg-flex sg-flex-col';
-
-    // Header
-    const header = document.createElement('div');
-    header.className = 'sg-flex sg-justify-between sg-items-center sg-mb-4';
-    
-    const title = document.createElement('h3');
-    title.className = 'sg-m-0 sg-text-xl sg-font-semibold sg-text-slate-900 dark:sg-text-stone-100';
-    title.textContent = `Data: ${currentDataset}`;
-    overlay.setAttribute('data-testid', 'list-data-modal');
-    
-    const closeBtn = document.createElement('button');
-    closeBtn.className = 'sg-text-2xl sg-cursor-pointer sg-bg-transparent sg-border-none sg-text-slate-500 hover:sg-text-slate-700 dark:sg-text-stone-400 dark:hover:sg-text-stone-200';
-    closeBtn.innerHTML = '&times;';
-    closeBtn.setAttribute('data-testid', 'modal-close-button');
-    closeBtn.onclick = () => el.removeChild(wrapper);
-    
-    header.appendChild(title);
-    header.appendChild(closeBtn);
-    modalContent.appendChild(header);
-
-    // Table container (for scroll)
-    const tableContainer = document.createElement('div');
-    tableContainer.style.overflowX = 'auto';
-
-    // Table
     const table = document.createElement('table');
     table.className = 'sg-w-full sg-text-left sg-border-collapse sg-text-sm sg-text-slate-900 dark:sg-text-stone-100';
-    
+    const caption = document.createElement('caption');
+    caption.className = 'sg-text-left sg-p-2 sg-text-slate-700 dark:sg-text-stone-300';
+    caption.textContent = `Data: ${currentDataset}. Select rows to highlight their points.`;
+    table.appendChild(caption);
+
+    const columns = Object.keys(data[0]);
     const thead = document.createElement('thead');
     const headerRow = document.createElement('tr');
-    
-    // Determine columns
-    const firstRow = data[0];
-    const columns = typeof firstRow === 'object' ? Object.keys(firstRow) : ['value'];
-
-    columns.forEach(col => {
+    for (const col of ['Select', ...columns]) {
       const th = document.createElement('th');
+      // Headings stay in view while the rows scroll
+      th.className = 'sg-px-2 sg-py-1 sg-border-b sg-border-slate-200 dark:sg-border-stone-700 sg-bg-white dark:sg-bg-stone-900';
+      th.style.position = 'sticky';
+      th.style.top = '0';
       th.textContent = col;
       headerRow.appendChild(th);
-    });
+    }
     thead.appendChild(headerRow);
     table.appendChild(thead);
 
     const tbody = document.createElement('tbody');
-    data.forEach(row => {
+    data.forEach((row, i) => {
       const tr = document.createElement('tr');
-      columns.forEach(col => {
+      tr.className = 'sg-cursor-pointer hover:sg-bg-slate-50 dark:hover:sg-bg-stone-800';
+      tr.dataset.row = i;
+      tr.setAttribute('data-testid', 'list-data-row');
+      const selectCell = document.createElement('td');
+      selectCell.className = 'sg-px-2 sg-py-1';
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.className = 'sg-w-4 sg-h-4 sg-accent-blue-600 sg-cursor-pointer';
+      checkbox.setAttribute('aria-label', `Select row ${i + 1}`);
+      checkbox.checked = selectedRows.has(i);
+      selectCell.appendChild(checkbox);
+      tr.appendChild(selectCell);
+      for (const col of columns) {
         const td = document.createElement('td');
-        td.textContent = typeof row === 'object' ? row[col] : row;
+        td.className = 'sg-px-2 sg-py-1';
+        td.textContent = row[col];
         tr.appendChild(td);
+      }
+      if (selectedRows.has(i)) tr.classList.add('sg-bg-cyan-50', 'dark:sg-bg-cyan-950');
+
+      // A click anywhere in the row toggles it; the checkbox toggles itself
+      checkbox.addEventListener('change', () => {
+        checkbox.checked = !checkbox.checked;
+        toggleRow(i, tr, checkbox);
       });
+      tr.addEventListener('click', (e) => {
+        if (e.target !== checkbox) toggleRow(i, tr, checkbox);
+      });
+      tr.addEventListener('mouseenter', () => setActiveRow(i));
+      tr.addEventListener('mouseleave', () => { if (activeRow === i) setActiveRow(null); });
+      checkbox.addEventListener('focus', () => setActiveRow(i));
+      checkbox.addEventListener('blur', () => { if (activeRow === i) setActiveRow(null); });
       tbody.appendChild(tr);
     });
     table.appendChild(tbody);
-    tableContainer.appendChild(table);
-
-    modalContent.appendChild(tableContainer);
-    overlay.appendChild(modalContent);
-    
-    // Close on overlay click
-    overlay.onclick = (e) => {
-      if (e.target === overlay) {
-        el.removeChild(wrapper);
-      }
-    };
-
-    wrapper.appendChild(overlay);
-    el.appendChild(wrapper);
+    listPanel.appendChild(table);
   }
 
+  function toggleListPanel() {
+    const open = listPanel.hidden;
+    if (open) buildListPanel();
+    listPanel.hidden = !open;
+    listDataBtn.setAttribute('aria-expanded', String(open));
+    if (!open) setActiveRow(null);
+  }
 
   function getPercentile(arr, p) {
     if (arr.length === 0) return 0;
@@ -557,17 +608,21 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
    * Extract X and Y arrays
    */
   function getXY(dataset) {
-    const pairs = [];
-    for (const row of dataset) {
+    // `rows` holds each point's index in `dataset`: rows with a missing
+    // value are skipped, so the i-th point isn't always the i-th row.
+    const x = [];
+    const y = [];
+    const rows = [];
+    dataset.forEach((row, i) => {
       const xVal = parseFloat(row[xVar]);
       const yVal = parseFloat(row[yVar]);
       if (!isNaN(xVal) && !isNaN(yVal)) {
-        pairs.push({ x: xVal, y: yVal });
+        x.push(xVal);
+        y.push(yVal);
+        rows.push(i);
       }
-    }
-    const x = pairs.map(p => p.x);
-    const y = pairs.map(p => p.y);
-    return { x, y };
+    });
+    return { x, y, rows };
   }
   
   /**
@@ -613,7 +668,7 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
     }
     
     const combined = getCombinedData();
-    let { x, y } = getXY(combined);
+    let { x, y, rows } = getXY(combined);
     
     const overlays = [
       showPointOfAverages && 'point of averages',
@@ -782,21 +837,26 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
       }
     }
     
-    // Draw data points
-    for (let i = 0; i < Math.min(data.length, x.length); i++) {
+    // Draw data points, remembering each one's row for List Data
+    pointGroup = chartGroup;
+    pointByRow = new Map();
+    for (let i = 0; i < x.length && rows[i] < data.length; i++) {
       const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
       circle.setAttribute('cx', xScale(x[i]));
       circle.setAttribute('cy', yScale(y[i]));
-      circle.setAttribute('r', '3');
-      circle.setAttribute('fill', getCSSVar('--widget-primary', el));
-      circle.setAttribute('stroke', getCSSVar('--widget-border-light', el));
-      circle.setAttribute('stroke-width', '0.5');
       circle.setAttribute('data-testid', 'data-point');
+      circle.dataset.row = rows[i];
+      pointByRow.set(rows[i], circle);
       chartGroup.appendChild(circle);
+      stylePoint(rows[i]);
     }
-    
+    // Selected points, then the highlighted one, are drawn on top
+    for (const row of selectedRows) raisePoint(row);
+    if (activeRow !== null) raisePoint(activeRow);
+
     // Draw added points
-    const numOriginal = Math.min(data.length, x.length);
+    const firstAdded = rows.findIndex(r => r >= data.length);
+    const numOriginal = firstAdded === -1 ? x.length : firstAdded;
     for (let i = numOriginal; i < x.length; i++) {
       const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
       circle.setAttribute('cx', xScale(x[i]));
@@ -970,7 +1030,10 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
   if (datasetSelect) {
     datasetSelect.addEventListener('change', () => {
       const selectedDataset = datasetSelect.value;
+      selectedRows.clear();
+      activeRow = null;
       loadDataset(selectedDataset);
+      if (!listPanel.hidden) buildListPanel();
       renderChart();
       updateStats();
     });
@@ -1040,10 +1103,28 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
     updateStats();
   });
   
+  function handlePointerMove(event) {
+    const margin = svg._margin;
+    if (!margin || !svg._xScaleInverse) return;
+    const rect = svg.getBoundingClientRect();
+    const px = event.clientX - rect.left;
+    const py = event.clientY - rect.top;
+    if (px < margin.left || px > rect.width - margin.right ||
+        py < margin.top || py > rect.height - margin.bottom) {
+      cursorPos.textContent = '';
+      return;
+    }
+    cursorPos.textContent = `x = ${svg._xScaleInverse(px).toFixed(2)}  y = ${svg._yScaleInverse(py).toFixed(2)}`;
+  }
+  const clearCursorPos = () => { cursorPos.textContent = ''; };
+
+  el.appendChild(listPanel);
   linkLabels(el);
   svg.addEventListener('click', handleClick);
+  svg.addEventListener('pointermove', handlePointerMove);
+  svg.addEventListener('pointerleave', clearCursorPos);
 
-  listDataBtn.addEventListener('click', showDataModal);
+  listDataBtn.addEventListener('click', toggleListPanel);
   statsBtn.addEventListener('click', showStatsModal);
 
   
@@ -1056,6 +1137,8 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
   return () => {
     cleanupDarkMode();
     svg.removeEventListener('click', handleClick);
+    svg.removeEventListener('pointermove', handlePointerMove);
+    svg.removeEventListener('pointerleave', clearCursorPos);
   };
 }
 
