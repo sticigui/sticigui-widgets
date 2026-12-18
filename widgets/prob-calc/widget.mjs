@@ -18,6 +18,7 @@ import {
   tCDF
 } from '../../src/math/stats-math.mjs';
 import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
+import { getCSSVar } from '../../src/utils/theme.mjs';
 import { linkLabels, announceChanges } from '../../src/utils/a11y.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
@@ -29,26 +30,6 @@ function injectStyles(el) {
     styleEl.textContent = styles;
     el.appendChild(styleEl);
   }
-}
-
-// Helper to get CSS variable value
-function getCSSVar(name, rootElement) {
-  const root = rootElement || document.querySelector('.sg-widget-root') || document.documentElement;
-  const val = getComputedStyle(root).getPropertyValue(name).trim();
-  if (val) return val;
-  const fallbacks = {
-    '--widget-text-primary': '#000000',
-    '--widget-text-secondary': '#57534e',
-    '--widget-bg-primary': '#ffffff',
-    '--widget-bg-secondary': '#f5f5f4',
-    '--widget-border-light': '#d6d3d1',
-    '--widget-border-dark': '#44403c',
-    '--widget-accent': '#ea580c',
-    '--widget-primary': '#0ea5e9',
-    '--widget-primary-highlight': '#f97316',
-    '--widget-chart-line': '#dc2626'
-  };
-  return fallbacks[name] || '#000000';
 }
 
 /**

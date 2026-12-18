@@ -18,8 +18,9 @@ description: Visualize confidence interval coverage through repeated sampling
 ```
 
 Each click of **Take Sample** draws samples of size n from the box and, from each, an
-interval: the sample mean plus or minus a number of SEs. Bars that cover the box's
-average are blue; bars that miss it are red. The summary counts how many cover.
+interval: the sample mean plus or minus a number of SEs. Once the box's average is
+shown (a dashed line), bars that cover it are green and bars that miss it are dark
+magenta; until then all bars are blue. The summary counts how many cover.
 
 The **SE** menu chooses which standard error each interval uses:
 

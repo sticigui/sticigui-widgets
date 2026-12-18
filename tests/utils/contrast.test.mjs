@@ -37,7 +37,33 @@ const MARKS = [
   '--widget-sd-line',
   '--widget-sd-lines',
   '--widget-point-of-averages',
-  '--widget-border-dark', // axes, and the outline of the graph of averages
+  '--widget-border-dark', // axes, bar outlines, the outline of the graph of averages
+  '--widget-chart-line', // normal curves
+  '--widget-curve',
+  '--widget-bar', // also intervals before the truth is shown
+  '--widget-ci-cover',
+  '--widget-ci-miss',
+  '--widget-venn-c',
+  '--widget-venn-hatch',
+];
+
+// Bar fills: each bar has a --widget-border-dark outline, so a fill passes if
+// it stands out from either the background or that outline.
+const BAR_FILLS = [
+  '--widget-bar',
+  '--widget-bar-highlight',
+  '--widget-bar-second',
+  '--widget-bar-second-highlight',
+];
+
+// Colors that mean different things and sit side by side, so they must
+// differ in lightness, not only in hue
+const PAIRS = [
+  ['--widget-bar', '--widget-bar-highlight'],
+  ['--widget-bar', '--widget-bar-second'],
+  ['--widget-bar-second', '--widget-bar-second-highlight'],
+  ['--widget-bar-highlight', '--widget-bar-second-highlight'],
+  ['--widget-ci-cover', '--widget-ci-miss'],
 ];
 
 describe.each([
@@ -45,10 +71,25 @@ describe.each([
   ['dark', '.dark .sg-widget-root'],
 ])('%s theme', (_, selector) => {
   const colors = themeColors(selector);
+  const bg = colors['--widget-bg-primary'];
 
   it.each(MARKS)('%s has at least 3:1 contrast with the background', (name) => {
     expect(colors[name], `${name} is not set`).toBeDefined();
-    expect(contrast(colors[name], colors['--widget-bg-primary'])).toBeGreaterThanOrEqual(3);
+    expect(contrast(colors[name], bg)).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(BAR_FILLS)('%s stands out from the background or the bar outline', (name) => {
+    expect(colors[name], `${name} is not set`).toBeDefined();
+    const best = Math.max(contrast(colors[name], bg), contrast(colors[name], colors['--widget-border-dark']));
+    expect(best).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(PAIRS)('%s and %s have at least 3:1 contrast with each other', (a, b) => {
+    expect(contrast(colors[a], colors[b])).toBeGreaterThanOrEqual(3);
+  });
+
+  it('secondary text has at least 4.5:1 contrast with the background', () => {
+    expect(contrast(colors['--widget-text-secondary'], bg)).toBeGreaterThanOrEqual(4.5);
   });
 });
 

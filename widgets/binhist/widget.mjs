@@ -17,6 +17,7 @@ import { select } from 'd3-selection';
 import { line } from 'd3-shape';
 import { binomialPMF, binomialCDFRange, normalPDF } from '../../src/math/stats-math.mjs';
 import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
+import { getCSSVar, addCasing } from '../../src/utils/theme.mjs';
 import { linkLabels, announceChanges, describeChart } from '../../src/utils/a11y.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
@@ -28,26 +29,6 @@ function injectStyles(el) {
     styleEl.textContent = styles;
     el.appendChild(styleEl);
   }
-}
-
-// Helper to get CSS variable value
-function getCSSVar(name, rootElement) {
-  const root = rootElement || document.querySelector('.sg-widget-root') || document.documentElement;
-  const val = getComputedStyle(root).getPropertyValue(name).trim();
-  if (val) return val;
-  const fallbacks = {
-    '--widget-text-primary': '#000000',
-    '--widget-text-secondary': '#57534e',
-    '--widget-bg-primary': '#ffffff',
-    '--widget-bg-secondary': '#f5f5f4',
-    '--widget-border-light': '#d6d3d1',
-    '--widget-border-dark': '#44403c',
-    '--widget-accent': '#ea580c',
-    '--widget-primary': '#0ea5e9',
-    '--widget-primary-highlight': '#f97316',
-    '--widget-chart-line': '#dc2626'
-  };
-  return fallbacks[name] || '#000000';
 }
 
 export default {
@@ -268,7 +249,7 @@ export default {
         .attr('height', d => chartHeight - yScale(d.prob))
         .style('fill', d => {
           const isHighlighted = d.k >= lo && d.k <= hi;
-          return isHighlighted ? getCSSVar('--widget-primary-highlight', container) : getCSSVar('--widget-primary', container);
+          return isHighlighted ? getCSSVar('--widget-bar-highlight', container) : getCSSVar('--widget-bar', container);
         })
         .style('stroke', getCSSVar('--widget-border-dark', container))
         .style('stroke-width', '0.5');
@@ -299,12 +280,13 @@ export default {
           .x(d => xScale(d.x) + barWidth / 2)
           .y(d => yScale(d.y));
 
-        normalGroup.append('path')
+        const curve = normalGroup.append('path')
           .datum(points)
           .attr('d', lineGen)
           .attr('fill', 'none')
           .style('stroke', getCSSVar('--widget-chart-line', container))
           .style('stroke-width', '2');
+        addCasing(curve.node(), container);
       }
 
       // Update probability display

@@ -1,4 +1,5 @@
 import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
+import { getCSSVar } from '../../src/utils/theme.mjs';
 import { linkLabels, announceChanges } from '../../src/utils/a11y.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
@@ -601,6 +602,23 @@ export function render({ model, el }) {
       defs.appendChild(clipC);
     }
     
+    // Diagonal hatching over the highlighted region: the pale fill alone is
+    // hard to see against a white background
+    const hatch = document.createElementNS('http://www.w3.org/2000/svg', 'pattern');
+    hatch.setAttribute('id', svgId('hatch'));
+    hatch.setAttribute('patternUnits', 'userSpaceOnUse');
+    hatch.setAttribute('width', '8');
+    hatch.setAttribute('height', '8');
+    hatch.setAttribute('patternTransform', 'rotate(45)');
+    const hatchLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    hatchLine.setAttribute('x1', '0');
+    hatchLine.setAttribute('y1', '0');
+    hatchLine.setAttribute('x2', '0');
+    hatchLine.setAttribute('y2', '8');
+    hatchLine.setAttribute('stroke', getCSSVar('--widget-venn-hatch', container));
+    hatchLine.setAttribute('stroke-width', '2');
+    hatch.appendChild(hatchLine);
+    defs.appendChild(hatch);
     svg.appendChild(defs);
     
     // Draw highlight region based on current highlight mode
@@ -768,6 +786,11 @@ export function render({ model, el }) {
       rect.setAttribute('fill-opacity', opacity);
       rect.setAttribute('mask', `url(#${svgId(maskId)})`);
       highlightGroup.appendChild(rect);
+      const hatched = rect.cloneNode();
+      hatched.setAttribute('fill', `url(#${svgId('hatch')})`);
+      hatched.setAttribute('fill-opacity', '1');
+      hatched.setAttribute('data-hatch', '');
+      highlightGroup.appendChild(hatched);
     }
 
     if (highlight === 'A') {
@@ -879,7 +902,7 @@ export function render({ model, el }) {
       circleC.setAttribute('cy', geom.yC);
       circleC.setAttribute('r', geom.rC);
       circleC.setAttribute('fill', 'none');
-      circleC.style.stroke = '#f59e0b';
+      circleC.style.stroke = getCSSVar('--widget-venn-c', container);
       circleC.setAttribute('stroke-width', '2');
       circleC.setAttribute('data-testid', 'circle-c');
       svg.appendChild(circleC);

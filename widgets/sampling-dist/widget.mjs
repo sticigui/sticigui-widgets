@@ -5,6 +5,7 @@ import { PRNG } from '../../src/sim/prng.mjs';
 import { mean, sd, normalPDF, normalCDFRange } from '../../src/math/stats-math.mjs';
 import { bin } from 'd3-array';
 import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
+import { getCSSVar, addCasing } from '../../src/utils/theme.mjs';
 import { linkLabels, announceChanges, describeChart } from '../../src/utils/a11y.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
@@ -15,26 +16,6 @@ function injectStyles(el) {
     styleEl.textContent = styles;
     el.appendChild(styleEl);
   }
-}
-
-// Helper to get CSS variable value
-function getCSSVar(name, rootElement) {
-  const root = rootElement || document.querySelector('.sg-widget-root') || document.documentElement;
-  const val = getComputedStyle(root).getPropertyValue(name).trim();
-  if (val) return val;
-  const fallbacks = {
-    '--widget-text-primary': '#000000',
-    '--widget-text-secondary': '#57534e',
-    '--widget-bg-primary': '#ffffff',
-    '--widget-bg-secondary': '#f5f5f4',
-    '--widget-border-light': '#d6d3d1',
-    '--widget-border-dark': '#44403c',
-    '--widget-accent': '#ea580c',
-    '--widget-primary': '#0ea5e9',
-    '--widget-primary-highlight': '#f97316',
-    '--widget-chart-line': '#dc2626'
-  };
-  return fallbacks[name] || '#000000';
 }
 
 export function render({ model, el }) {
@@ -425,7 +406,8 @@ export function render({ model, el }) {
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     
     // Draw Pop
-    const popColor = getCSSVar('--widget-primary', container);
+    // Population in blue, samples in green over it, as in the original
+    const popColor = getCSSVar('--widget-bar', container);
     if (showPopHist) {
       if (populationType === 'box') {
         for (let v in boxCounts) {
@@ -435,7 +417,6 @@ export function render({ model, el }) {
           rect.setAttribute('x', px); rect.setAttribute('y', py);
           rect.setAttribute('width', Math.max(1, pw)); rect.setAttribute('height', Math.max(0, ph));
           rect.setAttribute('fill', popColor); rect.setAttribute('stroke', getCSSVar('--widget-border-dark', container));
-          rect.setAttribute('opacity', '0.4');
           rect.setAttribute('data-testid', 'population-bar');
           g.appendChild(rect);
         }
@@ -446,7 +427,6 @@ export function render({ model, el }) {
           rect.setAttribute('x', px); rect.setAttribute('y', py);
           rect.setAttribute('width', Math.max(1, pw)); rect.setAttribute('height', Math.max(0, ph));
           rect.setAttribute('fill', popColor); rect.setAttribute('stroke', getCSSVar('--widget-border-dark', container));
-          rect.setAttribute('opacity', '0.4');
           rect.setAttribute('data-testid', 'population-bar');
           g.appendChild(rect);
         }
@@ -459,7 +439,6 @@ export function render({ model, el }) {
           rect.setAttribute('x', px); rect.setAttribute('y', py);
           rect.setAttribute('width', Math.max(1, pw)); rect.setAttribute('height', Math.max(0, ph));
           rect.setAttribute('fill', popColor); rect.setAttribute('stroke', getCSSVar('--widget-border-dark', container));
-          rect.setAttribute('opacity', '0.4');
           rect.setAttribute('data-testid', 'population-bar');
           g.appendChild(rect);
         }
@@ -468,7 +447,8 @@ export function render({ model, el }) {
     
     // Draw Samples
     hlCount = 0;
-    const highlightColor = getCSSVar('--widget-primary-highlight', container);
+    const sampleColor = getCSSVar('--widget-bar-second', container);
+    const highlightColor = getCSSVar('--widget-bar-second-highlight', container);
     if (sampleStats.length > 0) {
       bins.forEach(b => {
         const dens = b.length / (sampleStats.length * binWidth);
@@ -480,7 +460,7 @@ export function render({ model, el }) {
         const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
         rect.setAttribute('x', x); rect.setAttribute('y', by);
         rect.setAttribute('width', bw); rect.setAttribute('height', Math.max(0, bh));
-        rect.setAttribute('fill', inRange ? highlightColor : popColor);
+        rect.setAttribute('fill', inRange ? highlightColor : sampleColor);
         rect.setAttribute('data-testid', 'histogram-bar');
         rect.setAttribute('stroke', getCSSVar('--widget-border-dark', container));
         g.appendChild(rect);
@@ -499,6 +479,7 @@ export function render({ model, el }) {
       p.setAttribute('stroke', getCSSVar('--widget-chart-line', container)); p.setAttribute('stroke-width', '3');
       p.setAttribute('data-testid', 'normal-curve');
       g.appendChild(p);
+      addCasing(p, container);
     }
     
     // Axes

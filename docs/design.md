@@ -67,7 +67,16 @@ leak out and the page's CSS should not leak in.
 - `tailwind.config.js` excludes `widgets/*/dist/`: the bundles contain the previous
   CSS build, and scanning them would keep unused classes alive.
 - SVG colors come from `--widget-*` CSS variables defined in `css/input.css`, read
-  with `getComputedStyle` at draw time.
+  at draw time with `getCSSVar` from `src/utils/theme.mjs`. Its fallbacks (used when
+  the stylesheet isn't loaded, as in the unit tests) mirror the light theme;
+  `tests/utils/theme.test.mjs` keeps them in step.
+- Bars, curves and intervals follow the original's hues: blue bars with a yellow
+  highlight; green bars with a magenta highlight for a second histogram (restricted
+  data, or samples drawn over a population); navy curves; green and magenta for
+  intervals that cover or miss. Bars keep a dark outline, so a pale fill such as the
+  yellow highlight still stands out on white; colors that sit side by side differ in
+  lightness, not only hue. Faint shaded areas get an outline, and the Venn highlight
+  is hatched.
 - Scatterplot and correlation overlays use the original's hues (red point of averages,
   green regression line and added points, magenta SD line, gray SD lines, yellow graph
   of averages), in shades with at least 3:1 contrast against the background in both
