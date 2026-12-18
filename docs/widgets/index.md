@@ -21,7 +21,7 @@ Normal, t, chi-square, and F distributions with adjustable parameters.
 
 :::{card} Normal Approximation
 :link: norm-approx.md
-Side-by-side comparison of binomial and normal distributions.
+A histogram and the normal curve that approximates it.
 :::
 
 ::::
@@ -32,11 +32,11 @@ Side-by-side comparison of binomial and normal distributions.
 
 :::{card} Histogram
 :link: histogram.md
-Data histogram with adjustable bin width and optional normal overlay.
+Histograms of data, the binomial distribution or given counts, with the area of a range and the normal curve.
 :::
 
 :::{card} Histogram Control
-Histogram with data filtering and subset comparison.
+Histogram of data with a second histogram of the cases within limits on another variable.
 :::
 
 :::{card} Scatterplot

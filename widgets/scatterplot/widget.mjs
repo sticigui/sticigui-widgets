@@ -38,13 +38,14 @@
 
 import { scaleLinear } from 'd3-scale';
 import { fetchData, tableToRows } from '../../src/utils/fetchData.mjs';
-import { mean, sd } from '../../src/math/stats-math.mjs';
+import { mean, sd, percentile } from '../../src/math/stats-math.mjs';
 import { PRNG } from '../../src/sim/prng.mjs';
 import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
 import { getCSSVar } from '../../src/utils/theme.mjs';
 import { linkLabels, announceChanges, describeChart } from '../../src/utils/a11y.mjs';
 import { createAddPointForm } from '../../src/utils/add-point.mjs';
 import { firstSet, numberSetting, booleanSetting } from '../../src/utils/settings.mjs';
+import { createTextBar } from '../../src/utils/text-bar.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
 function injectStyles(el) {
@@ -263,50 +264,17 @@ export async function render({ model, el }) {
   }
 
   // Generated points: r and n, each a box and a slider
-  function sliderPair(name, label, testId, min, max, step, value, onChange) {
-    const box = document.createElement('input');
-    box.type = 'number';
-    Object.assign(box, { min, max, step });
-    box.value = value;
-    box.className = INPUT_CLASS;
-    box.style.width = '6rem';
-    box.setAttribute('data-testid', `${testId}-input`);
-    const slider = document.createElement('input');
-    slider.type = 'range';
-    Object.assign(slider, { min, max, step });
-    slider.value = value;
-    slider.style.width = '150px';
-    slider.setAttribute('data-testid', `${testId}-slider`);
-    slider.setAttribute('aria-label', name);
-    const group = labelled(label, box);
-    group.appendChild(slider);
-    topControls.appendChild(group);
-    slider.addEventListener('input', () => {
-      box.value = slider.value;
-      onChange(Number(slider.value));
-    });
-    box.addEventListener('change', () => {
-      const v = Number(box.value);
-      if (box.value.trim() === '' || !Number.isFinite(v)) { box.value = slider.value; return; }
-      const clamped = Math.max(min, Math.min(max, v));
-      box.value = clamped;
-      slider.value = clamped;
-      onChange(clamped);
-    });
-  }
   if (generated && rControls) {
     if (showR) {
-      sliderPair('Correlation coefficient', 'r:', 'r', -1, 1, 0.001, r, (v) => {
-        r = v;
-        model.set('r', r);
-        regenerate();
-      });
+      topControls.appendChild(createTextBar({
+        label: 'r:', name: 'Correlation coefficient', testId: 'r', min: -1, max: 1, step: 0.001, value: r,
+        onChange: (v) => { r = v; model.set('r', r); regenerate(); },
+      }).group);
     }
-    sliderPair('Number of points', 'n:', 'n', N_MIN, N_MAX, 1, n, (v) => {
-      n = Math.round(v);
-      model.set('n', n);
-      regenerate();
-    });
+    topControls.appendChild(createTextBar({
+      label: 'n:', name: 'Number of points', testId: 'n', min: N_MIN, max: N_MAX, step: 1, value: n,
+      onChange: (v) => { n = Math.round(v); model.set('n', n); regenerate(); },
+    }).group);
   }
   if (topControls.childElementCount) el.appendChild(topControls);
 
@@ -535,18 +503,6 @@ export async function render({ model, el }) {
     if (!open) setActiveRow(null);
   }
 
-  function getPercentile(arr, p) {
-    if (arr.length === 0) return 0;
-    if (p <= 0) return arr[0];
-    if (p >= 100) return arr[arr.length - 1];
-    const index = (arr.length - 1) * p / 100;
-    const lower = Math.floor(index);
-    const upper = lower + 1;
-    const weight = index % 1;
-    if (upper >= arr.length) return arr[lower];
-    return arr[lower] * (1 - weight) + arr[upper] * weight;
-  }
-
   function showStatsModal() {
     if (!data || data.length === 0) return;
 
@@ -598,8 +554,8 @@ export async function render({ model, el }) {
       const tdN = document.createElement('td');
       tdN.textContent = values.length;
       tr.append(tdVar, tdN);
-      for (const val of [mean(values), sd(values), sorted[0], getPercentile(sorted, 25),
-        getPercentile(sorted, 50), getPercentile(sorted, 75), sorted[sorted.length - 1]]) {
+      for (const val of [mean(values), sd(values), sorted[0], percentile(sorted, 25),
+        percentile(sorted, 50), percentile(sorted, 75), sorted[sorted.length - 1]]) {
         const td = document.createElement('td');
         td.textContent = Number.isInteger(val) ? val : val.toFixed(2);
         tr.appendChild(td);

@@ -380,6 +380,21 @@ function sumSquaredDeviations(arr) {
 }
 
 /**
+ * The pth percentile of a list, as the SticiGui textbook defines it and the
+ * original's percentile() computed it: the smallest value at least p% of the
+ * list is at or below, i.e. the ceil(p·n/100)th smallest (the smallest for
+ * p = 0).
+ * @param {number[]} arr
+ * @param {number} p - percent, 0 to 100
+ * @returns {number}
+ */
+export function percentile(arr, p) {
+  if (!arr || arr.length === 0) return NaN;
+  const sorted = [...arr].sort((a, b) => a - b);
+  return sorted[Math.min(sorted.length, Math.max(Math.ceil(p * sorted.length / 100), 1)) - 1];
+}
+
+/**
  * Population standard deviation
  * @param {number[]} arr - array of numbers
  * @returns {number} population SD

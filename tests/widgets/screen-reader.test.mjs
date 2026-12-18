@@ -9,7 +9,7 @@ import { virtual } from '@guidepup/virtual-screen-reader';
 import { CITIES, GRAVITY } from '../../src/data/datasets.mjs';
 
 const WIDGETS = {
-  binhist: { n: 10, p: 0.5, lo: 3, hi: 7 },
+  binhist: { n: 10, p: 0.5, lo: 2.5, hi: 7.5 },
   'confidence-intervals': {},
   correlation: { r: 0.5, n: 30, seed: 1 },
   'distribution-viewer': { distribution: 'normal' },
@@ -116,13 +116,16 @@ describe('announcements after changes', () => {
     await mount('binhist');
     await moveTo((p) => p.startsWith('spinbutton, to:'));
     await virtual.act();
+    // From 7.5 to 5.5: the area from 2.5 to 5.5 is P(3 ≤ X ≤ 5)
     await virtual.press('Backspace');
-    await virtual.type('5');
+    await virtual.press('Backspace');
+    await virtual.press('Backspace');
+    await virtual.type('5.5');
     // The bounds apply on change, when the user leaves the field
     await virtual.press('Tab');
     await wait();
     const log = await virtual.spokenPhraseLog();
-    expect(log, log.join('\n')).toContain('polite: P(3 ≤ X ≤ 5) = 0.568359 = 56.8359%');
+    expect(log.some((p) => p.startsWith('polite: Selected area: 56.84%')), log.join('\n')).toBe(true);
   });
 
   it('scatterplot: adding a point from the keyboard announces the new statistics', async () => {

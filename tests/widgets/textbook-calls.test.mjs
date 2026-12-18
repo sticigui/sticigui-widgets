@@ -12,6 +12,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { render as renderSampleDist } from '../../widgets/sampling-dist/widget.mjs';
 import { render as renderScatterplot, correlation } from '../../widgets/scatterplot/widget.mjs';
+import { render as renderHistogram, areaBetween } from '../../widgets/histogram/widget.mjs';
 
 const CALLS = JSON.parse(readFileSync(join(process.cwd(), 'tests/fixtures/textbook-calls.json'), 'utf8'));
 
@@ -156,5 +157,73 @@ describe('Stici_Scatterplot calls', () => {
       expect(pts.map((e) => Number(e.dataset.x))).toEqual(p.x);
       expect(pts.map((e) => Number(e.dataset.y))).toEqual(p.y);
     }
+  });
+});
+
+describe('Stici_HistHiLite calls', () => {
+  // Stand-ins for what pages compute, and for the data files
+  const isExpr = (v) => v && typeof v === 'object' && 'expr' in v;
+  const TABLE = [['f0', 'f1', 'f2', 'f3', '//label'],
+    ...Array.from({ length: 30 }, (_, i) => [String(i % 5), String(i), String((i * 7) % 13), String(30 - i), `//row ${i}`])];
+  afterEach(() => vi.unstubAllGlobals());
+  const choose = (n, k) => { let c = 1; for (let i = 1; i <= k; i++) c = c * (n - k + i) / i; return c; };
+
+  it.each(CALLS.Stici_HistHiLite.map((c) => [c.page, c.params]))('%s', async (page, raw) => {
+    const p = { ...raw };
+    if (isExpr(p.n)) p.n = '20';
+    if (isExpr(p.hiLiteLo)) p.hiLiteLo = '7.5';
+    if (isExpr(p.hiLiteHi)) p.hiLiteHi = '12.5';
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({
+      ok: true, headers: { get: () => 'application/json' }, json: () => Promise.resolve(TABLE),
+    })));
+    await mount(renderHistogram, p);
+
+    const binomial = p.n !== undefined || p.p !== undefined;
+    const given = !binomial && p.counts !== undefined;
+    const data = !binomial && !given;
+    const on = (key, dflt = true) => (p[key] === undefined ? dflt : p[key] !== false);
+
+    // Controls, as the original showed them
+    expect(!!q('variable-select')).toBe(data);
+    expect(!!q('dataset-select')).toBe(data && p.data.length > 1);
+    expect(!!q('bins-input')).toBe(data && on('changeNumBins'));
+    expect(!!q('bins-text')).toBe(!binomial && !(data && on('changeNumBins')));
+    expect(!!q('univariate-stats-button')).toBe(data && on('showUnivariateStats'));
+    expect(!!q('list-data-button')).toBe(data);
+    expect(!!q('restrict-variable-select')).toBe(data && p.restrict === true);
+    expect(!!q('n-input')).toBe(binomial);
+    expect(!!q('normal-button')).toBe(on('showNormalButton', !given));
+    expect(!!q('normal-curve')).toBe(p.showNormal === true);
+
+    // The histogram
+    const bars = [...container.querySelectorAll('[data-testid="bar"]')]
+      .map((b) => ({ lo: Number(b.dataset.lo), hi: Number(b.dataset.hi), h: Number(b.dataset.height) }));
+    expect(bars.reduce((s, b) => s + b.h * (b.hi - b.lo), 0)).toBeCloseTo(1, 10);
+    if (binomial) {
+      const n = Number(p.n);
+      bars.forEach((b) => {
+        const k = b.lo + 0.5;
+        expect(b.h).toBeCloseTo(choose(n, k) * p.p ** k * (1 - p.p) ** (n - k), 10);
+      });
+    }
+    if (given) {
+      const total = p.counts.reduce((a, b) => a + b, 0);
+      for (const b of bars) {
+        const k = p.ends.indexOf(b.lo);
+        expect(b.h).toBeCloseTo(p.counts[k] / (total * (p.ends[k + 1] - p.ends[k])), 10);
+      }
+    }
+    if (data) expect(bars.length).toBeLessThanOrEqual(p.bins ?? 10);
+
+    // The highlighted range the page gives (for the binomial too, which the
+    // original ignored), and its area
+    const lo = Number(p.hiLiteLo ?? (binomial ? -0.5 : given ? p.ends[0] : bars[0].lo));
+    const hi = Number(p.hiLiteHi ?? lo);
+    expect(Number(q('area-from-input').value)).toBe(lo);
+    expect(Number(q('area-to-input').value)).toBe(hi);
+    const ends = [...new Set(bars.flatMap((b) => [b.lo, b.hi]))].sort((a, b) => a - b);
+    const heights = ends.slice(0, -1).map((e) => bars.find((b) => b.lo === e)?.h ?? 0);
+    const shown = Number(q('area-stats').textContent.match(/Selected area: ([\d.]+)%/)[1]);
+    expect(shown).toBeCloseTo(100 * areaBetween(lo, hi, ends, heights), 2);
   });
 });

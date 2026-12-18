@@ -17,12 +17,10 @@ This repository contains a collection of interactive widgets to help the reader 
 ````markdown
 ```{anywidget} ./sticigui-widgets/widgets/binhist/dist/widget.mjs
 {
-  "n": 5,
+  "n": 10,
   "p": 0.5,
-  "lo": 5,
-  "hi": 15,
-  "curve_points": 200,
-  "show_normal": false
+  "lo": 2.5,
+  "hi": 7.5
 }
 ```
 ````
@@ -54,7 +52,7 @@ Normal, t, chi-square, and F distributions with adjustable parameters.
 
 :::{card} Normal Approximation
 :link: widgets/norm-approx.md
-Side-by-side comparison of binomial and normal distributions.
+A histogram and the normal curve that approximates it.
 :::
 
 ::::
@@ -65,7 +63,7 @@ Side-by-side comparison of binomial and normal distributions.
 
 :::{card} Histogram
 :link: widgets/histogram.md
-Data histogram with adjustable bin width and optional normal overlay.
+Histograms of data, the binomial distribution or given counts, with the area of a range and the normal curve.
 :::
 
 :::{card} Scatterplot

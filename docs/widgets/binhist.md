@@ -6,11 +6,7 @@ description: Interactive visualization of the binomial distribution
 ```{anywidget} ../../widgets/binhist/dist/widget.mjs
 {
   "n": 5,
-  "p": 0.5,
-  "lo": 5,
-  "hi": 15,
-  "curve_points": 200,
-  "show_normal": false
+  "p": 0.5
 }
 ```
 
@@ -22,7 +18,7 @@ The expected value of the binomial distribution is n×p (that's where the probab
 
 Note that for a fixed value of n , the distribution is broadest (has the largest SE) when p = 50%.
 
-You can use the scrollbars to select different parts of the histogram; the area of the selected region is printed in the middle.
+You can use the scrollbars to select different parts of the histogram; the area of the selected region is given below the histogram.
 
 The normal approximation to the binomial probability histogram is good when n is large and p is neither close to 0 nor close to 100%.
 
@@ -30,6 +26,8 @@ The normal approximation to the binomial probability histogram is good when n is
 
 The "Show Normal Curve" button superposes the normal approximation to the binomial over the binomial histogram.
 
-The "Area from" and "to" scrollbars and text boxes allow you to select a range of possible "successes," for which the widget will calculate the probability, displayed after "Selected area."
+The "Area from" and "to" sliders and boxes select a range of possible numbers of successes, for which the widget calculates the probability, displayed after "Selected area." They move between the bars' edges, half-way between whole numbers: from 2.5 to 5.5 selects 3, 4 and 5 successes.
 
-The text boxes on the bottom row let you change the number of trials n and the probability p of success in each trial. To change the value, delete the value in the box, type in the new value, then strike the "enter" or "return" key or click the mouse anywhere outside the box.
+The n and p sliders and boxes change the number of trials and the probability of success in each trial. A value typed in a box takes effect when you press Enter or leave the box.
+
+This is the [histogram widget](histogram.md) given `n` and `p`, which default here to 5 and 0.5, as on the original SticiGui tool page; it takes all of that widget's settings.
