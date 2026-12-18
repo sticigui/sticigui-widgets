@@ -99,7 +99,9 @@ Every widget must work from the keyboard and with a screen reader. The helpers i
 
 Anything done with the mouse needs a keyboard way too. In venn, Tab reaches each
 circle and the arrow keys move it (Shift for larger steps). In scatterplot and
-correlation, the Add point form takes x and y in data units. Venn's circles can also
+correlation, the Add point form takes x and y in data units; in scatterplot's List
+Data panel, each row has a checkbox that selects its point, and focusing it highlights
+the point as hovering the row does. Venn's circles can also
 be dragged on touch screens: they use pointer events, and a touch that starts on a
 circle doesn't scroll the page.
 
