@@ -21,7 +21,8 @@ const WIDGETS = {
   'sampling-dist': {},
   scatterplot: { data: CITIES, show_regression: true },
   'stats-calc': {},
-  venn: { sets: 3, pa: 0.5, pb: 0.4, pc: 0.3, pab: 0.15, pac: 0.12, pbc: 0.1, pabc: 0.05 },
+  venn: { highlight: 'AB' },
+  venn3: { showConditional: true, highlight: 'P(A|B)' },
 };
 
 function mockModel(state) {

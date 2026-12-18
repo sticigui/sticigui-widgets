@@ -78,15 +78,15 @@
 <body>
   <h1>Venn Diagram - 2 Sets Widget Test</h1>
   
-  <h2>Test 1: Basic Intersection (P(A)=0.4, P(B)=0.3, P(A∩B)=0.1)</h2>
-  <p>Shows two overlapping circles. Use sliders to adjust P(A) and P(B). Drag circles to change P(A∩B). Click buttons to highlight different regions.</p>
+  <h2>Test 1: P(A)=0.4, P(B)=0.3, as placed by the original</h2>
+  <p>Shows two overlapping rectangles. Use sliders to adjust P(A) and P(B). Drag rectangles to change P(A∩B). Click buttons to highlight different regions.</p>
   <div class="widget-container" id="test1"></div>
   
-  <h2>Test 2: High Overlap (P(A)=0.6, P(B)=0.5, P(A∩B)=0.4)</h2>
-  <p>Two circles with substantial overlap. Highlighting A∪B (union) to show combined probability.</p>
+  <h2>Test 2: P(A)=0.6, P(B)=0.5</h2>
+  <p>Two large rectangles, which must overlap. Highlighting A∪B.</p>
   <div class="widget-container" id="test2"></div>
 
-  <h2>Test 3: No Overlap (P(A)=0.3, P(B)=0.2, P(A∩B)=0.0)</h2>
+  <h2>Test 3: Disjoint (P(A)=0.3, P(B)=0.2)</h2>
   <p>Disjoint sets with no intersection. Highlighting A'∩B to show B minus A.</p>
   <div class="widget-container" id="test3"></div>
 
@@ -100,7 +100,6 @@
         sets: 2,
         pa: 0.4,
         pb: 0.3,
-        pab: 0.1,
         highlight: 'AB'
       },
       get(key) { return this.attributes[key]; },
@@ -115,8 +114,7 @@
         sets: 2,
         pa: 0.6,
         pb: 0.5,
-        pab: 0.4,
-        highlight: 'AorB'
+        highlight: 'A or B'
       },
       get(key) { return this.attributes[key]; },
       set(key, value) { this.attributes[key] = value; },
@@ -130,7 +128,7 @@
         sets: 2,
         pa: 0.3,
         pb: 0.2,
-        pab: 0.0,
+        positions: { A: [0, 0], B: [0.6, 0.5] },
         highlight: 'AcB'
       },
       get(key) { return this.attributes[key]; },

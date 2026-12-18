@@ -23,11 +23,12 @@ const WIDGETS = {
   'sampling-dist': {},
   scatterplot: { data: CITIES, include_added_points: true },
   'stats-calc': {},
-  venn: { sets: 3, pa: 0.5, pb: 0.4, pc: 0.3, pab: 0.15, pac: 0.12, pbc: 0.1, pabc: 0.05 },
+  venn: { highlight: 'AB' },
+  venn3: { showConditional: true, highlight: 'P(A|B)' },
 };
 
 // Roles a user operates; each must be announced with a name.
-const CONTROL_ROLES = ['button', 'checkbox', 'combobox', 'slider', 'spinbutton', 'textbox', 'movable circle'];
+const CONTROL_ROLES = ['button', 'checkbox', 'combobox', 'slider', 'spinbutton', 'textbox', 'movable rectangle'];
 
 const wait = (ms = 50) => new Promise((r) => setTimeout(r, ms));
 
@@ -99,17 +100,19 @@ describe.each(Object.keys(WIDGETS))('%s, read from top to bottom', (name) => {
 });
 
 describe('announcements after changes', () => {
-  it('venn: moving a circle with the arrow keys announces the new probabilities', async () => {
-    await mount('venn', { sets: 2, pa: 0.4, pb: 0.3, pab: 0.1 });
-    await moveTo((p) => p === 'movable circle, Circle A');
+  it('venn: moving a rectangle with the arrow keys announces the new overlap', async () => {
+    // A overlaps B by 0.048 of S's width
+    await mount('venn', { positions: { A: [0.1, 0], B: [0.6, 0] } });
+    const before = Number(document.querySelector('[data-testid="prob-display"]').textContent.match(/P\(AB\): ([\d.]+)/)[1]);
+    await moveTo((p) => p === 'movable rectangle, Rectangle A');
     await virtual.clearSpokenPhraseLog();
     await virtual.press('ArrowRight');
     await wait();
     const log = await virtual.spokenPhraseLog();
-    const said = log.find((p) => p.startsWith('polite: ') && p.includes('P(A∩B)'));
+    const said = log.find((p) => p.startsWith('polite: ') && p.includes('P(AB)'));
     expect(said, log.join('\n')).toBeDefined();
-    expect(Number(said.match(/P\(A∩B\) = ([\d.]+)/)[1])).toBeGreaterThan(0.1);
-    expect(document.activeElement.getAttribute('aria-label')).toBe('Circle A');
+    expect(Number(said.match(/P\(AB\): ([\d.]+)/)[1])).toBeGreaterThan(before);
+    expect(document.activeElement.getAttribute('aria-label')).toBe('Rectangle A');
   });
 
   it('binhist: changing a bound announces the new probability', async () => {
@@ -144,12 +147,14 @@ describe('announcements after changes', () => {
 
   it('lln: running new trials announces the result', async () => {
     await mount('lln');
-    await moveTo((p) => p.startsWith('spinbutton, Number of trials'));
+    await moveTo((p) => p.startsWith('spinbutton, # Trials'));
     await virtual.act();
     await virtual.press('Backspace');
     await virtual.press('Backspace');
     await virtual.press('Backspace');
     await virtual.type('50');
+    // The number applies when the reader leaves the box
+    await virtual.press('Tab');
     await wait();
     const log = await virtual.spokenPhraseLog();
     expect(log.some((p) => p.startsWith('polite: After 50 trials')), log.join('\n')).toBe(true);

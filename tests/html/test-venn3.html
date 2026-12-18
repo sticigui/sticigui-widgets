@@ -81,22 +81,22 @@
   <h1>Venn Diagram - 3 Sets Widget Test</h1>
   
   <h2>Test 1: Basic Three-Set Intersection</h2>
-  <p>P(A)=0.5, P(B)=0.4, P(C)=0.3, P(A∩B)=0.15, P(A∩C)=0.12, P(B∩C)=0.10, P(A∩B∩C)=0.05</p>
+  <p>P(A)=0.5, P(B)=0.4, P(C)=0.3, with the conditional probabilities</p>
   <p>Use sliders to adjust probabilities. Click buttons to highlight different regions. The probabilities are constrained by set theory rules.</p>
   <div class="widget-container" id="test1"></div>
   
   <h2>Test 2: High Overlap Configuration</h2>
-  <p>P(A)=0.7, P(B)=0.6, P(C)=0.5, P(A∩B)=0.4, P(A∩C)=0.3, P(B∩C)=0.3, P(A∩B∩C)=0.2</p>
+  <p>P(A)=0.7, P(B)=0.6, P(C)=0.5</p>
   <p>Three sets with substantial overlap, highlighting the three-way intersection A∩B∩C.</p>
   <div class="widget-container" id="test2"></div>
 
   <h2>Test 3: Equal Probabilities</h2>
-  <p>P(A)=P(B)=P(C)=0.4, all pairwise intersections=0.15, P(A∩B∩C)=0.08</p>
+  <p>P(A)=P(B)=P(C)=0.4</p>
   <p>Symmetric configuration with equal probabilities. Highlighting A∩B to show two-set intersection.</p>
   <div class="widget-container" id="test3"></div>
 
   <script type="module">
-    import widget from '../../widgets/venn/dist/widget.mjs';
+    import widget from '../../widgets/venn3/dist/widget.mjs';
     const { render } = widget;
 
     // Test 1: Basic three-set intersection
@@ -106,11 +106,8 @@
         pa: 0.5,
         pb: 0.4,
         pc: 0.3,
-        pab: 0.15,
-        pac: 0.12,
-        pbc: 0.10,
-        pabc: 0.05,
-        highlight: 'ABC'
+        highlight: 'ABC',
+        showConditional: true
       },
       get(key) { return this.attributes[key]; },
       set(key, value) { this.attributes[key] = value; },
@@ -125,10 +122,6 @@
         pa: 0.7,
         pb: 0.6,
         pc: 0.5,
-        pab: 0.4,
-        pac: 0.3,
-        pbc: 0.3,
-        pabc: 0.2,
         highlight: 'ABC'
       },
       get(key) { return this.attributes[key]; },
@@ -144,10 +137,6 @@
         pa: 0.4,
         pb: 0.4,
         pc: 0.4,
-        pab: 0.15,
-        pac: 0.15,
-        pbc: 0.15,
-        pabc: 0.08,
         highlight: 'AB'
       },
       get(key) { return this.attributes[key]; },

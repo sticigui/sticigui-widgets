@@ -1,179 +1,122 @@
 /**
- * Tests for Law of Large Numbers Widget
- *
- * The widget simulates on render and re-simulates whenever n, p, or the mode
- * changes, using a fixed seed. The p input is a percentage.
+ * Tests for the law of large numbers widget, against SticiGui's Stici_Lln
+ * (Java/sticigui.js).
  */
 
-import { describe, it, expect, beforeEach } from 'vitest';
-import { render } from '../../widgets/lln/widget.mjs';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { render, differences } from '../../widgets/lln/widget.mjs';
 
-describe('LLN Widget', () => {
+describe('differences', () => {
+  it('is the number of successes minus n p after each trial', () => {
+    // Success when u < p: S, F, S, S
+    expect(differences([0.1, 0.9, 0.2, 0.3], 0.5, false)).toEqual([0.5, 0, 0.5, 1]);
+  });
+
+  it('or the percentage of successes minus 100 p', () => {
+    const d = differences([0.1, 0.9, 0.2, 0.3], 0.5, true);
+    expect(d.map((v) => Number(v.toFixed(9)))).toEqual([50, 0, Number((100 * (2 / 3 - 0.5)).toFixed(9)), 25]);
+  });
+});
+
+describe('Law of large numbers', () => {
   let container;
-  let mockModel;
-
-  const pathOf = () => container.querySelector('svg [data-testid="difference-line"]')?.getAttribute('d');
+  let state;
+  let cleanup;
+  const q = (id) => container.querySelector(`[data-testid="${id}"]`);
+  const mount = (settings = {}) => {
+    state = { ...settings };
+    cleanup = render({ model: { get: (k) => state[k], set: (k, v) => { state[k] = v; }, save_changes() {} }, el: container });
+  };
+  const type = (id, v) => {
+    const box = q(id);
+    box.value = String(v);
+    box.dispatchEvent(new Event('change'));
+  };
+  const lastPoint = () => q('difference-line').getAttribute('d').split('L').length;
 
   beforeEach(() => {
     container = document.createElement('div');
-    mockModel = {
-      attributes: {
-        n: 500,
-        p: 0.5,
-        mode: 'count',
-        seed: 42
-      },
-      get(key) {
-        return this.attributes[key];
-      },
-      set(key, value) {
-        this.attributes[key] = value;
-      },
-      save_changes() {}
-    };
+    document.body.appendChild(container);
+  });
+  afterEach(() => {
+    cleanup?.();
+    document.body.removeChild(container);
   });
 
-  it('renders the widget with title and controls', () => {
-    mockModel.attributes.title = 'Law of Large Numbers';
-    render({ model: mockModel, el: container });
-
-    expect(container.querySelector('h3').textContent).toBe('Law of Large Numbers');
-    expect(container.querySelector('[data-testid="n-input"]')).toBeTruthy();
-    expect(container.querySelector('[data-testid="p-input"]')).toBeTruthy();
-    expect(container.querySelector('[data-testid="mode-button"]')).toBeTruthy();
-    expect(container.querySelector('[data-testid="chart-container"]')).toBeTruthy();
+  it('starts as the original: 50%, 800 trials, the number of successes minus the expected', () => {
+    mount();
+    expect(q('p-input').value).toBe('50');
+    expect(q('n-input').value).toBe('800');
+    expect(q('lln-heading').textContent).toBe('Law of Large Numbers: #Successes - #Expected');
+    expect(q('mode-button').textContent).toBe('Percent');
+    expect(lastPoint()).toBe(800);
+    expect(q('lln-status').textContent).toMatch(/^After 800 trials: [+-][\d.]+ successes from the expected 400\.$/);
   });
 
-  it('omits the title when none is given', () => {
-    render({ model: mockModel, el: container });
-    expect(container.querySelector('h3')).toBeNull();
+  it('shows percentages with percent: true, as the Expectation chapter asks', () => {
+    mount({ percent: true });
+    expect(q('lln-heading').textContent).toBe('Law of Large Numbers: %Successes - %Expected');
+    expect(q('mode-button').textContent).toBe('Number');
+    expect(q('lln-status').textContent).toMatch(/percentage points from 50%\.$/);
   });
 
-  it('initializes with model state', () => {
-    render({ model: mockModel, el: container });
-
-    const nInput = container.querySelector('[data-testid="n-input"]');
-    const pInput = container.querySelector('[data-testid="p-input"]');
-    const modeButton = container.querySelector('[data-testid="mode-button"]');
-
-    expect(nInput.value).toBe('500');
-    expect(pInput.value).toBe('50'); // percentage
-    expect(modeButton.textContent).toBe('Show: Count Difference');
+  it('switches between number and percent on the same run', () => {
+    mount({ n: 100 });
+    const count = Number(q('lln-status').textContent.match(/: ([+-][\d.]+)/)[1]);
+    q('mode-button').click();
+    expect(state.mode).toBe('percent');
+    const pctPoints = Number(q('lln-status').textContent.match(/: ([+-][\d.]+)/)[1]);
+    // Percentage points = 100 × (successes − n p) / n
+    expect(pctPoints).toBeCloseTo(count, 1);
   });
 
-  it('draws the simulation on render', () => {
-    render({ model: mockModel, el: container });
-
-    const d = pathOf();
-    expect(d).toContain('M'); // Path should exist
-    expect(d).toContain('L'); // Path should have line segments
+  it('extends the same run when there are more trials', () => {
+    mount({ n: 100 });
+    const first = q('difference-line').getAttribute('d');
+    type('n-input', 200);
+    expect(state.n).toBe(200);
+    expect(lastPoint()).toBe(200);
+    // The first hundred trials are the same; the x scale changed, so compare heights
+    const ys = (d) => d.split(/[ML]/).filter(Boolean).map((pt) => pt.split(',')[1]);
+    const before = ys(first);
+    type('n-input', 100);
+    expect(ys(q('difference-line').getAttribute('d'))).toEqual(before);
   });
 
-  it('is deterministic for a given seed', () => {
-    render({ model: mockModel, el: container });
-    const first = pathOf();
-
-    container = document.createElement('div');
-    render({ model: mockModel, el: container });
-    expect(pathOf()).toBe(first);
+  it('starts a new run for a new chance of success', () => {
+    mount({ n: 50, p: 0.5 });
+    type('p-input', 30);
+    expect(state.p).toBeCloseTo(0.3, 12);
+    expect(q('lln-status').textContent).toMatch(/from the expected 15\.$/);
+    // Back to 50%: new trials, not the first run again
+    const first = q('difference-line').getAttribute('d');
+    type('p-input', 50);
+    const again = q('difference-line').getAttribute('d');
+    type('p-input', 50);
+    expect(q('difference-line').getAttribute('d')).not.toBe(again);
+    expect(first).not.toBe(again);
   });
 
-  it('updates n value and re-simulates when input changes', () => {
-    render({ model: mockModel, el: container });
-    const before = pathOf();
-
-    const nInput = container.querySelector('[data-testid="n-input"]');
-    nInput.value = '1000';
-    nInput.dispatchEvent(new Event('input'));
-
-    expect(mockModel.get('n')).toBe(1000);
-    expect(pathOf()).not.toBe(before);
+  it('allows 1 to 20000 trials, as the original did', () => {
+    mount();
+    type('n-input', 20000);
+    expect(lastPoint()).toBe(20000);
+    type('n-input', 50000);
+    expect(state.n).toBe(20000);
   });
 
-  it('updates p value (entered as a percentage) and re-simulates', () => {
-    render({ model: mockModel, el: container });
-    const before = pathOf();
-
-    const pInput = container.querySelector('[data-testid="p-input"]');
-    pInput.value = '30';
-    pInput.dispatchEvent(new Event('input'));
-
-    expect(mockModel.get('p')).toBe(0.3);
-    expect(pathOf()).not.toBe(before);
+  it('is the same for the same seed', () => {
+    mount({ seed: 7, n: 50 });
+    const a = q('difference-line').getAttribute('d');
+    cleanup();
+    container.replaceChildren();
+    mount({ seed: 7, n: 50 });
+    expect(q('difference-line').getAttribute('d')).toBe(a);
   });
 
-  it('ignores out-of-range input', () => {
-    render({ model: mockModel, el: container });
-
-    const pInput = container.querySelector('[data-testid="p-input"]');
-    pInput.value = '150';
-    pInput.dispatchEvent(new Event('input'));
-    expect(mockModel.get('p')).toBe(0.5);
-
-    const nInput = container.querySelector('[data-testid="n-input"]');
-    nInput.value = '5';
-    nInput.dispatchEvent(new Event('input'));
-    expect(mockModel.get('n')).toBe(500);
-  });
-
-  it('toggles between count and proportion modes', () => {
-    render({ model: mockModel, el: container });
-
-    const modeButton = container.querySelector('[data-testid="mode-button"]');
-
-    expect(modeButton.textContent).toBe('Show: Count Difference');
-
-    modeButton.click();
-    expect(modeButton.textContent).toBe('Show: Proportion Difference');
-    expect(mockModel.get('mode')).toBe('proportion');
-
-    modeButton.click();
-    expect(modeButton.textContent).toBe('Show: Count Difference');
-    expect(mockModel.get('mode')).toBe('count');
-  });
-
-  it('redraws when mode is toggled', () => {
-    render({ model: mockModel, el: container });
-    const countPath = pathOf();
-
-    container.querySelector('[data-testid="mode-button"]').click();
-
-    const propPath = pathOf();
-    expect(propPath).toBeTruthy();
-    // Proportion differences are scaled differently
-    expect(propPath).not.toBe(countPath);
-  });
-
-  it('renders axes and labels', () => {
-    render({ model: mockModel, el: container });
-
-    const texts = container.querySelectorAll('svg text');
-
-    // Should have axis labels and tick labels
-    expect(texts.length).toBeGreaterThan(5);
-
-    const axisLabels = Array.from(texts).map(t => t.textContent);
-    expect(axisLabels).toContain('Trial Number');
-    expect(axisLabels).toContain('Count - Expected');
-  });
-
-  it('shows correct y-axis label for proportion mode', () => {
-    mockModel.attributes.mode = 'proportion';
-    render({ model: mockModel, el: container });
-
-    const axisLabels = Array.from(container.querySelectorAll('svg text')).map(t => t.textContent);
-    expect(axisLabels).toContain('Proportion - p');
-  });
-
-  it('has accessible ARIA labels', () => {
-    render({ model: mockModel, el: container });
-
-    const modeButton = container.querySelector('[data-testid="mode-button"]');
-    expect(modeButton.getAttribute('aria-label')).toContain('Toggle between count and proportion');
-  });
-
-  it('returns cleanup function', () => {
-    const cleanup = render({ model: mockModel, el: container });
-    expect(typeof cleanup).toBe('function');
+  it('describes the chart and announces the result', () => {
+    mount();
+    expect(container.querySelector('svg').getAttribute('aria-label')).toMatch(/^Line chart of the number of successes/);
+    expect(q('lln-status').getAttribute('aria-live')).toBe('polite');
   });
 });

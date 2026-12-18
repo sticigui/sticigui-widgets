@@ -73,7 +73,7 @@ Sampling distributions of the sample sum, mean, t, S² and chi-squared statistic
 
 :::{card} Venn Diagram
 :link: venn.md
-Probability visualization with two or three draggable sets.
+Events as rectangles in S: drag them to change how they overlap.
 :::
 
 :::{card} Probability Calculator
@@ -89,7 +89,7 @@ The chance that a random variable is in a range, for nine distributions.
 
 :::{card} Law of Large Numbers
 :link: lln.md
-Convergence of sample proportion to true probability.
+The number of successes minus the expected number, or the percentage minus the chance.
 :::
 
 ::::
