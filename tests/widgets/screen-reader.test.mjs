@@ -21,7 +21,7 @@ const WIDGETS = {
   'norm-approx': { data: GRAVITY },
   'prob-calc': {},
   'sampling-dist': {},
-  scatterplot: { data: CITIES },
+  scatterplot: { data: CITIES, include_added_points: true },
   'stats-calc': {},
   venn: { sets: 3, pa: 0.5, pb: 0.4, pc: 0.3, pab: 0.15, pac: 0.12, pbc: 0.1, pabc: 0.05 },
 };
@@ -136,7 +136,7 @@ describe('announcements after changes', () => {
     await virtual.press('Enter');
     await wait();
     const log = await virtual.spokenPhraseLog();
-    expect(log.some((p) => p.startsWith('polite: n = 51 |')), log.join('\n')).toBe(true);
+    expect(log.some((p) => /^polite: r = -?\d\.\d\d$/.test(p)), log.join('\n')).toBe(true);
   });
 
   it('lln: running new trials announces the result', async () => {

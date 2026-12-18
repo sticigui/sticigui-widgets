@@ -119,6 +119,21 @@ the point as hovering the row does. Venn's circles can also
 be dragged on touch screens: they use pointer events, and a touch that starts on a
 circle doesn't scroll the page.
 
+## The textbook's parameters
+
+The widgets are meant for a MyST version of the SticiGui textbook, whose pages call the original
+`Java/sticigui.js` with parameter objects, such as `new Stici_SampleDist('id', { sampleSize: 5 })`.
+`scripts/survey-textbook.mjs` lists every such call in a clone of pbstark/SticiGui (chapters, problem sets,
+review pages and tool pages) in `docs/textbook-usage.md`, and writes their literal parameters to
+`tests/fixtures/textbook-calls.json`.
+
+- Each widget reads its settings under its own snake_case names and under the original's names, through
+  `src/utils/settings.mjs`, so a page's parameters can be copied unchanged. Values take the original's
+  spellings too, numbers and booleans may be strings, and choice lists match as the original did (a choice
+  is offered when the string contains its name or label, so `"sum mean"` offers both).
+- `tests/widgets/textbook-calls.test.mjs` mounts widgets with the real calls and checks what the original
+  would have shown.
+
 ## Statistical conventions
 
 Where the port had to choose, it follows the original SticiGui JavaScript, which is in
@@ -131,6 +146,13 @@ Where the port had to choose, it follows the original SticiGui JavaScript, which
   confidence-intervals, as in the original.
 - **The SD line** passes through the point of averages with slope ±SDy/SDx, its sign
   that of r.
+- **Scatterplot** follows the original's Stici_Scatterplot: data from files, given x and y, or
+  n generated points with correlation exactly r (the correlation widget is the scatterplot
+  with r and n). It shows only r, as the original did, and hides it when a page says so;
+  the point of averages is always shown; the graph of averages averages y in nine equal
+  strips of x, plotted at their middles; the SD line and regression line span the points'
+  range of x; the residual plot shows no SDs, SD line or regression line; added points are
+  left out of r and the lines until the reader asks for them.
 - **Sampling-dist** follows the original's Stici_SampleDist: sum, mean, t, S² and
   chi-squared, with normal, Student t and chi-squared curves; the population and
   sample histograms share bins; the selected area prorates partly covered bins.

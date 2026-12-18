@@ -10,9 +10,10 @@ description: Visualize correlation, regression, and bivariate relationships
   "show_sd_lines": true,
   "show_sd_line": false,
   "show_regression": true,
-  "include_added_points": true,
   "seed": 42
 }
 ```
 
-Play with the sliders to change the correlation coefficient and the number of data. The buttons add lines at the point of averages ±1 SD, the SD line and the regression line. You can add points by clicking in the scatterplot. Whether those points are used in the computations is controlled by another button. The last button clears the points you added by clicking.
+Play with the sliders, or type into the boxes, to change the correlation coefficient and the number of points: the points always have exactly that correlation. The checkboxes add lines at the point of averages ±1 SD, the SD line, the graph of averages and the regression line, and switch to a residual plot. You can add points by clicking in the scatterplot; **Use Added Points** decides whether they count in r and the lines, and **Clear Added Points** removes them. Drawing new points (by changing r or n) removes them too.
+
+This is the [scatterplot widget](scatterplot.md) given `r` and `n`, which default here to 0.7 and 50, and it takes all of that widget's settings. It follows the original SticiGui's correlation tool, a `Stici_Scatterplot` with `r` and `n`.

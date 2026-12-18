@@ -41,12 +41,12 @@ Histogram with data filtering and subset comparison.
 
 :::{card} Scatterplot
 :link: scatterplot.md
-Bivariate data plots with regression lines and residual plots. Supports external datasets.
+Scatterplots of data files or given points, with SD lines, the graph of averages, regression lines and residual plots.
 :::
 
 :::{card} Correlation
 :link: correlation.md
-Generate bivariate normal data with specified correlation coefficient.
+Scatterplots of generated points whose correlation coefficient is exactly r.
 :::
 
 ::::
