@@ -1,28 +1,39 @@
 /**
  * Probability Calculator Widget
- * 
- * Computes P(lo ≤ X ≤ hi) for user-selected distributions.
- * Displays probability, expected value, and standard error.
- * No visualization - purely calculation-based.
+ *
+ * The chance that a random variable X lies in a range, for the binomial,
+ * geometric, negative binomial, hypergeometric, normal, Student t,
+ * chi-square, exponential and Poisson distributions, with X's expected value
+ * and standard error. Follows SticiGui's distCalc, as one sentence: "If X has
+ * a Binomial distribution with n = 10, p = 50%, the chance that X >= 3 and
+ * X <= 5 is 56.83594% E(X) = 5.0000; SE(X) = 1.5811".
+ *
+ * Model state (the original's name, where it differs, in parentheses):
+ * - distributions: the distributions to offer, in order: a list of names, or
+ *   the original's [name, [parameter names]] pairs (default all nine)
+ * - distribution: the one chosen at first (default the first offered)
+ * - params: parameter values at first, by parameter name: n, p, r, N, G,
+ *   mean, SD and df ("degrees of freedom"); probabilities may be given as
+ *   percentages, "50%" (default none: the reader enters them)
+ * - use_lo, lo; use_hi, hi: the limits, and whether each applies (default
+ *   unchecked, 0)
+ * - show_expect (showExpect): show E(X) and SE(X) (default true)
+ * - digits: the chance shows digits - 3 decimal places of a percent
+ *   (default 8)
+ * - param_digits (paramDigits): decimal places of E(X) and SE(X) (default 4)
+ * - title
  */
 
-import {
-  normalCDF,
-  binomialCDF,
-  chiSquareCDF,
-  exponentialCDF,
-  geometricCDF,
-  hypergeometricCDF,
-  negativeBinomialCDF,
-  poissonCDF,
-  tCDF
-} from '../../src/math/stats-math.mjs';
+import binomialPmf from '@stdlib/stats-base-dists-binomial-pmf';
+import binomialCdf from '@stdlib/stats-base-dists-binomial-cdf';
+import hypergeometricPmf from '@stdlib/stats-base-dists-hypergeometric-pmf';
+import poissonCdf from '@stdlib/stats-base-dists-poisson-cdf';
+import { normalCDF, tCDF, chiSquareCDF } from '../../src/math/stats-math.mjs';
 import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
-import { getCSSVar } from '../../src/utils/theme.mjs';
 import { linkLabels, announceChanges } from '../../src/utils/a11y.mjs';
+import { firstSet, numberSetting, booleanSetting, findChoice } from '../../src/utils/settings.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
-// Inject styles into document
 function injectStyles(el) {
   if (!el.querySelector('.widget-styles')) {
     const styleEl = document.createElement('style');
@@ -32,593 +43,319 @@ function injectStyles(el) {
   }
 }
 
-/**
- * Parameter definitions for each distribution
- */
-const DISTRIBUTIONS = {
-  normal: {
-    label: 'Normal',
-    params: [
-      { name: 'mean', label: 'Mean (μ)', type: 'number', default: 0, step: 0.1 },
-      { name: 'sd', label: 'Standard Deviation (σ)', type: 'number', default: 1, step: 0.1, min: 0.01 }
-    ],
-    discrete: false,
-    ev: (p) => p.mean,
-    se: (p) => p.sd
-  },
-  binomial: {
-    label: 'Binomial',
-    params: [
-      { name: 'n', label: 'Number of trials (n)', type: 'number', default: 10, step: 1, min: 1 },
-      { name: 'p', label: 'Success probability (p)', type: 'number', default: 0.5, step: 0.01, min: 0, max: 1 }
-    ],
-    discrete: true,
-    ev: (p) => p.n * p.p,
-    se: (p) => Math.sqrt(p.n * p.p * (1 - p.p))
-  },
-  chisquare: {
-    label: 'Chi-Square',
-    params: [
-      { name: 'df', label: 'Degrees of freedom (df)', type: 'number', default: 5, step: 1, min: 1 }
-    ],
-    discrete: false,
-    ev: (p) => p.df,
-    se: (p) => Math.sqrt(2 * p.df)
-  },
-  exponential: {
-    label: 'Exponential',
-    params: [
-      { name: 'rate', label: 'Rate (λ)', type: 'number', default: 1, step: 0.1, min: 0.01 }
-    ],
-    discrete: false,
-    ev: (p) => 1 / p.rate,
-    se: (p) => 1 / p.rate
-  },
-  geometric: {
-    label: 'Geometric',
-    params: [
-      { name: 'p', label: 'Success probability (p)', type: 'number', default: 0.5, step: 0.01, min: 0.01, max: 1 }
-    ],
-    discrete: true,
-    ev: (p) => 1 / p.p,
-    se: (p) => Math.sqrt((1 - p.p) / (p.p * p.p))
-  },
-  hypergeometric: {
-    label: 'Hypergeometric',
-    params: [
-      { name: 'N', label: 'Population size (N)', type: 'number', default: 50, step: 1, min: 1 },
-      { name: 'K', label: 'Successes in population (K)', type: 'number', default: 25, step: 1, min: 0 },
-      { name: 'n', label: 'Sample size (n)', type: 'number', default: 10, step: 1, min: 1 }
-    ],
-    discrete: true,
-    ev: (p) => p.n * (p.K / p.N),
-    se: (p) => Math.sqrt(p.n * (p.K / p.N) * (1 - p.K / p.N) * ((p.N - p.n) / (p.N - 1)))
-  },
-  negativebinomial: {
-    label: 'Negative Binomial',
-    params: [
-      { name: 'r', label: 'Number of successes (r)', type: 'number', default: 5, step: 1, min: 1 },
-      { name: 'p', label: 'Success probability (p)', type: 'number', default: 0.5, step: 0.01, min: 0.01, max: 1 }
-    ],
-    discrete: true,
-    ev: (p) => p.r / p.p,
-    se: (p) => Math.sqrt(p.r * (1 - p.p) / (p.p * p.p))
-  },
-  poisson: {
-    label: 'Poisson',
-    params: [
-      { name: 'lambda', label: 'Rate (λ)', type: 'number', default: 5, step: 0.1, min: 0.01 }
-    ],
-    discrete: true,
-    ev: (p) => p.lambda,
-    se: (p) => Math.sqrt(p.lambda)
-  },
-  t: {
-    label: "Student's t",
-    params: [
-      { name: 'df', label: 'Degrees of freedom (df)', type: 'number', default: 10, step: 1, min: 1 }
-    ],
-    discrete: false,
-    ev: (p) => 0,
-    se: (p) => p.df > 2 ? Math.sqrt(p.df / (p.df - 2)) : Infinity
-  }
-};
+const INPUT_CLASS = 'sg-px-2 sg-py-1 sg-text-sm sg-border sg-border-slate-300 dark:sg-border-stone-700 sg-rounded-md sg-bg-white dark:sg-bg-stone-900 sg-text-slate-900 dark:sg-text-stone-100 sg-shadow-sm sg-transition-colors hover:sg-border-slate-400 dark:hover:sg-border-stone-500 sg-focus:outline-none sg-focus:ring-2 sg-focus:ring-blue-500 sg-focus:border-blue-500';
+
+const isWhole = (x) => Number.isInteger(x);
+const isProb = (p) => p >= 0 && p <= 1;
 
 /**
- * Calculate probability for a distribution
+ * The distributions. Each has its parameters (key, the original's label),
+ * whether its values are whole numbers, P(X <= x) for parameters that pass
+ * `valid`, and E(X) and SE(X) (NaN where undefined, Infinity where
+ * infinite). Geometric and negative binomial X count draws up to the first
+ * and the rth success, as in the textbook.
  */
-function calculateProbability(distribution, params, useLo, lo, useHi, hi) {
-  const dist = DISTRIBUTIONS[distribution];
-  
-  // For discrete distributions, round bounds to integers
-  if (dist.discrete) {
-    lo = Math.round(lo);
-    hi = Math.round(hi);
-  }
-  
-  // Calculate CDF values
-  let cdfLo = 0;
-  let cdfHi = 1;
-  
-  if (useLo) {
-    switch (distribution) {
-      case 'normal':
-        cdfLo = normalCDF(lo, params.mean, params.sd);
-        break;
-      case 'binomial':
-        cdfLo = lo > 0 ? binomialCDF(lo - 1, params.n, params.p) : 0;
-        break;
-      case 'chisquare':
-        cdfLo = chiSquareCDF(lo, params.df);
-        break;
-      case 'exponential':
-        cdfLo = exponentialCDF(lo, params.rate);
-        break;
-      case 'geometric':
-        cdfLo = lo > 1 ? geometricCDF(lo - 1, params.p) : 0;
-        break;
-      case 'hypergeometric':
-        cdfLo = lo > 0 ? hypergeometricCDF(lo - 1, params.N, params.K, params.n) : 0;
-        break;
-      case 'negativebinomial':
-        cdfLo = lo > 0 ? negativeBinomialCDF(lo - 1, params.r, params.p) : 0;
-        break;
-      case 'poisson':
-        cdfLo = lo > 0 ? poissonCDF(lo - 1, params.lambda) : 0;
-        break;
-      case 't':
-        cdfLo = tCDF(lo, params.df);
-        break;
-    }
-  }
-  
-  if (useHi) {
-    switch (distribution) {
-      case 'normal':
-        cdfHi = normalCDF(hi, params.mean, params.sd);
-        break;
-      case 'binomial':
-        cdfHi = binomialCDF(hi, params.n, params.p);
-        break;
-      case 'chisquare':
-        cdfHi = chiSquareCDF(hi, params.df);
-        break;
-      case 'exponential':
-        cdfHi = exponentialCDF(hi, params.rate);
-        break;
-      case 'geometric':
-        cdfHi = geometricCDF(hi, params.p);
-        break;
-      case 'hypergeometric':
-        cdfHi = hypergeometricCDF(hi, params.N, params.K, params.n);
-        break;
-      case 'negativebinomial':
-        cdfHi = negativeBinomialCDF(hi, params.r, params.p);
-        break;
-      case 'poisson':
-        cdfHi = poissonCDF(hi, params.lambda);
-        break;
-      case 't':
-        cdfHi = tCDF(hi, params.df);
-        break;
-    }
-  }
-  
-  return cdfHi - cdfLo;
+export const DISTRIBUTIONS = [
+  {
+    value: 'binomial', label: 'Binomial',
+    params: [['n', 'n'], ['p', 'p']],
+    discrete: true,
+    valid: ({ n, p }) => isWhole(n) && n >= 0 && isProb(p),
+    cdf: ({ n, p }, k) => (k < 0 ? 0 : binomialCdf(k, n, p)),
+    ev: ({ n, p }) => n * p,
+    se: ({ n, p }) => Math.sqrt(n * p * (1 - p)),
+  },
+  {
+    value: 'geometric', label: 'Geometric',
+    params: [['p', 'p']],
+    discrete: true,
+    valid: ({ p }) => p > 0 && p <= 1,
+    cdf: ({ p }, k) => (k < 1 ? 0 : 1 - (1 - p) ** k),
+    ev: ({ p }) => 1 / p,
+    se: ({ p }) => Math.sqrt(1 - p) / p,
+  },
+  {
+    value: 'negative_binomial', label: 'Negative Binomial', aliases: ['negative binomial', 'negbinomial', 'negativebinomial'],
+    params: [['p', 'p'], ['r', 'r']],
+    discrete: true,
+    valid: ({ p, r }) => p > 0 && p <= 1 && isWhole(r) && r >= 1,
+    // The rth success comes by draw k if k draws hold at least r successes
+    cdf: ({ p, r }, k) => (k < r ? 0 : 1 - binomialCdf(r - 1, k, p)),
+    ev: ({ p, r }) => r / p,
+    se: ({ p, r }) => Math.sqrt(r * (1 - p)) / p,
+  },
+  {
+    value: 'hypergeometric', label: 'Hypergeometric',
+    params: [['N', 'N'], ['G', 'G'], ['n', 'n']],
+    discrete: true,
+    valid: ({ N, G, n }) => [N, G, n].every(isWhole) && N >= 1 && G >= 0 && G <= N && n >= 0 && n <= N,
+    cdf: ({ N, G, n }, k) => {
+      let sum = 0;
+      for (let i = Math.max(0, n - (N - G)); i <= Math.min(k, G, n); i++) sum += hypergeometricPmf(i, N, G, n);
+      return Math.min(1, sum);
+    },
+    ev: ({ N, G, n }) => n * G / N,
+    se: ({ N, G, n }) => (N === 1 ? 0 : Math.sqrt(n * (G / N) * (1 - G / N) * (N - n) / (N - 1))),
+  },
+  {
+    value: 'normal', label: 'Normal',
+    params: [['mean', 'mean'], ['SD', 'SD']],
+    discrete: false,
+    valid: ({ mean, SD }) => Number.isFinite(mean) && SD > 0,
+    cdf: ({ mean, SD }, x) => normalCDF(x, mean, SD),
+    ev: ({ mean }) => mean,
+    se: ({ SD }) => SD,
+  },
+  {
+    value: 't', label: 'Student t', aliases: ['student-t', "student's t", 'student'],
+    params: [['df', 'degrees of freedom']],
+    discrete: false,
+    valid: ({ df }) => df > 0,
+    cdf: ({ df }, x) => tCDF(x, df),
+    ev: ({ df }) => (df > 1 ? 0 : NaN),
+    se: ({ df }) => (df > 2 ? Math.sqrt(df / (df - 2)) : df > 1 ? Infinity : NaN),
+  },
+  {
+    value: 'chi_square', label: 'Chi-square', aliases: ['chi-square', 'chisquare', 'chi-squared'],
+    params: [['df', 'degrees of freedom']],
+    discrete: false,
+    valid: ({ df }) => df > 0,
+    cdf: ({ df }, x) => (x <= 0 ? 0 : chiSquareCDF(x, df)),
+    ev: ({ df }) => df,
+    se: ({ df }) => Math.sqrt(2 * df),
+  },
+  {
+    value: 'exponential', label: 'Exponential',
+    params: [['mean', 'mean']],
+    discrete: false,
+    valid: ({ mean }) => mean > 0,
+    cdf: ({ mean }, x) => (x <= 0 ? 0 : 1 - Math.exp(-x / mean)),
+    ev: ({ mean }) => mean,
+    se: ({ mean }) => mean,
+  },
+  {
+    value: 'poisson', label: 'Poisson',
+    params: [['mean', 'mean']],
+    discrete: true,
+    valid: ({ mean }) => mean > 0,
+    cdf: ({ mean }, k) => (k < 0 ? 0 : poissonCdf(k, mean)),
+    ev: ({ mean }) => mean,
+    se: ({ mean }) => Math.sqrt(mean),
+  },
+];
+
+// Other names for parameters in `params`
+const PARAM_ALIASES = { sd: 'SD', K: 'G', 'degrees of freedom': 'df', degrees_of_freedom: 'df', lambda: 'mean' };
+const PROBABILITIES = new Set(['p']);
+
+/**
+ * A number as the original read it: commas ignored, and a percentage, "50%",
+ * as a fraction. NaN if it isn't one.
+ */
+export function parseValue(text, { percent = false } = {}) {
+  let s = String(text ?? '').replace(/,/g, '').trim();
+  const isPercent = percent && s.includes('%');
+  s = s.replace(/%/g, '').trim();
+  if (s === '' || !/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s)) return NaN;
+  return isPercent ? Number(s) / 100 : Number(s);
 }
 
 /**
- * Main render function
+ * P(lo <= X <= hi), where a limit that is null or undefined doesn't apply;
+ * NaN if the parameters aren't valid. For whole-number X, a limit between
+ * whole numbers counts the whole numbers within it.
  */
+export function chance(dist, params, lo, hi) {
+  if (!dist.valid(params)) return NaN;
+  const useLo = lo !== null && lo !== undefined;
+  const useHi = hi !== null && hi !== undefined;
+  if (useLo && useHi && lo > hi) return 0;
+  const top = useHi ? dist.cdf(params, dist.discrete ? Math.floor(hi) : hi) : 1;
+  const bottom = useLo ? dist.cdf(params, dist.discrete ? Math.ceil(lo) - 1 : lo) : 0;
+  return Math.min(1, Math.max(0, top - bottom));
+}
+
+/** The distribution an entry of `distributions` names: a name, or [name, params]. */
+function distributionNamed(entry) {
+  const name = Array.isArray(entry) ? entry[0] : entry;
+  return findChoice(name, DISTRIBUTIONS);
+}
+
+function formatFixed(x, digits) {
+  if (x === Infinity) return '∞';
+  return Number.isFinite(x) ? x.toFixed(digits) : 'undefined';
+}
+
 export function render({ model, el }) {
-  // Inject CSS
   injectStyles(el);
-  
-  // Get initial state
-  let title = model.get('title');
-  let presentationMode = model.get('mode') ?? 'sentence'; // 'sentence' or 'table'
-  let distribution = model.get('distribution') ?? 'normal';
-  const initialParams = model.get('params') ?? {};
-  let useLo = model.get('use_lo') !== false;
-  let lo = model.get('lo') ?? -1;
-  let useHi = model.get('use_hi') !== false;
-  let hi = model.get('hi') ?? 1;
-  
-  // Initialize params with defaults
-  let params = {};
-  DISTRIBUTIONS[distribution].params.forEach(p => {
-    params[p.name] = initialParams[p.name] !== undefined ? initialParams[p.name] : p.default;
+  const save = () => model.save_changes?.();
+
+  const title = firstSet(model, ['title']);
+  const listSetting = firstSet(model, ['distributions']);
+  let offered = Array.isArray(listSetting) ? listSetting.map(distributionNamed).filter(Boolean) : [];
+  offered = [...new Set(offered)];
+  if (!offered.length) offered = DISTRIBUTIONS;
+  let current = findChoice(firstSet(model, ['distribution']), offered) ?? offered[0];
+  const showExpect = booleanSetting(model, ['show_expect', 'showExpect'], true);
+  const digits = Math.max(3, Math.round(numberSetting(model, ['digits'], 8)));
+  const paramDigits = Math.max(0, Math.round(numberSetting(model, ['param_digits', 'paramDigits'], 4)));
+
+  // Parameter text by key, shared among the distributions, as typed
+  const paramText = {};
+  const initial = firstSet(model, ['params']);
+  if (initial && typeof initial === 'object') {
+    for (const [k, v] of Object.entries(initial)) paramText[PARAM_ALIASES[k] ?? k] = String(v);
+  }
+  const limit = (use, names) => ({
+    use: booleanSetting(model, [use], false),
+    text: String(firstSet(model, names) ?? 0),
   });
+  const lower = limit('use_lo', ['lo']);
+  const upper = limit('use_hi', ['hi']);
 
-  // Container setup
-  const container = document.createElement('div');
-  container.className = 'sg-font-sans sg-p-6 sg-max-w-[800px] sg-bg-white dark:sg-bg-stone-950 sg-rounded-xl sg-shadow-sm sg-border sg-border-slate-200 dark:sg-border-stone-800 sg-text-slate-900 dark:sg-text-stone-100 sg-widget-root sg-transition-colors';
-  // Follow the page's light/dark theme; redraw so SVG colors update.
-  const cleanupDarkMode = syncDarkMode(container, () => updateResults());
+  el.classList.add(...'sg-font-sans sg-p-6 sg-max-w-[800px] sg-bg-white dark:sg-bg-stone-950 sg-rounded-xl sg-shadow-sm sg-border sg-border-slate-200 dark:sg-border-stone-800 sg-text-slate-900 dark:sg-text-stone-100 sg-widget-root sg-transition-colors'.split(' '));
+  const cleanupDarkMode = syncDarkMode(el, () => {});
 
-
-  // Title (optional)
   if (title) {
     const titleEl = document.createElement('h3');
-    titleEl.className = 'sg-m-0 sg-mb-6 sg-text-2xl sg-font-semibold sg-tracking-tight sg-text-slate-900 dark:sg-text-stone-100';
     titleEl.textContent = title;
-    container.appendChild(titleEl);
+    titleEl.className = 'sg-m-0 sg-mb-6 sg-text-2xl sg-font-semibold sg-tracking-tight sg-text-slate-900 dark:sg-text-stone-100';
+    el.appendChild(titleEl);
   }
 
-  // Distribution selector
-  const distGroup = document.createElement('div');
-  distGroup.className = 'sg-flex sg-items-center sg-gap-2.5';
-  distGroup.style.marginBottom = '1rem';
-  distGroup.style.display = presentationMode === 'sentence' ? 'inline-block' : 'block';
-  
-  const distLabel = document.createElement('label');
-  distLabel.className = 'sg-text-sm sg-font-medium sg-text-slate-700 dark:sg-text-stone-300';
-  if (presentationMode === 'sentence') {
-    distLabel.textContent = 'If X has a ';
-    distLabel.style.display = 'inline';
-    distLabel.style.fontWeight = 'normal';
-  } else {
-    distLabel.textContent = 'Distribution: ';
-    distLabel.style.display = 'block';
-    distLabel.style.marginBottom = '0.5rem';
-    distLabel.style.fontWeight = 'bold';
-  }
-  
+  // One sentence, as in the original
+  const sentence = document.createElement('div');
+  sentence.className = 'sg-flex sg-flex-wrap sg-items-center sg-gap-x-1.5 sg-gap-y-2 sg-text-sm sg-text-slate-800 dark:sg-text-stone-200';
+  el.appendChild(sentence);
+  const words = (text) => {
+    const span = document.createElement('span');
+    span.textContent = text;
+    return span;
+  };
+  const box = (testId, value, width = '6rem') => {
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.inputMode = 'decimal';
+    input.className = INPUT_CLASS;
+    input.style.width = width;
+    input.value = value;
+    input.setAttribute('data-testid', testId);
+    return input;
+  };
+  const wrapped = (text, control, after = false) => {
+    const label = document.createElement('label');
+    label.className = 'sg-inline-flex sg-items-center sg-gap-1.5';
+    if (after) label.append(control, words(text));
+    else label.append(words(text), control);
+    return label;
+  };
+
+  // Keeps a limit's check, words and box on one line
+  const together = (...parts) => {
+    const span = document.createElement('span');
+    span.className = 'sg-inline-flex sg-items-center sg-gap-1.5';
+    span.append(...parts);
+    return span;
+  };
+
   const distSelect = document.createElement('select');
-  distSelect.className = 'sg-px-3 sg-py-2 sg-text-sm sg-border sg-border-slate-300 dark:sg-border-stone-700 sg-rounded-md sg-bg-white dark:sg-bg-stone-900 sg-text-slate-900 dark:sg-text-stone-100 sg-shadow-sm sg-transition-colors hover:sg-border-slate-400 dark:hover:sg-border-stone-500 sg-focus:outline-none sg-focus:ring-2 sg-focus:ring-blue-500 sg-focus:border-blue-500';
-  distSelect.style.width = presentationMode === 'sentence' ? 'auto' : '100%';
-  distSelect.style.padding = '0.5rem';
-  distSelect.style.fontSize = '1rem';
+  distSelect.className = INPUT_CLASS;
   distSelect.setAttribute('aria-label', 'Distribution');
-  
-  Object.keys(DISTRIBUTIONS).forEach(key => {
-    const option = document.createElement('option');
-    option.value = key;
-    option.textContent = DISTRIBUTIONS[key].label;
-    if (key === distribution) option.selected = true;
-    distSelect.appendChild(option);
-  });
-  
-  distGroup.appendChild(distLabel);
-  distGroup.appendChild(distSelect);
-  if (presentationMode === 'sentence') {
-    const distSuffix = document.createElement('span');
-    distSuffix.textContent = ' distribution with ';
-    distGroup.appendChild(distSuffix);
-  }
-  container.appendChild(distGroup);
+  distSelect.setAttribute('data-testid', 'distribution-select');
+  for (const d of offered) distSelect.add(new Option(d.label, d.value));
+  distSelect.value = current.value;
+  const paramSpan = document.createElement('span');
+  paramSpan.className = 'sg-inline-flex sg-flex-wrap sg-items-center sg-gap-x-1.5 sg-gap-y-2';
+  paramSpan.setAttribute('data-testid', 'params-container');
 
-  // Parameters container
-  const paramsContainer = document.createElement('div');
-  if (presentationMode === 'table') {
-    paramsContainer.style.marginBottom = '1rem';
-    paramsContainer.style.padding = '1rem';
-    paramsContainer.style.background = 'var(--widget-bg-secondary)';
-    paramsContainer.style.borderRadius = '4px';
-  } else {
-    paramsContainer.style.display = 'inline-block';
-  }
-  paramsContainer.setAttribute('data-testid', 'params-container');
-  container.appendChild(paramsContainer);
+  const check = (testId, checked) => {
+    const c = document.createElement('input');
+    c.type = 'checkbox';
+    c.checked = checked;
+    c.className = 'sg-w-4 sg-h-4 sg-cursor-pointer sg-accent-blue-600';
+    c.setAttribute('data-testid', testId);
+    return c;
+  };
+  const loCheck = check('use-lo-checkbox', lower.use);
+  const loBox = box('lo-input', lower.text);
+  loBox.setAttribute('aria-label', 'Lower limit');
+  const hiCheck = check('use-hi-checkbox', upper.use);
+  const hiBox = box('hi-input', upper.text);
+  hiBox.setAttribute('aria-label', 'Upper limit');
 
-  if (presentationMode === 'sentence') {
-    const commaSpan = document.createElement('span');
-    commaSpan.textContent = ', the chance that ';
-    container.appendChild(commaSpan);
-  }
+  const result = document.createElement('span');
+  result.className = 'sg-inline-block sg-min-w-[7rem] sg-px-2 sg-py-1 sg-text-sm sg-font-semibold sg-border sg-border-slate-200 dark:sg-border-stone-700 sg-rounded-md sg-bg-slate-50 dark:sg-bg-stone-900';
+  result.setAttribute('data-testid', 'prob-result');
+  announceChanges(result);
+  const expect = document.createElement('span');
+  expect.setAttribute('data-testid', 'expect-result');
+  expect.hidden = !showExpect;
 
-  // Bounds container
-  const boundsContainer = document.createElement('div');
-  if (presentationMode === 'table') {
-    boundsContainer.style.marginBottom = '1rem';
-    boundsContainer.style.padding = '1rem';
-    boundsContainer.style.background = 'var(--widget-bg-secondary)';
-    boundsContainer.style.borderRadius = '4px';
-    
-    const boundsTitle = document.createElement('div');
-    boundsTitle.textContent = 'Probability Range';
-    boundsTitle.style.fontWeight = 'bold';
-    boundsTitle.style.marginBottom = '0.75rem';
-    boundsContainer.appendChild(boundsTitle);
-  } else {
-    boundsContainer.style.display = 'inline-block';
-    boundsContainer.style.verticalAlign = 'middle';
-  }
-  
-  // Lower bound
-  const loGroup = document.createElement('div');
-  if (presentationMode === 'table') {
-    loGroup.style.marginBottom = '0.75rem';
-    loGroup.style.display = 'flex';
-  } else {
-    loGroup.style.display = 'inline-flex';
-  }
-  loGroup.style.alignItems = 'center';
-  loGroup.style.gap = '0.5rem';
-  
-  const loCheckbox = document.createElement('input');
-  loCheckbox.type = 'checkbox';
-  loCheckbox.checked = useLo;
-  loCheckbox.setAttribute('aria-label', 'Use lower bound');
-  
-  const loLabel = document.createElement('label');
-  loLabel.textContent = presentationMode === 'sentence' ? '≤ X ' : 'Lower bound:';
-  if (presentationMode === 'table') loLabel.style.minWidth = '100px';
-  
-  const loInput = document.createElement('input');
-  loInput.className = 'sg-px-3 sg-py-2 sg-text-sm sg-border sg-border-slate-300 dark:sg-border-stone-700 sg-rounded-md sg-bg-white dark:sg-bg-stone-900 sg-text-slate-900 dark:sg-text-stone-100 sg-shadow-sm sg-transition-colors hover:sg-border-slate-400 dark:hover:sg-border-stone-500 sg-focus:outline-none sg-focus:ring-2 sg-focus:ring-blue-500 sg-focus:border-blue-500';
-  loInput.type = 'number';
-  loInput.value = lo;
-  loInput.step = '0.1';
-  if (presentationMode === 'table') {
-    loInput.style.flex = '1';
-  } else {
-    loInput.style.width = '60px';
-  }
-  loInput.disabled = !useLo;
-  loInput.setAttribute('aria-label', 'Lower bound value');
-  
-  loGroup.appendChild(loCheckbox);
-  if (presentationMode === 'sentence') {
-    loGroup.appendChild(loInput);
-    loGroup.appendChild(loLabel);
-  } else {
-    loGroup.appendChild(loLabel);
-    loGroup.appendChild(loInput);
-  }
-  boundsContainer.appendChild(loGroup);
-  
-  if (presentationMode === 'sentence') {
-    const andSpan = document.createElement('span');
-    andSpan.textContent = ' and ';
-    andSpan.style.margin = '0 0.5rem';
-    boundsContainer.appendChild(andSpan);
-  }
-  
-  // Upper bound
-  const hiGroup = document.createElement('div');
-  hiGroup.style.display = presentationMode === 'sentence' ? 'inline-flex' : 'flex';
-  hiGroup.style.alignItems = 'center';
-  hiGroup.style.gap = '0.5rem';
-  
-  const hiCheckbox = document.createElement('input');
-  hiCheckbox.type = 'checkbox';
-  hiCheckbox.checked = useHi;
-  hiCheckbox.setAttribute('aria-label', 'Use upper bound');
-  
-  const hiLabel = document.createElement('label');
-  hiLabel.textContent = 'Upper bound:';
-  hiLabel.style.minWidth = '100px';
-  
-  const hiInput = document.createElement('input');
-  hiInput.className = 'sg-px-3 sg-py-2 sg-text-sm sg-border sg-border-slate-300 dark:sg-border-stone-700 sg-rounded-md sg-bg-white dark:sg-bg-stone-900 sg-text-slate-900 dark:sg-text-stone-100 sg-shadow-sm sg-transition-colors hover:sg-border-slate-400 dark:hover:sg-border-stone-500 sg-focus:outline-none sg-focus:ring-2 sg-focus:ring-blue-500 sg-focus:border-blue-500';
-  hiInput.type = 'number';
-  hiInput.value = hi;
-  hiInput.step = '0.1';
-  hiInput.style.flex = '1';
-  hiInput.disabled = !useHi;
-  hiInput.setAttribute('aria-label', 'Upper bound value');
-  
-  hiGroup.appendChild(hiCheckbox);
-  hiGroup.appendChild(hiLabel);
-  hiGroup.appendChild(hiInput);
-  boundsContainer.appendChild(hiGroup);
-  
-  container.appendChild(boundsContainer);
+  sentence.append(
+    words('If X has a'), distSelect, words('distribution with'), paramSpan,
+    words('the chance that'), together(wrapped('X ≥', loCheck, true), loBox),
+    together(wrapped('and X ≤', hiCheck, true), hiBox), together(words('is'), result), expect,
+  );
 
-  if (presentationMode === 'sentence') {
-    const isSpan = document.createElement('span');
-    isSpan.textContent = ' is ';
-    container.appendChild(isSpan);
-  }
-
-  // Results container
-  const resultsContainer = document.createElement(presentationMode === 'table' ? 'div' : 'span');
-  if (presentationMode === 'table') {
-    resultsContainer.style.padding = '1rem';
-    resultsContainer.style.background = 'var(--widget-bg-secondary)';
-    resultsContainer.style.borderRadius = '4px';
-    resultsContainer.style.fontSize = '1rem';
-  } else {
-    resultsContainer.style.display = 'inline';
-    resultsContainer.style.fontSize = '1rem';
-  }
-  resultsContainer.setAttribute('data-testid', 'results-container');
-  announceChanges(resultsContainer);
-  
-  const probResult = document.createElement(presentationMode === 'table' ? 'div' : 'span');
-  if (presentationMode === 'table') {
-    probResult.style.marginBottom = '0.75rem';
-    probResult.style.fontSize = '1.125rem';
-    probResult.style.fontWeight = 'bold';
-  } else {
-    probResult.style.display = 'inline';
-    probResult.style.fontWeight = 'bold';
-  }
-  probResult.setAttribute('data-testid', 'prob-result');
-  
-  const evResult = document.createElement(presentationMode === 'table' ? 'div' : 'span');
-  if (presentationMode === 'table') {
-    evResult.style.marginBottom = '0.5rem';
-  } else {
-    evResult.style.display = 'inline';
-    evResult.style.marginLeft = '0.5rem';
-  }
-  evResult.setAttribute('data-testid', 'ev-result');
-  
-  const seResult = document.createElement(presentationMode === 'table' ? 'div' : 'span');
-  if (presentationMode === 'table') {
-    seResult.style.marginBottom = '0';
-  } else {
-    seResult.style.display = 'inline';
-    seResult.style.marginLeft = '0.5rem';
-  }
-  seResult.setAttribute('data-testid', 'se-result');
-  
-  resultsContainer.appendChild(probResult);
-  resultsContainer.appendChild(evResult);
-  resultsContainer.appendChild(seResult);
-  container.appendChild(resultsContainer);
-
-  // Function to render parameter inputs
-  function renderParams() {
-    paramsContainer.innerHTML = '';
-    
-    const paramInputs = {};
-    
-    DISTRIBUTIONS[distribution].params.forEach((paramDef, index) => {
-      const group = document.createElement('div');
-      
-      if (presentationMode === 'table') {
-        group.style.marginBottom = '0.75rem';
-      } else {
-        group.style.display = 'inline-flex';
-        group.style.alignItems = 'center';
-        if (index > 0) {
-          group.style.marginLeft = '0.5rem';
-        }
-      }
-      
-      const label = document.createElement('label');
-      label.className = 'sg-text-sm sg-font-medium sg-text-slate-700 dark:sg-text-stone-300';
-      if (presentationMode === 'table') {
-        label.textContent = paramDef.label;
-        label.style.display = 'block';
-        label.style.marginBottom = '0.25rem';
-      } else {
-        label.textContent = paramDef.name + ' = ';
-        label.style.display = 'inline';
-        label.style.marginRight = '0.25rem';
-        label.style.fontWeight = 'normal';
-      }
-      
-      const input = document.createElement('input');
-      input.className = 'sg-px-3 sg-py-2 sg-text-sm sg-border sg-border-slate-300 dark:sg-border-stone-700 sg-rounded-md sg-bg-white dark:sg-bg-stone-900 sg-text-slate-900 dark:sg-text-stone-100 sg-shadow-sm sg-transition-colors hover:sg-border-slate-400 dark:hover:sg-border-stone-500 sg-focus:outline-none sg-focus:ring-2 sg-focus:ring-blue-500 sg-focus:border-blue-500';
-      input.type = paramDef.type;
-      input.value = params[paramDef.name] || paramDef.default;
-      input.step = paramDef.step || '1';
-      if (paramDef.min !== undefined) input.min = paramDef.min;
-      if (paramDef.max !== undefined) input.max = paramDef.max;
-      
-      if (presentationMode === 'table') {
-        input.style.width = '100%';
-      } else {
-        input.style.width = '60px';
-      }
-      
-      input.setAttribute('aria-label', paramDef.label);
-      input.setAttribute('data-param', paramDef.name);
-      
-      input.addEventListener('input', () => {
-        const value = parseFloat(input.value);
-        if (!isNaN(value)) {
-          params[paramDef.name] = value;
-          updateResults();
-        }
+  function showParams() {
+    paramSpan.replaceChildren();
+    current.params.forEach(([key, label]) => {
+      const input = box(`param-${key}`, paramText[key] ?? '', '5rem');
+      input.addEventListener('change', () => {
+        paramText[key] = input.value;
+        model.set('params', { ...paramText });
+        save();
+        calculate();
       });
-      
-      group.appendChild(label);
-      group.appendChild(input);
-      
-      if (presentationMode === 'sentence' && index < DISTRIBUTIONS[distribution].params.length - 1) {
-        const comma = document.createElement('span');
-        comma.textContent = ',';
-        group.appendChild(comma);
-      }
-      
-      paramsContainer.appendChild(group);
-      
-      paramInputs[paramDef.name] = input;
+      // Each parameter is followed by a comma, as in the original
+      const group = document.createElement('span');
+      group.className = 'sg-inline-flex sg-items-center';
+      group.append(wrapped(`${label} =`, input), words(','));
+      paramSpan.appendChild(group);
     });
-    
-    return paramInputs;
+    linkLabels(el);
   }
 
-  // Function to update results
-  function updateResults() {
-    const dist = DISTRIBUTIONS[distribution];
-    
-    // Update bound inputs for discrete distributions
-    if (dist.discrete) {
-      loInput.step = '1';
-      hiInput.step = '1';
-    } else {
-      loInput.step = '0.1';
-      hiInput.step = '0.1';
-    }
-    
-    const prob = calculateProbability(distribution, params, useLo, lo, useHi, hi);
-    const ev = dist.ev(params);
-    const se = dist.se(params);
-    
-    // Format probability display
-    const loStr = useLo ? (dist.discrete ? Math.round(lo).toString() : lo.toFixed(2)) : '-∞';
-    const hiStr = useHi ? (dist.discrete ? Math.round(hi).toString() : hi.toFixed(2)) : '+∞';
-    
-    if (presentationMode === 'table') {
-      probResult.innerHTML = `<strong>P(${loStr} ≤ X ≤ ${hiStr}) = ${prob.toFixed(4)}</strong> (${(prob * 100).toFixed(2)}%)`;
-      evResult.innerHTML = `<strong>Expected Value:</strong> ${ev.toFixed(4)}`;
-      seResult.innerHTML = `<strong>Standard Error:</strong> ${se.toFixed(4)}`;
-    } else {
-      probResult.innerHTML = `${prob.toFixed(4)} (${(prob * 100).toFixed(2)}%).`;
-      evResult.innerHTML = `E(X) = ${ev.toFixed(4)},`;
-      seResult.innerHTML = `SE(X) = ${se.toFixed(4)}.`;
-    }
+  function values() {
+    const v = {};
+    for (const [key] of current.params) v[key] = parseValue(paramText[key], { percent: PROBABILITIES.has(key) });
+    return v;
   }
 
-  // Initial render
-  let paramInputs = renderParams();
-  updateResults();
-  
-  // Append container to el
-  linkLabels(container);
-  el.appendChild(container);
+  function calculate() {
+    const lo = loCheck.checked ? parseValue(loBox.value) : null;
+    const hi = hiCheck.checked ? parseValue(hiBox.value) : null;
+    const params = values();
+    // Nothing to report until a limit is checked and the parameters make sense
+    const p = (lo === null && hi === null) || Number.isNaN(lo) || Number.isNaN(hi)
+      ? NaN : chance(current, params, lo, hi);
+    result.textContent = Number.isNaN(p) ? '' : `${(100 * p).toFixed(digits - 3)}%`;
+    const known = current.valid(params);
+    expect.textContent = known
+      ? `E(X) = ${formatFixed(current.ev(params), paramDigits)}; SE(X) = ${formatFixed(current.se(params), paramDigits)}`
+      : '';
+  }
 
-  // Event listeners
   distSelect.addEventListener('change', () => {
-    distribution = distSelect.value;
-    
-    // Reset params to defaults for new distribution
-    params = {};
-    DISTRIBUTIONS[distribution].params.forEach(p => {
-      params[p.name] = p.default;
+    current = offered.find((d) => d.value === distSelect.value);
+    model.set('distribution', current.value);
+    save();
+    showParams();
+    calculate();
+  });
+  for (const [c, b, useKey, key] of [[loCheck, loBox, 'use_lo', 'lo'], [hiCheck, hiBox, 'use_hi', 'hi']]) {
+    c.addEventListener('change', () => { model.set(useKey, c.checked); save(); calculate(); });
+    b.addEventListener('change', () => {
+      const v = parseValue(b.value);
+      if (!Number.isNaN(v)) { model.set(key, v); save(); }
+      calculate();
     });
-    
-    paramInputs = renderParams();
-    updateResults();
-  });
+  }
 
-  loCheckbox.addEventListener('change', () => {
-    useLo = loCheckbox.checked;
-    loInput.disabled = !useLo;
-    updateResults();
-  });
+  showParams();
+  calculate();
 
-  loInput.addEventListener('input', () => {
-    const value = parseFloat(loInput.value);
-    if (!isNaN(value)) {
-      lo = value;
-      updateResults();
-    }
-  });
-
-  hiCheckbox.addEventListener('change', () => {
-    useHi = hiCheckbox.checked;
-    hiInput.disabled = !useHi;
-    updateResults();
-  });
-
-  hiInput.addEventListener('input', () => {
-    const value = parseFloat(hiInput.value);
-    if (!isNaN(value)) {
-      hi = value;
-      updateResults();
-    }
-  });
-
-  // No cleanup needed (no ResizeObserver or other resources)
-  return () => {
-    cleanupDarkMode();};
+  return () => cleanupDarkMode();
 }
 
 export default { render };

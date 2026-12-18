@@ -1,404 +1,157 @@
 /**
- * Tests for stats-calc widget
+ * Tests for the statistics calculator, against SticiGui's statCalc
+ * (Java/sticigui.js).
  */
 
-import { describe, test, expect, beforeEach } from 'vitest';
-import { render } from '../../widgets/stats-calc/widget.mjs';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import {
+  render, DEFAULT_KEYS, FULL_KEYS, factorial, combinations, permutations, binary, unary,
+} from '../../widgets/stats-calc/widget.mjs';
 
-// Mock model interface
-function createMockModel(state = {}) {
-  return {
-    get(key) {
-      return state[key];
+describe('the arithmetic', () => {
+  it('factorials, combinations and permutations', () => {
+    expect(factorial(0)).toBe(1);
+    expect(factorial(10)).toBe(3628800);
+    expect(factorial(171)).toBe(Infinity);
+    expect(factorial(2.5)).toBeNaN();
+    expect(factorial(-1)).toBeNaN();
+    expect(combinations(52, 5)).toBe(2598960);
+    expect(combinations(5, 7)).toBe(0);
+    expect(combinations(60, 30)).toBe(118264581564861424);
+    expect(permutations(10, 3)).toBe(720);
+    expect(permutations(4.5, 2)).toBeNaN();
+  });
+
+  it('powers and logarithms', () => {
+    // The original's x^y was 2 XOR 10 = 8
+    expect(binary(2, 'x^y', 10)).toBe(1024);
+    expect(binary(8, 'log_y(x)', 2)).toBeCloseTo(3, 12);
+    expect(unary('log(x)', Math.E)).toBeCloseTo(1, 12);
+    expect(unary('ln(x)', Math.E)).toBeCloseTo(1, 12);
+    expect(unary('log10(x)', 1000)).toBeCloseTo(3, 12);
+    expect(unary('exp(x)', 0)).toBe(1);
+  });
+});
+
+describe('Statistics calculator', () => {
+  let container;
+  let state;
+  const q = (id) => container.querySelector(`[data-testid="${id}"]`);
+  const display = () => q('display').value;
+  const mount = (settings) => {
+    state = { ...settings };
+    return render({ model: { get: (k) => state[k], set: (k, v) => { state[k] = v; }, save_changes() {} }, el: container });
+  };
+  // Press keys by their labels: press('1', '2', '+', '3', '=')
+  const press = (...labels) => {
+    for (const label of labels) {
+      const b = container.querySelector(`button[data-key="${CSS.escape(label)}"]`);
+      expect(b, label).not.toBeNull();
+      b.click();
     }
   };
-}
-
-describe('stats-calc widget', () => {
-  let container;
 
   beforeEach(() => {
     container = document.createElement('div');
     document.body.appendChild(container);
   });
-
-  test('renders with default state', () => {
-    const model = createMockModel({
-      title: 'Statistics Calculator',
-      display: '0',
-      memory: null
-    });
-
-    const cleanup = render({ model, el: container });
-
-    // Check title
-    const title = container.querySelector('h3');
-    expect(title).toBeTruthy();
-    expect(title.textContent).toContain('Statistics Calculator');
-
-    // Check display
-    const display = container.querySelector('[data-testid="display"]');
-    expect(display).toBeTruthy();
-    expect(display.textContent).toBe('0');
-
-    cleanup();
+  afterEach(() => {
+    document.body.removeChild(container);
   });
 
-  test('performs basic addition', () => {
-    const model = createMockModel({ display: '0' });
-    const cleanup = render({ model, el: container });
-
-    const display = container.querySelector('[data-testid="display"]');
-    
-    // Click 2 + 3 =
-    const button2 = container.querySelector('button[data-key="2"]');
-    const buttonPlus = container.querySelector('button[data-key="+"]');
-    const button3 = container.querySelector('button[data-key="3"]');
-    const buttonEquals = container.querySelector('button[data-key="="]');
-
-    button2.click();
-    expect(display.textContent).toBe('2');
-    
-    buttonPlus.click();
-    button3.click();
-    expect(display.textContent).toBe('3');
-    
-    buttonEquals.click();
-    expect(display.textContent).toBe('5');
-
-    cleanup();
+  it('has the original\'s keypad by default', () => {
+    mount({});
+    expect([...container.querySelectorAll('button')].map((b) => b.dataset.key)).toEqual(DEFAULT_KEYS.flat().map((k) => k[0]));
+    expect(display()).toBe('0');
   });
 
-  test('performs basic subtraction', () => {
-    const model = createMockModel({ display: '0' });
-    const cleanup = render({ model, el: container });
-
-    const display = container.querySelector('[data-testid="display"]');
-    
-    // Click 7 - 2 =
-    const button7 = container.querySelector('button[data-key="7"]');
-    const buttonMinus = container.querySelector('button[data-key="−"]');
-    const button2 = container.querySelector('button[data-key="2"]');
-    const buttonEquals = container.querySelector('button[data-key="="]');
-
-    button7.click();
-    buttonMinus.click();
-    button2.click();
-    buttonEquals.click();
-    
-    expect(display.textContent).toBe('5');
-
-    cleanup();
+  it('takes the keys a page gives', () => {
+    mount({ keys: FULL_KEYS, buttonsPerRow: 6 });
+    expect(container.querySelectorAll('button')).toHaveLength(30);
+    press('2', 'x^y', '1', '0', '=');
+    expect(display()).toBe('1024');
   });
 
-  test('performs basic multiplication', () => {
-    const model = createMockModel({ display: '0' });
-    const cleanup = render({ model, el: container });
-
-    const display = container.querySelector('[data-testid="display"]');
-    
-    // Click 3 × 4 =
-    const button3 = container.querySelector('button[data-key="3"]');
-    const buttonMult = container.querySelector('button[data-key="×"]');
-    const button4 = container.querySelector('button[data-key="4"]');
-    const buttonEquals = container.querySelector('button[data-key="="]');
-
-    button3.click();
-    buttonMult.click();
-    button4.click();
-    buttonEquals.click();
-    
-    expect(display.textContent).toBe('12');
-
-    cleanup();
+  it('computes x op y: x, the operation, y, then "="', () => {
+    mount({});
+    press('1', '2', '/');
+    expect(display()).toBe('?');
+    press('4', '=');
+    expect(display()).toBe('3');
+    expect(q('announcement').textContent).toBe('3');
+    expect(state.display).toBe('3');
   });
 
-  test('performs basic division', () => {
-    const model = createMockModel({ display: '0' });
-    const cleanup = render({ model, el: container });
-
-    const display = container.querySelector('[data-testid="display"]');
-    
-    // Click 8 ÷ 2 =
-    const button8 = container.querySelector('button[data-key="8"]');
-    const buttonDiv = container.querySelector('button[data-key="÷"]');
-    const button2 = container.querySelector('button[data-key="2"]');
-    const buttonEquals = container.querySelector('button[data-key="="]');
-
-    button8.click();
-    buttonDiv.click();
-    button2.click();
-    buttonEquals.click();
-    
-    expect(display.textContent).toBe('4');
-
-    cleanup();
+  it('chains operations as the original did', () => {
+    mount({});
+    press('2', '+', '3', '*');
+    expect(display()).toBe('5');
+    press('4', '=');
+    expect(display()).toBe('20');
   });
 
-  test('handles decimal input', () => {
-    const model = createMockModel({ display: '0' });
-    const cleanup = render({ model, el: container });
-
-    const display = container.querySelector('[data-testid="display"]');
-    
-    const button1 = container.querySelector('button[data-key="1"]');
-    const buttonDecimal = container.querySelector('button[data-key="."]');
-    const button5 = container.querySelector('button[data-key="5"]');
-
-    button1.click();
-    buttonDecimal.click();
-    button5.click();
-    
-    expect(display.textContent).toBe('1.5');
-
-    cleanup();
+  it('starts a new number after a result', () => {
+    // The original appended digits to the result
+    mount({});
+    press('2', '+', '3', '=', '7');
+    expect(display()).toBe('7');
   });
 
-  test('performs square operation', () => {
-    const model = createMockModel({ display: '0' });
-    const cleanup = render({ model, el: container });
-
-    const display = container.querySelector('[data-testid="display"]');
-    
-    const button5 = container.querySelector('button[data-key="5"]');
-    const buttonSquare = container.querySelector('button[data-key="x²"]');
-
-    button5.click();
-    buttonSquare.click();
-    
-    expect(display.textContent).toBe('25');
-
-    cleanup();
+  it('combinations, permutations and factorials', () => {
+    mount({});
+    press('5', '2', 'nCk', '5', '=');
+    expect(display()).toBe('2598960');
+    press('C', '1', '0', 'nPk', '3', '=');
+    expect(display()).toBe('720');
+    press('C', '6', '!');
+    expect(display()).toBe('720');
   });
 
-  test('performs square root operation', () => {
-    const model = createMockModel({ display: '0' });
-    const cleanup = render({ model, el: container });
-
-    const display = container.querySelector('[data-testid="display"]');
-    
-    const button9 = container.querySelector('button[data-key="9"]');
-    const buttonSqrt = container.querySelector('button[data-key="√x"]');
-
-    button9.click();
-    buttonSqrt.click();
-    
-    expect(display.textContent).toBe('3');
-
-    cleanup();
+  it('decimals, signs, squares, roots and reciprocals', () => {
+    mount({});
+    press('.', '5');
+    expect(display()).toBe('0.5');
+    press('1/x');
+    expect(display()).toBe('2');
+    press('x^2');
+    expect(display()).toBe('4');
+    press('Sqrt', '+/-');
+    expect(display()).toBe('-2');
+    press('C', '0', '0', '7');
+    expect(display()).toBe('7');
   });
 
-  test('performs inverse operation', () => {
-    const model = createMockModel({ display: '0' });
-    const cleanup = render({ model, el: container });
-
-    const display = container.querySelector('[data-testid="display"]');
-    
-    const button2 = container.querySelector('button[data-key="2"]');
-    const buttonInv = container.querySelector('button[data-key="1/x"]');
-
-    button2.click();
-    buttonInv.click();
-    
-    expect(parseFloat(display.textContent)).toBeCloseTo(0.5);
-
-    cleanup();
+  it('clears the entry, or everything', () => {
+    mount({});
+    press('9', '-', '4', 'CE', '1', '=');
+    expect(display()).toBe('8');
+    press('9', '-', 'C', '4', '=');
+    expect(display()).toBe('4');
   });
 
-  test('calculates nCk (combinations)', () => {
-    const model = createMockModel({ display: '0' });
-    const cleanup = render({ model, el: container });
-
-    const display = container.querySelector('[data-testid="display"]');
-    
-    // 5 nCk 2 = 10
-    const button5 = container.querySelector('button[data-key="5"]');
-    const buttonNCk = container.querySelector('button[data-key="nCk"]');
-    const button2 = container.querySelector('button[data-key="2"]');
-    const buttonEquals = container.querySelector('button[data-key="="]');
-
-    button5.click();
-    buttonNCk.click();
-    button2.click();
-    buttonEquals.click();
-    
-    expect(display.textContent).toBe('10');
-
-    cleanup();
+  it('reads numbers typed in the display; Enter is "="', () => {
+    mount({});
+    const box = q('display');
+    box.value = '0.0532';
+    box.dispatchEvent(new Event('input'));
+    press('*');
+    box.value = '1000';
+    box.dispatchEvent(new Event('input'));
+    box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(display()).toBe('53.2');
   });
 
-  test('calculates nPk (permutations)', () => {
-    const model = createMockModel({ display: '0' });
-    const cleanup = render({ model, el: container });
-
-    const display = container.querySelector('[data-testid="display"]');
-    
-    // 5 nPk 2 = 20
-    const button5 = container.querySelector('button[data-key="5"]');
-    const buttonNPk = container.querySelector('button[data-key="nPk"]');
-    const button2 = container.querySelector('button[data-key="2"]');
-    const buttonEquals = container.querySelector('button[data-key="="]');
-
-    button5.click();
-    buttonNPk.click();
-    button2.click();
-    buttonEquals.click();
-    
-    expect(display.textContent).toBe('20');
-
-    cleanup();
+  it('gives a random number between 0 and 1', () => {
+    mount({ keys: FULL_KEYS });
+    press('U[0,1]');
+    const u = Number(display());
+    expect(u).toBeGreaterThanOrEqual(0);
+    expect(u).toBeLessThan(1);
   });
 
-  test('inserts pi constant', () => {
-    const model = createMockModel({ display: '0' });
-    const cleanup = render({ model, el: container });
-
-    const display = container.querySelector('[data-testid="display"]');
-    
-    const buttonPi = container.querySelector('button[data-key="π"]');
-    buttonPi.click();
-    
-    expect(parseFloat(display.textContent)).toBeCloseTo(Math.PI);
-
-    cleanup();
-  });
-
-  test('generates random number', () => {
-    const model = createMockModel({ display: '0' });
-    const cleanup = render({ model, el: container });
-
-    const display = container.querySelector('[data-testid="display"]');
-    
-    const buttonRandom = container.querySelector('button[data-key="U[0,1]"]');
-    buttonRandom.click();
-    
-    const value = parseFloat(display.textContent);
-    expect(value).toBeGreaterThanOrEqual(0);
-    expect(value).toBeLessThan(1);
-
-    cleanup();
-  });
-
-  test('performs logarithm base 10', () => {
-    const model = createMockModel({ display: '0' });
-    const cleanup = render({ model, el: container });
-
-    const display = container.querySelector('[data-testid="display"]');
-    
-    const button1 = container.querySelector('button[data-key="1"]');
-    const button0 = container.querySelector('button[data-key="0"]');
-    const buttonLog = container.querySelector('button[data-key="log"]');
-
-    button1.click();
-    button0.click();
-    buttonLog.click();
-    
-    expect(parseFloat(display.textContent)).toBeCloseTo(1);
-
-    cleanup();
-  });
-
-  test('performs natural logarithm', () => {
-    const model = createMockModel({ display: '0' });
-    const cleanup = render({ model, el: container });
-
-    const display = container.querySelector('[data-testid="display"]');
-    
-    const button1 = container.querySelector('button[data-key="1"]');
-    const buttonLn = container.querySelector('button[data-key="ln"]');
-
-    button1.click();
-    buttonLn.click();
-    
-    expect(parseFloat(display.textContent)).toBeCloseTo(0);
-
-    cleanup();
-  });
-
-  test('performs exponential', () => {
-    const model = createMockModel({ display: '0' });
-    const cleanup = render({ model, el: container });
-
-    const display = container.querySelector('[data-testid="display"]');
-    
-    const button0 = container.querySelector('button[data-key="0"]');
-    const buttonExp = container.querySelector('button[data-key="eˣ"]');
-
-    button0.click();
-    buttonExp.click();
-    
-    expect(parseFloat(display.textContent)).toBeCloseTo(1);
-
-    cleanup();
-  });
-
-  test('clears display', () => {
-    const model = createMockModel({ display: '0' });
-    const cleanup = render({ model, el: container });
-
-    const display = container.querySelector('[data-testid="display"]');
-    
-    const button5 = container.querySelector('button[data-key="5"]');
-    const buttonClear = container.querySelector('button[data-key="C"]');
-
-    button5.click();
-    expect(display.textContent).toBe('5');
-    
-    buttonClear.click();
-    expect(display.textContent).toBe('0');
-
-    cleanup();
-  });
-
-  test('negates number', () => {
-    const model = createMockModel({ display: '0' });
-    const cleanup = render({ model, el: container });
-
-    const display = container.querySelector('[data-testid="display"]');
-    
-    const button5 = container.querySelector('button[data-key="5"]');
-    const buttonNegate = container.querySelector('button[data-key="±"]');
-
-    button5.click();
-    buttonNegate.click();
-    
-    expect(display.textContent).toBe('-5');
-
-    cleanup();
-  });
-
-  test('has all required buttons', () => {
-    const model = createMockModel({ display: '0' });
-    const cleanup = render({ model, el: container });
-
-    // Basic operations
-    expect(container.querySelector('button[data-key="+"]')).toBeTruthy();
-    expect(container.querySelector('button[data-key="−"]')).toBeTruthy();
-    expect(container.querySelector('button[data-key="×"]')).toBeTruthy();
-    expect(container.querySelector('button[data-key="÷"]')).toBeTruthy();
-    expect(container.querySelector('button[data-key="="]')).toBeTruthy();
-
-    // Scientific functions
-    expect(container.querySelector('button[data-key="x²"]')).toBeTruthy();
-    expect(container.querySelector('button[data-key="√x"]')).toBeTruthy();
-    expect(container.querySelector('button[data-key="1/x"]')).toBeTruthy();
-    expect(container.querySelector('button[data-key="log"]')).toBeTruthy();
-    expect(container.querySelector('button[data-key="ln"]')).toBeTruthy();
-    expect(container.querySelector('button[data-key="eˣ"]')).toBeTruthy();
-
-    // Trig functions
-    expect(container.querySelector('button[data-key="sin"]')).toBeTruthy();
-    expect(container.querySelector('button[data-key="cos"]')).toBeTruthy();
-    expect(container.querySelector('button[data-key="tan"]')).toBeTruthy();
-
-    // Statistical functions
-    expect(container.querySelector('button[data-key="nCk"]')).toBeTruthy();
-    expect(container.querySelector('button[data-key="nPk"]')).toBeTruthy();
-    expect(container.querySelector('button[data-key="U[0,1]"]')).toBeTruthy();
-
-    // Constants
-    expect(container.querySelector('button[data-key="π"]')).toBeTruthy();
-
-    cleanup();
+  it('names every key for screen readers', () => {
+    mount({ keys: FULL_KEYS });
+    for (const b of container.querySelectorAll('button')) expect(b.getAttribute('aria-label')).toBeTruthy();
+    expect(container.querySelector('button[data-key="nCk"]').getAttribute('aria-label')).toBe('n choose k');
   });
 });

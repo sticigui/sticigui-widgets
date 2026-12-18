@@ -78,7 +78,7 @@ Probability visualization with two or three draggable sets.
 
 :::{card} Probability Calculator
 :link: prob-calc.md
-Compute probabilities and quantiles for common distributions.
+The chance that a random variable is in a range, for nine distributions.
 :::
 
 ::::
@@ -100,7 +100,7 @@ Convergence of sample proportion to true probability.
 
 :::{card} Statistics Calculator
 :link: stats-calc.md
-Scientific calculator with combinatorics and statistical functions.
+A calculator with combinations, permutations and factorials.
 :::
 
 ::::

@@ -163,6 +163,9 @@ Where the port had to choose, it follows the original SticiGui JavaScript, which
   endpoints, degrees of freedom for t and chi-square, the original's plotted ranges, and
   no vertical axis. A menu of distributions and the normal's mean and SD are the port's,
   off by default.
+- **Calculators** follow the original's distCalc and statCalc: one sentence with the
+  distributions a page lists, and a keypad laid out by the page's `keys`. Geometric and
+  negative binomial X count draws, as in the textbook.
 - **Percentiles** are the textbook's (the original's `percentile()`): the smallest value
   with at least p% of the list at or below it.
 - **Sampling-dist** follows the original's Stici_SampleDist: sum, mean, t, S² and

@@ -1,350 +1,186 @@
 /**
- * Tests for prob-calc widget
+ * Tests for the probability calculator, against SticiGui's distCalc
+ * (Java/sticigui.js) and the textbook's definitions.
  */
 
-import { describe, test, expect, beforeEach } from 'vitest';
-import { render } from '../../widgets/prob-calc/widget.mjs';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { render, DISTRIBUTIONS, chance, parseValue } from '../../widgets/prob-calc/widget.mjs';
 
-// Mock model interface. Most tests exercise the labelled 'table' layout;
-// pass mode: 'sentence' (the widget default) to test the sentence layout.
-function createMockModel(state = {}) {
-  state = { mode: 'table', ...state };
-  return {
-    get(key) {
-      return state[key];
-    }
-  };
-}
+const dist = (v) => DISTRIBUTIONS.find((d) => d.value === v);
+const choose = (n, k) => {
+  let c = 1;
+  for (let i = 1; i <= k; i++) c = (c * (n - k + i)) / i;
+  return c;
+};
+const sum = (from, to, f) => {
+  let s = 0;
+  for (let k = from; k <= to; k++) s += f(k);
+  return s;
+};
+const factorial = (k) => (k <= 1 ? 1 : k * factorial(k - 1));
 
-describe('prob-calc widget', () => {
+describe('chance', () => {
+  it('binomial: P(3 <= X <= 5) for n = 10, p = 0.5', () => {
+    expect(chance(dist('binomial'), { n: 10, p: 0.5 }, 3, 5)).toBeCloseTo(sum(3, 5, (k) => choose(10, k)) / 1024, 12);
+  });
+
+  it('counts the whole numbers between limits that are not whole', () => {
+    const b = dist('binomial');
+    expect(chance(b, { n: 10, p: 0.5 }, 2.5, 5.5)).toBeCloseTo(chance(b, { n: 10, p: 0.5 }, 3, 5), 12);
+    // The original's geometric gave NaN here
+    expect(chance(dist('geometric'), { p: 0.5 }, 1.5, null)).toBeCloseTo(0.5, 12);
+  });
+
+  it('geometric counts draws up to the first success', () => {
+    expect(chance(dist('geometric'), { p: 0.25 }, 1, 1)).toBeCloseTo(0.25, 12);
+    expect(chance(dist('geometric'), { p: 0.25 }, 3, 3)).toBeCloseTo(0.75 ** 2 * 0.25, 12);
+    expect(chance(dist('geometric'), { p: 0.25 }, null, 0)).toBe(0);
+  });
+
+  it('negative binomial counts draws up to the rth success, as the textbook does', () => {
+    // P(X = k) = C(k-1, r-1) p^r (1-p)^(k-r)
+    const pmf = (k) => choose(k - 1, 1) * 0.3 ** 2 * 0.7 ** (k - 2);
+    expect(chance(dist('negative_binomial'), { p: 0.3, r: 2 }, 2, 6)).toBeCloseTo(sum(2, 6, pmf), 12);
+    expect(chance(dist('negative_binomial'), { p: 0.3, r: 2 }, null, 1)).toBe(0);
+    // r = 1 is the geometric
+    expect(chance(dist('negative_binomial'), { p: 0.4, r: 1 }, 2, 4))
+      .toBeCloseTo(chance(dist('geometric'), { p: 0.4 }, 2, 4), 12);
+  });
+
+  it('hypergeometric: G of N tickets are "1", n drawn without replacement', () => {
+    const pmf = (k) => (choose(4, k) * choose(6, 3 - k)) / choose(10, 3);
+    expect(chance(dist('hypergeometric'), { N: 10, G: 4, n: 3 }, 1, 2)).toBeCloseTo(pmf(1) + pmf(2), 12);
+    expect(chance(dist('hypergeometric'), { N: 10, G: 4, n: 3 }, 0, null)).toBeCloseTo(1, 12);
+  });
+
+  it('Poisson: the lower limit is included, and the cdf is right', () => {
+    // The original left X = lo out, and divided each term by k! for m!
+    const pmf = (k) => Math.exp(-2) * 2 ** k / factorial(k);
+    expect(chance(dist('poisson'), { mean: 2 }, 1, 3)).toBeCloseTo(pmf(1) + pmf(2) + pmf(3), 12);
+  });
+
+  it('exponential has no chance below 0', () => {
+    expect(chance(dist('exponential'), { mean: 2 }, -5, 2)).toBeCloseTo(1 - Math.exp(-1), 12);
+  });
+
+  it('continuous distributions', () => {
+    expect(chance(dist('normal'), { mean: 100, SD: 15 }, 85, 115)).toBeCloseTo(0.682689, 6);
+    expect(chance(dist('t'), { df: 3 }, -3.182446, 3.182446)).toBeCloseTo(0.95, 6);
+    expect(chance(dist('chi_square'), { df: 4 }, 9.487729, null)).toBeCloseTo(0.05, 6);
+  });
+
+  it('is 0 for reversed limits and NaN for parameters that make no sense', () => {
+    expect(chance(dist('normal'), { mean: 0, SD: 1 }, 2, 1)).toBe(0);
+    expect(chance(dist('binomial'), { n: 10, p: 1.5 }, 0, 5)).toBeNaN();
+    expect(chance(dist('binomial'), { n: 2.5, p: 0.5 }, 0, 5)).toBeNaN();
+    expect(chance(dist('hypergeometric'), { N: 10, G: 11, n: 3 }, 0, 5)).toBeNaN();
+    expect(chance(dist('normal'), { mean: 0, SD: 0 }, 0, 5)).toBeNaN();
+  });
+});
+
+describe('parseValue', () => {
+  it('reads numbers, commas and percentages as the original did', () => {
+    expect(parseValue('1,000')).toBe(1000);
+    expect(parseValue(' 0.25 ')).toBe(0.25);
+    expect(parseValue('50%', { percent: true })).toBe(0.5);
+    expect(parseValue('')).toBeNaN();
+    expect(parseValue('abc')).toBeNaN();
+  });
+});
+
+describe('Probability calculator', () => {
   let container;
+  let state;
+  const q = (id) => container.querySelector(`[data-testid="${id}"]`);
+  const mount = (settings) => {
+    state = { ...settings };
+    return render({ model: { get: (k) => state[k], set: (k, v) => { state[k] = v; }, save_changes() {} }, el: container });
+  };
+  const type = (id, v) => {
+    const box = q(id);
+    box.value = String(v);
+    box.dispatchEvent(new Event('change'));
+  };
+  const tick = (id, on = true) => {
+    const c = q(id);
+    c.checked = on;
+    c.dispatchEvent(new Event('change'));
+  };
 
   beforeEach(() => {
     container = document.createElement('div');
     document.body.appendChild(container);
   });
-
-  test('renders with default normal distribution', () => {
-    const model = createMockModel({
-      title: 'Probability Calculator',
-      distribution: 'normal',
-      params: { mean: 0, sd: 1 },
-      use_lo: true,
-      lo: -1,
-      use_hi: true,
-      hi: 1
-    });
-
-    const cleanup = render({ model, el: container });
-
-    // Check title
-    const title = container.querySelector('h3');
-    expect(title).toBeTruthy();
-    expect(title.textContent).toContain('Probability Calculator');
-
-    // Check distribution selector
-    const select = container.querySelector('select[aria-label="Distribution"]');
-    expect(select).toBeTruthy();
-    expect(select.value).toBe('normal');
-
-    // Check results are displayed
-    const probResult = container.querySelector('[data-testid="prob-result"]');
-    const evResult = container.querySelector('[data-testid="ev-result"]');
-    const seResult = container.querySelector('[data-testid="se-result"]');
-    
-    expect(probResult).toBeTruthy();
-    expect(evResult).toBeTruthy();
-    expect(seResult).toBeTruthy();
-
-    cleanup();
+  afterEach(() => {
+    document.body.removeChild(container);
   });
 
-  test('displays probability as decimal and percentage', () => {
-    const model = createMockModel({
-      distribution: 'normal',
-      params: { mean: 0, sd: 1 },
-      use_lo: true,
-      lo: -1,
-      use_hi: true,
-      hi: 1
-    });
-
-    const cleanup = render({ model, el: container });
-
-    const probResult = container.querySelector('[data-testid="prob-result"]');
-    
-    // Should show both decimal and percentage
-    expect(probResult.textContent).toMatch(/P\(/);
-    expect(probResult.textContent).toMatch(/=\s*\d\.\d+/); // decimal
-    expect(probResult.textContent).toMatch(/\d+\.\d+%/);   // percentage
-
-    cleanup();
+  it('starts as the original did: the binomial, empty parameters, no limits', () => {
+    mount({});
+    expect([...q('distribution-select').options].map((o) => o.text)).toEqual([
+      'Binomial', 'Geometric', 'Negative Binomial', 'Hypergeometric', 'Normal', 'Student t', 'Chi-square', 'Exponential', 'Poisson',
+    ]);
+    expect(q('param-n').value).toBe('');
+    expect(q('param-p').value).toBe('');
+    expect(q('use-lo-checkbox').checked).toBe(false);
+    expect(q('lo-input').value).toBe('0');
+    expect(q('prob-result').textContent).toBe('');
+    expect(container.textContent).toContain('If X has a');
   });
 
-  test('renders results as a sentence by default', () => {
-    const model = createMockModel({
-      mode: undefined,
-      distribution: 'normal',
-      params: { mean: 0, sd: 1 },
-      use_lo: true,
-      lo: -1,
-      use_hi: true,
-      hi: 1
-    });
-
-    const cleanup = render({ model, el: container });
-
-    expect(container.textContent).toMatch(/If X has a/);
-    expect(container.querySelector('[data-testid="prob-result"]').textContent).toBe('0.6827 (68.27%).');
-    expect(container.querySelector('[data-testid="ev-result"]').textContent).toBe('E(X) = 0.0000,');
-    expect(container.querySelector('[data-testid="se-result"]').textContent).toBe('SE(X) = 1.0000.');
-
-    cleanup();
+  it('reads as one sentence and calculates as the reader fills it in', () => {
+    mount({});
+    type('param-n', 10);
+    type('param-p', '50%');
+    expect(q('expect-result').textContent).toBe('E(X) = 5.0000; SE(X) = 1.5811');
+    expect(q('prob-result').textContent).toBe('');
+    tick('use-lo-checkbox');
+    type('lo-input', 3);
+    tick('use-hi-checkbox');
+    type('hi-input', 5);
+    expect(q('prob-result').textContent).toBe(`${(100 * sum(3, 5, (k) => choose(10, k)) / 1024).toFixed(5)}%`);
+    expect(state).toMatchObject({ params: { n: '10', p: '50%' }, use_lo: true, lo: 3, use_hi: true, hi: 5 });
   });
 
-  test('displays expected value and standard error', () => {
-    const model = createMockModel({
-      distribution: 'normal',
-      params: { mean: 0, sd: 1 },
-      use_lo: true,
-      lo: -1,
-      use_hi: true,
-      hi: 1
-    });
-
-    const cleanup = render({ model, el: container });
-
-    const evResult = container.querySelector('[data-testid="ev-result"]');
-    const seResult = container.querySelector('[data-testid="se-result"]');
-    
-    expect(evResult.textContent).toMatch(/Expected Value:/);
-    expect(seResult.textContent).toMatch(/Standard Error:/);
-
-    cleanup();
+  it('offers only the distributions a page lists, in its order', () => {
+    mount({ distributions: [['Hypergeometric', ['N', 'G', 'n']]] });
+    expect([...q('distribution-select').options].map((o) => o.text)).toEqual(['Hypergeometric']);
+    expect([...q('params-container').querySelectorAll('input')].map((i) => i.dataset.testid)).toEqual(['param-N', 'param-G', 'param-n']);
   });
 
-  test('switches distribution type', () => {
-    const model = createMockModel({
-      distribution: 'normal',
-      params: { mean: 0, sd: 1 },
-      use_lo: true,
-      lo: 0,
-      use_hi: true,
-      hi: 10
-    });
-
-    const cleanup = render({ model, el: container });
-
-    const select = container.querySelector('select[aria-label="Distribution"]');
-    const paramsContainer = container.querySelector('[data-testid="params-container"]');
-
-    // Initially normal - should have mean and sd params
-    expect(paramsContainer.textContent).toMatch(/Mean/);
-    expect(paramsContainer.textContent).toMatch(/Standard Deviation/);
-
-    // Switch to binomial
-    select.value = 'binomial';
+  it('switches distributions, keeping what was typed', () => {
+    mount({ distribution: 'normal', params: { mean: 100, sd: 15 }, use_lo: true, lo: 85, use_hi: true, hi: 115 });
+    expect(q('prob-result').textContent).toBe('68.26895%');
+    const select = q('distribution-select');
+    select.value = 'exponential';
     select.dispatchEvent(new Event('change'));
-
-    // Should now show n and p params
-    expect(paramsContainer.textContent).toMatch(/Number of trials/);
-    expect(paramsContainer.textContent).toMatch(/Success probability/);
-
-    cleanup();
+    expect(q('param-mean').value).toBe('100');
+    expect(state.distribution).toBe('exponential');
+    expect(q('prob-result').textContent).toBe(`${(100 * (Math.exp(-0.85) - Math.exp(-1.15))).toFixed(5)}%`);
+    expect(container.textContent).toContain('E(X) = 100.0000; SE(X) = 100.0000');
   });
 
-  test('updates probability when parameters change', () => {
-    const model = createMockModel({
-      distribution: 'normal',
-      params: { mean: 0, sd: 1 },
-      use_lo: true,
-      lo: -1,
-      use_hi: true,
-      hi: 1
-    });
-
-    const cleanup = render({ model, el: container });
-
-    const probResult = container.querySelector('[data-testid="prob-result"]');
-    const initialText = probResult.textContent;
-
-    // Change mean parameter
-    const meanInput = container.querySelector('input[data-param="mean"]');
-    meanInput.value = '5';
-    meanInput.dispatchEvent(new Event('input'));
-
-    // Probability should update
-    expect(probResult.textContent).not.toBe(initialText);
-
-    cleanup();
+  it('labels degrees of freedom as the original did', () => {
+    mount({ distribution: 'Student t', params: { df: 1 } });
+    expect(q('params-container').textContent).toContain('degrees of freedom =');
+    expect(q('expect-result').textContent).toBe('E(X) = undefined; SE(X) = undefined');
   });
 
-  test('updates probability when bounds change', () => {
-    const model = createMockModel({
-      distribution: 'normal',
-      params: { mean: 0, sd: 1 },
-      use_lo: true,
-      lo: -1,
-      use_hi: true,
-      hi: 1
-    });
-
-    const cleanup = render({ model, el: container });
-
-    const probResult = container.querySelector('[data-testid="prob-result"]');
-    const initialText = probResult.textContent;
-
-    // Change lower bound
-    const loInput = container.querySelector('input[aria-label="Lower bound value"]');
-    loInput.value = '0';
-    loInput.dispatchEvent(new Event('input'));
-
-    // Probability should update
-    expect(probResult.textContent).not.toBe(initialText);
-
-    cleanup();
+  it('hides E(X) and SE(X) with showExpect false', () => {
+    mount({ showExpect: false, params: { n: 4, p: 0.5 } });
+    expect(q('expect-result').hidden).toBe(true);
   });
 
-  test('respects use_lo and use_hi checkboxes', () => {
-    const model = createMockModel({
-      distribution: 'normal',
-      params: { mean: 0, sd: 1 },
-      use_lo: true,
-      lo: -1,
-      use_hi: true,
-      hi: 1
-    });
-
-    const cleanup = render({ model, el: container });
-
-    const loCheckbox = container.querySelector('input[aria-label="Use lower bound"]');
-    const loInput = container.querySelector('input[aria-label="Lower bound value"]');
-    const probResult = container.querySelector('[data-testid="prob-result"]');
-
-    expect(loCheckbox.checked).toBe(true);
-    expect(loInput.disabled).toBe(false);
-
-    // Uncheck lower bound
-    loCheckbox.checked = false;
-    loCheckbox.dispatchEvent(new Event('change'));
-
-    expect(loInput.disabled).toBe(true);
-    expect(probResult.textContent).toMatch(/-∞/); // Should show -infinity
-
-    cleanup();
+  it('shows digits - 3 decimal places', () => {
+    mount({ digits: 5, params: { n: 4, p: 0.5 }, use_hi: true, hi: 1 });
+    expect(q('prob-result').textContent).toBe('31.25%');
   });
 
-  test('handles discrete distributions (binomial)', () => {
-    const model = createMockModel({
-      distribution: 'binomial',
-      params: { n: 10, p: 0.5 },
-      use_lo: true,
-      lo: 3,
-      use_hi: true,
-      hi: 7
-    });
-
-    const cleanup = render({ model, el: container });
-
-    const probResult = container.querySelector('[data-testid="prob-result"]');
-    
-    // Should show integer bounds (no decimals)
-    expect(probResult.textContent).toMatch(/P\(3 ≤ X ≤ 7\)/);
-
-    cleanup();
-  });
-
-  test('handles discrete distributions (poisson)', () => {
-    const model = createMockModel({
-      distribution: 'poisson',
-      params: { lambda: 5 },
-      use_lo: true,
-      lo: 2,
-      use_hi: true,
-      hi: 8
-    });
-
-    const cleanup = render({ model, el: container });
-
-    const select = container.querySelector('select[aria-label="Distribution"]');
-    select.value = 'poisson';
-    select.dispatchEvent(new Event('change'));
-
-    const probResult = container.querySelector('[data-testid="prob-result"]');
-    
-    // Should calculate Poisson probability
-    expect(probResult.textContent).toMatch(/P\(/);
-    expect(probResult.textContent).toMatch(/\d\.\d+/);
-
-    cleanup();
-  });
-
-  test('shows all supported distributions', () => {
-    const model = createMockModel({
-      distribution: 'normal',
-      params: { mean: 0, sd: 1 },
-      use_lo: true,
-      lo: -1,
-      use_hi: true,
-      hi: 1
-    });
-
-    const cleanup = render({ model, el: container });
-
-    const select = container.querySelector('select[aria-label="Distribution"]');
-    const options = Array.from(select.options).map(opt => opt.value);
-
-    // Should have all 9 distributions
-    expect(options).toContain('normal');
-    expect(options).toContain('binomial');
-    expect(options).toContain('chisquare');
-    expect(options).toContain('exponential');
-    expect(options).toContain('geometric');
-    expect(options).toContain('hypergeometric');
-    expect(options).toContain('negativebinomial');
-    expect(options).toContain('poisson');
-    expect(options).toContain('t');
-
-    cleanup();
-  });
-
-  test('validates parameter constraints', () => {
-    const model = createMockModel({
-      distribution: 'normal',
-      params: { mean: 0, sd: 1 },
-      use_lo: true,
-      lo: -1,
-      use_hi: true,
-      hi: 1
-    });
-
-    const cleanup = render({ model, el: container });
-
-    // SD should have min constraint
-    const sdInput = container.querySelector('input[data-param="sd"]');
-    expect(sdInput.min).toBe('0.01');
-
-    cleanup();
-  });
-
-  test('has proper ARIA labels for accessibility', () => {
-    const model = createMockModel({
-      distribution: 'normal',
-      params: { mean: 0, sd: 1 },
-      use_lo: true,
-      lo: -1,
-      use_hi: true,
-      hi: 1
-    });
-
-    const cleanup = render({ model, el: container });
-
-    expect(container.querySelector('[aria-label="Distribution"]')).toBeTruthy();
-    expect(container.querySelector('[aria-label="Use lower bound"]')).toBeTruthy();
-    expect(container.querySelector('[aria-label="Lower bound value"]')).toBeTruthy();
-    expect(container.querySelector('[aria-label="Use upper bound"]')).toBeTruthy();
-    expect(container.querySelector('[aria-label="Upper bound value"]')).toBeTruthy();
-
-    cleanup();
+  it('labels every control', () => {
+    mount({});
+    for (const c of container.querySelectorAll('input, select')) {
+      const named = c.getAttribute('aria-label') || c.closest('label') || container.querySelector(`label[for="${c.id}"]`);
+      expect(named, c.dataset.testid).toBeTruthy();
+    }
   });
 });
