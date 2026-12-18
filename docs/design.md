@@ -131,9 +131,19 @@ Where the port had to choose, it follows the original SticiGui JavaScript, which
   confidence-intervals, as in the original.
 - **The SD line** passes through the point of averages with slope ±SDy/SDx, its sign
   that of r.
+- **Sampling-dist** follows the original's Stici_SampleDist: sum, mean, t, S² and
+  chi-squared, with normal, Student t and chi-squared curves; the population and
+  sample histograms share bins; the selected area prorates partly covered bins.
+  It fixes the original's bugs: t is (M − μ)/(S/√n), centered at 0 (the original
+  left out μ), with SE √(df/(df−2)); the normal-approximation area applies the
+  finite population correction once (the original applied it twice); SE(S²) is
+  √(μ₄/n − σ⁴(n−3)/(n(n−1))) for any population with independent draws (the
+  original's √(2/(n−1))σ² holds only for a normal one). Without replacement E(S²)
+  is σ²N/(N−1) and no SE(S²) or normal curve is offered.
 - **Chi-square in sampling-dist**: the box values are category probabilities
-  (normalized to sum to 1), draws are made with replacement by those probabilities,
-  and the theoretical E and SE are k−1 and √(2(k−1)) for k categories.
+  (normalized to sum to 1, non-positive values dropped), draws are made with
+  replacement by those probabilities, only from the box, and the theoretical E and
+  SE are k−1 and √(2(k−1)) for k categories.
 - **Sampling without replacement** from a box applies the finite population
   correction √((N−n)/(N−1)) to the SE of the sample sum and mean.
 - **Confidence intervals** are the sample mean ± a number of SEs, with the true,

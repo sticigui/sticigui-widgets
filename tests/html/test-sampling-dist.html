@@ -78,81 +78,52 @@
 <body>
   <h1>Sampling Distribution Widget Test</h1>
   
-  <h2>Test 1: Sample Mean from Custom Population</h2>
-  <p>Draws samples of size 25 from custom population [0, 1, 2, 3, 4] and displays distribution of sample means. Click "Take Sample" multiple times to build histogram.</p>
+  <h2>Test 1: Sample Mean from a Box</h2>
+  <p>Samples of size 25 from the box 0, 1, 2, 3, 4, with every control shown. Population in blue, samples in green.</p>
   <div class="widget-container" id="test1"></div>
-  
-  <h2>Test 2: Sample Sum from Uniform Distribution</h2>
-  <p>Draws samples of size 30 from Uniform[0,1] and displays distribution of sample sums with normal overlay</p>
+
+  <h2>Test 2: Sample Sum from the Uniform Distribution</h2>
+  <p>Samples of size 30 from Uniform[0, 1], with the normal curve.</p>
   <div class="widget-container" id="test2"></div>
 
-  <h2>Test 3: Sample Variance from Normal Distribution</h2>
-  <p>Draws samples of size 50 from Normal(0,1) and displays distribution of sample variances</p>
+  <h2>Test 3: S-squared from the Normal Distribution</h2>
+  <p>Samples of size 10 from Normal(0, 1), with the scaled chi-squared curve.</p>
   <div class="widget-container" id="test3"></div>
+
+  <h2>Test 4: Sample t</h2>
+  <p>Samples of size 5 from the box, with Student's t curve.</p>
+  <div class="widget-container" id="test4"></div>
 
   <script type="module">
     import widget from '../../widgets/sampling-dist/dist/widget.mjs';
     const { render } = widget;
 
-    // Test 1: Sample mean from custom population
-    const model1 = {
-      attributes: { 
-        statistic: 'mean',
-        population_type: 'custom',
-        population_values: [0, 1, 2, 3, 4],
-        sample_size: 25,
-        samples_per_click: 1,
-        bins: 20,
-        lo: null,
-        hi: null,
-        show_normal: false,
-        seed: 42
-      },
-      get(key) { return this.attributes[key]; },
-      set(key, value) { this.attributes[key] = value; },
-      save_changes() {}
-    };
-    render({ model: model1, el: document.getElementById('test1') });
+    function mount(id, attributes) {
+      const model = {
+        attributes,
+        get(key) { return this.attributes[key]; },
+        set(key, value) { this.attributes[key] = value; },
+        save_changes() {}
+      };
+      render({ model, el: document.getElementById(id) });
+    }
 
-    // Test 2: Sample sum from uniform with normal overlay
-    const model2 = {
-      attributes: {
-        statistic: 'sum',
-        population_type: 'uniform',
-        population_values: [0, 1, 2, 3, 4],
-        sample_size: 30,
-        samples_per_click: 5,
-        bins: 25,
-        lo: null,
-        hi: null,
-        show_normal: true,
-        seed: 123
-      },
-      get(key) { return this.attributes[key]; },
-      set(key, value) { this.attributes[key] = value; },
-      save_changes() {}
-    };
-    render({ model: model2, el: document.getElementById('test2') });
-
-    // Test 3: Sample variance from normal
-    const model3 = {
-      attributes: {
-        statistic: 'variance',
-        population_type: 'normal',
-        population_values: [0, 1, 2, 3, 4],
-        sample_size: 50,
-        samples_per_click: 3,
-        bins: 30,
-        lo: null,
-        hi: null,
-        show_normal: false,
-        seed: 999
-      },
-      get(key) { return this.attributes[key]; },
-      set(key, value) { this.attributes[key] = value; },
-      save_changes() {}
-    };
-    render({ model: model3, el: document.getElementById('test3') });
+    mount('test1', {
+      statistic: 'mean', population: 'box', box: '0 1 2 3 4', sample_size: 25,
+      samples_per_click: 1, bins: 40, replace_control: true, population_control: true, seed: 42
+    });
+    mount('test2', {
+      statistic: 'sum', population: 'uniform', sample_size: 30, samples_per_click: 5,
+      bins: 25, curve: 'normal', seed: 123
+    });
+    mount('test3', {
+      statistic: 'variance', population: 'normal', sample_size: 10, samples_per_click: 3,
+      bins: 30, curve: 'chi_squared', seed: 999
+    });
+    mount('test4', {
+      statistic: 't', population: 'box', sample_size: 5, samples_per_click: 50,
+      bins: 60, curve: 't', seed: 5
+    });
   </script>
 </body>
 </html>
