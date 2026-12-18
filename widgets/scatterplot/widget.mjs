@@ -50,8 +50,12 @@ function getCSSVar(name, rootElement) {
     '--widget-primary': '#0ea5e9',
     '--widget-primary-highlight': '#f97316',
     '--widget-chart-line': '#dc2626',
-    '--widget-sd-line': '#7c3aed',
-    '--widget-point-of-averages': '#15803d'
+    '--widget-data-point': '#0284c7',
+    '--widget-added-point': '#15803d',
+    '--widget-regression-line': '#15803d',
+    '--widget-sd-line': '#c026d3',
+    '--widget-sd-lines': '#44403c',
+    '--widget-point-of-averages': '#dc2626'
   };
   return fallbacks[name] || '#000000';
 }
@@ -293,7 +297,7 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
     const active = row === activeRow;
     const selected = selectedRows.has(row);
     circle.setAttribute('r', active ? '6' : selected ? '4.5' : '3');
-    circle.setAttribute('fill', active ? '#fff799' : selected ? '#e0ffff' : getCSSVar('--widget-primary', el));
+    circle.setAttribute('fill', active ? '#fff799' : selected ? '#e0ffff' : getCSSVar('--widget-data-point', el));
     circle.setAttribute('stroke', active || selected ? getCSSVar('--widget-text-primary', el) : getCSSVar('--widget-border-light', el));
     circle.setAttribute('stroke-width', active ? '2' : selected ? '1' : '0.5');
     circle.dataset.selected = String(selected);
@@ -761,7 +765,7 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
         line.setAttribute('y1', margin.top);
         line.setAttribute('x2', xScale(xVal));
         line.setAttribute('y2', margin.top + chartHeight);
-        line.setAttribute('stroke', getCSSVar('--widget-accent', el));
+        line.setAttribute('stroke', getCSSVar('--widget-sd-lines', el));
         line.setAttribute('stroke-width', '1');
         line.setAttribute('stroke-dasharray', '4');
         line.setAttribute('data-testid', 'sd-line-vertical');
@@ -774,7 +778,7 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
         line.setAttribute('y1', yScale(yVal));
         line.setAttribute('x2', margin.left + chartWidth);
         line.setAttribute('y2', yScale(yVal));
-        line.setAttribute('stroke', getCSSVar('--widget-accent', el));
+        line.setAttribute('stroke', getCSSVar('--widget-sd-lines', el));
         line.setAttribute('stroke-width', '1');
         line.setAttribute('stroke-dasharray', '4');
         line.setAttribute('data-testid', 'sd-line-horizontal');
@@ -813,7 +817,7 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
         line.setAttribute('y1', yScale(0));
         line.setAttribute('x2', margin.left + chartWidth);
         line.setAttribute('y2', yScale(0));
-        line.setAttribute('stroke', getCSSVar('--widget-chart-line', el));
+        line.setAttribute('stroke', getCSSVar('--widget-regression-line', el));
         line.setAttribute('stroke-width', '2');
         line.setAttribute('data-testid', 'regression-line');
         lineGroup.appendChild(line);
@@ -830,7 +834,7 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
         line.setAttribute('y1', yScale(y1));
         line.setAttribute('x2', xScale(x2));
         line.setAttribute('y2', yScale(y2));
-        line.setAttribute('stroke', getCSSVar('--widget-chart-line', el));
+        line.setAttribute('stroke', getCSSVar('--widget-regression-line', el));
         line.setAttribute('stroke-width', '2');
         line.setAttribute('data-testid', 'regression-line');
         lineGroup.appendChild(line);
@@ -862,8 +866,8 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
       circle.setAttribute('cx', xScale(x[i]));
       circle.setAttribute('cy', yScale(y[i]));
       circle.setAttribute('r', '4');
-      circle.setAttribute('fill', getCSSVar('--widget-chart-line', el));
-      circle.setAttribute('stroke', 'darkred');
+      circle.setAttribute('fill', getCSSVar('--widget-added-point', el));
+      circle.setAttribute('stroke', getCSSVar('--widget-text-primary', el));
       circle.setAttribute('stroke-width', '1');
       circle.setAttribute('data-testid', 'added-point');
       chartGroup.appendChild(circle);
@@ -903,7 +907,7 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
           rect.setAttribute('width', '8');
           rect.setAttribute('height', '8');
           rect.setAttribute('fill', 'yellow');
-          rect.setAttribute('stroke', 'orange');
+          rect.setAttribute('stroke', getCSSVar('--widget-border-dark', el));
           rect.setAttribute('stroke-width', '1');
           rect.setAttribute('data-testid', 'goa-point');
           chartGroup.appendChild(rect);
@@ -918,8 +922,8 @@ statsBtn.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-bor
       circle.setAttribute('cy', yScale(my));
       circle.setAttribute('r', '5');
       circle.setAttribute('fill', getCSSVar('--widget-point-of-averages', el));
-      circle.setAttribute('stroke', getCSSVar('--widget-bg-primary', el));
-      circle.setAttribute('stroke-width', '2');
+      circle.setAttribute('stroke', getCSSVar('--widget-text-primary', el));
+      circle.setAttribute('stroke-width', '1');
       circle.setAttribute('data-testid', 'point-of-averages');
       chartGroup.appendChild(circle);
     }
