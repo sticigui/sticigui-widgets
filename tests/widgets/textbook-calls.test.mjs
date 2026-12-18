@@ -16,6 +16,7 @@ import { render as renderHistogram, areaBetween } from '../../widgets/histogram/
 import { render as renderViewer } from '../../widgets/distribution-viewer/widget.mjs';
 import { render as renderProbCalc } from '../../widgets/prob-calc/widget.mjs';
 import { render as renderStatCalc, DEFAULT_KEYS } from '../../widgets/stats-calc/widget.mjs';
+import { render as renderCi } from '../../widgets/confidence-intervals/widget.mjs';
 import { normalCDF, tCDF, chiSquareCDF } from '../../src/math/stats-math.mjs';
 
 const CALLS = JSON.parse(readFileSync(join(process.cwd(), 'tests/fixtures/textbook-calls.json'), 'utf8'));
@@ -282,5 +283,37 @@ describe('statCalc calls', () => {
     // 52 choose 5, as the counting problems need
     for (const k of ['5', '2', 'nCk', '5', '=']) container.querySelector(`button[data-key="${k}"]`).click();
     expect(q('display').value).toBe('2598960');
+  });
+});
+
+describe('Stici_Ci calls', () => {
+  const isExpr = (v) => v && typeof v === 'object' && 'expr' in v;
+  it.each(CALLS.Stici_Ci.map((c) => [c.page, c.params]))('%s', async (page, raw) => {
+    const p = { ...raw };
+    // The pages make a random box of 0s and 1s, with at least one of each
+    if (isExpr(p.boxContents)) p.boxContents = '0,1,1,0,0,1';
+    await mount(renderCi, p);
+    const se = q('se-select');
+    const offeredSE = [...se.options].map((o) => o.textContent);
+    const named = p.seChoices && p.seChoices !== 'all' ? p.seChoices.split(',') : ['True SE', 'Estimated SE', 'Bound on SE (0-1 box only)'];
+    expect(offeredSE).toEqual(named);
+    // The first offered applies unless useTrueSE: false rules out the true SE
+    expect(se.options[se.selectedIndex].textContent).toBe(p.useTrueSE === false ? named.find((n) => n !== 'True SE') : named[0]);
+    expect(se.options[se.selectedIndex].disabled).toBe(false);
+    expect(q('box-input').value).toBe(String(p.boxContents).split(',').join(', '));
+    expect(q('n-input').value).toBe(String(p.sampleSize ?? 2));
+    expect(q('replace-checkbox').checked).toBe(p.replace !== false);
+    expect(q('replace-checkbox').disabled).toBe(!p.replaceControl);
+    if (p.sources === '0-1 box') expect(q('population-select').value).toBe('0-1 box');
+    // Take a sample: one interval, sample mean ± factor × SE
+    q('sample-button').click();
+    const bar = q('ci-bar');
+    expect(Number(bar.dataset.hi)).toBeGreaterThan(Number(bar.dataset.lo) - 1e-12);
+    if (se.value === 'bound') {
+      const n = Number(p.sampleSize ?? 2);
+      const N = String(p.boxContents).split(',').length;
+      const fpc = p.replace === false ? Math.sqrt((N - n) / (N - 1)) : 1;
+      expect(Number(bar.dataset.hi) - Number(bar.dataset.lo)).toBeCloseTo(2 * Number(p.factor ?? 1) * fpc * 0.5 / Math.sqrt(n), 9);
+    }
   });
 });

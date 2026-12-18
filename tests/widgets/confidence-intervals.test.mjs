@@ -92,13 +92,28 @@ describe('Confidence Intervals widget', () => {
       expect([...q('se-select').options].map((o) => o.value)).toEqual(['true', 'estimated']);
     });
 
-    it('offers the bound on the SE only for a 0-1 box', () => {
+    it('offers the bound on the SE for any box of 0s and 1s', () => {
+      // The original offered it for a "0-1 Box" source only
       mount({ population: '0-1 box', box: '0 1 1 0', se: 'bound' });
       const bound = () => [...q('se-select').options].find((o) => o.value === 'bound');
       expect(bound().disabled).toBe(false);
       change('population-select', 'box');
+      expect(bound().disabled).toBe(false);
+      expect(q('se-select').value).toBe('bound');
+      change('box-input', '0, 1, 2');
       expect(bound().disabled).toBe(true);
       expect(q('se-select').value).toBe('estimated');
+      change('population-select', 'normal');
+      expect(bound().disabled).toBe(true);
+    });
+
+    it('uses the bound, 0.5/√n, for the intervals', () => {
+      // The original's misspelled test fell back to the estimated SE
+      const { model } = mount({ population: '0-1 box', box: '0 0 0 1', se: 'bound', n: 25, samples_per_click: 1 });
+      take();
+      const bar = q('ci-bar');
+      expect(Number(bar.dataset.hi) - Number(bar.dataset.lo)).toBeCloseTo(2 * 0.5 / 5, 9);
+      expect(model.attributes.se).toBe('bound');
     });
 
     it('rounds a 0-1 box to 0s and 1s', () => {
@@ -293,4 +308,59 @@ describe('Confidence Intervals widget', () => {
     cleanup();
     expect(container.innerHTML).toBe('');
   });
+
+  describe("the original's settings", () => {
+    const mountOriginal = (params) => {
+      const model = {
+        attributes: { ...params },
+        get(key) { return this.attributes[key]; },
+        set(key, value) { this.attributes[key] = value; },
+        save_changes() {},
+      };
+      container = document.createElement('div');
+      document.body.appendChild(container);
+      render({ model, el: container });
+      return model;
+    };
+    const options = (id) => [...q(id).options].map((o) => o.value);
+
+    it('has the original\'s defaults: a box of 0-4, samples of 2, one at a time', () => {
+      mountOriginal({});
+      expect(q('box-input').value).toBe('0, 1, 2, 3, 4');
+      expect(q('n-input').value).toBe('2');
+      expect(q('samples-per-click-input').value).toBe('1');
+      expect(q('se-select').value).toBe('true');
+    });
+
+    it('reads boxContents, sampleSize, showTruth and comma-separated choices', () => {
+      mountOriginal({
+        factor: 1.15, sampleSize: 30, showTruth: true,
+        seChoices: 'Estimated SE,Bound on SE (0-1 box only)', boxContents: '1,0,0,1,1',
+      });
+      expect(q('box-input').value).toBe('1, 0, 0, 1, 1');
+      expect(q('n-input').value).toBe('30');
+      expect(options('se-select')).toEqual(['estimated', 'bound']);
+      expect(q('se-select').value).toBe('estimated');
+      expect(q('factor-input').value).toBe('1.15');
+    });
+
+    it('offers only the 0-1 box for sources "0-1 box"', () => {
+      // The original's substring test offered "Box" too
+      mountOriginal({ sources: '0-1 box', seChoices: 'Bound on SE (0-1 box only)', boxContents: '0,1,1,0,0,1', sampleSize: 3, replace: false });
+      expect(q('population-select')?.options.length ?? 1).toBe(1);
+      expect(q('se-select').value).toBe('bound');
+      expect(q('replace-checkbox').checked).toBe(false);
+    });
+
+    it('takes useTrueSE: false as not the true SE', () => {
+      mountOriginal({ boxContents: '1,1,0', useTrueSE: false, sampleSize: 5 });
+      expect(q('se-select').value).toBe('estimated');
+    });
+
+    it('keeps a sample without replacement no larger than the box', () => {
+      mountOriginal({ boxContents: '1,2,3', replace: false, sampleSize: 10 });
+      expect(q('n-input').value).toBe('3');
+    });
+  });
 });
+

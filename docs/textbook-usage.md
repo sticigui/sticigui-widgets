@@ -16,7 +16,7 @@ original itself ignored (typos such as `residualButton`) as read.
 | `Stici_HistHiLite` | histogram, binhist, norm-approx | 19 | 6 | 0 | 7 | 15 of 15 |
 | `Stici_NormHiLite` | distribution-viewer | 22 | 5 | 0 | 3 | 4 of 4 |
 | `Stici_SampleDist` | sampling-dist | 11 | 3 | 0 | 2 | 21 of 21 |
-| `Stici_Ci` | confidence-intervals | 2 | 1 | 0 | 1 | 3 of 9 |
+| `Stici_Ci` | confidence-intervals | 2 | 1 | 0 | 1 | 9 of 9 |
 | `Stici_Venn` | venn | 2 | 4 | 0 | 1 | 0 of 0 |
 | `Stici_Venn3` | venn | 0 | 1 | 0 | 1 | 0 of 1 |
 | `Stici_Lln` | lln | 1 | 0 | 0 | 1 | 0 of 1 |
@@ -132,15 +132,15 @@ Port: `widgets/confidence-intervals`.
 
 | Parameter | Calls | Values seen (most common first) | Read by port |
 |---|---:|---|:---:|
-| `boxContents` | 4 | `newPop1`, `newPop2`, `'1,1,0'`, `'0,1,2,3,4'` | **no** |
-| `seChoices` | 4 | `'Bound on SE (0-1 box only)'`, `'Estimated SE,Bound on SE (0-1 box only)`, `'Estimated SE'`, `'True SE,Estimated SE,Bound on SE (0-1 b` | **no** |
-| `showTruth` | 4 | `true` | **no** |
-| `sampleSize` | 3 | `3`, `30`, `5` | **no** |
+| `boxContents` | 4 | `newPop1`, `newPop2`, `'1,1,0'`, `'0,1,2,3,4'` | yes |
+| `seChoices` | 4 | `'Bound on SE (0-1 box only)'`, `'Estimated SE,Bound on SE (0-1 box only)`, `'Estimated SE'`, `'True SE,Estimated SE,Bound on SE (0-1 b` | yes |
+| `showTruth` | 4 | `true` | yes |
+| `sampleSize` | 3 | `3`, `30`, `5` | yes |
 | `factor` | 2 | `2`, `1.15` | yes |
 | `sources` | 2 | `'0-1 box'`, `'all'` | yes |
 | `replace` | 1 | `false` | yes |
-| `replaceControl` | 1 | `true` | **no** |
-| `useTrueSE` | 1 | `false` | **no** |
+| `replaceControl` | 1 | `true` | yes |
+| `useTrueSE` | 1 | `false` | yes |
 
 Pages: Text/confidenceIntervals.htm (2), Problems/confidenceIntervalsj.htm, Html/Ci.htm.
 
