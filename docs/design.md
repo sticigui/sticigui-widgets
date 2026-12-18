@@ -166,6 +166,8 @@ Where the port had to choose, it follows the original SticiGui JavaScript, which
 - **Calculators** follow the original's distCalc and statCalc: one sentence with the
   distributions a page lists, and a keypad laid out by the page's `keys`. Geometric and
   negative binomial X count draws, as in the textbook.
+- **Confidence intervals** follow the original's Stici_Ci and its defaults (samples of
+  2, one per click); the bound on the SE applies to any box of 0s and 1s.
 - **Percentiles** are the textbook's (the original's `percentile()`): the smallest value
   with at least p% of the list at or below it.
 - **Sampling-dist** follows the original's Stici_SampleDist: sum, mean, t, S² and

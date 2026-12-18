@@ -142,6 +142,19 @@
       save_changes() {}
     };
     render({ model: model3, el: document.getElementById('test3') });
+  
+    // The textbook's conservative intervals, with the original's names
+    {
+      const attributes = { factor: 2, sampleSize: 3, showTruth: true, sources: '0-1 box', replace: false,
+        seChoices: 'Bound on SE (0-1 box only)', boxContents: '0,1,1,0,0,1' };
+      const h = document.createElement('h2');
+      h.textContent = 'Textbook: conservative intervals for a percentage';
+      const div = document.createElement('div');
+      div.className = 'widget-container';
+      div.id = 'tb1';
+      document.body.append(h, div);
+      render({ model: { get: (k) => attributes[k], set: (k, v) => { attributes[k] = v; }, save_changes() {} }, el: div });
+    }
   </script>
 </body>
 </html>
