@@ -1,234 +1,296 @@
 /**
- * Tests for Confidence Intervals Widget
+ * Tests for the Confidence Intervals widget
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';
 import { render } from '../../widgets/confidence-intervals/widget.mjs';
 
-describe('Confidence Intervals Widget', () => {
+describe('Confidence Intervals widget', () => {
   let container;
-  let mockModel;
+
+  function mount(attributes = {}) {
+    const model = {
+      attributes: { population: 'normal', n: 30, samples_per_click: 20, seed: 42, ...attributes },
+      get(key) { return this.attributes[key]; },
+      set(key, value) { this.attributes[key] = value; },
+      save_changes() {},
+    };
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    const cleanup = render({ model, el: container });
+    return { model, cleanup };
+  }
+
+  const q = (id) => container.querySelector(`[data-testid="${id}"]`);
+  const qa = (id) => container.querySelectorAll(`[data-testid="${id}"]`);
+  const summary = () => q('coverage-summary').textContent;
+  const take = (times = 1) => { for (let i = 0; i < times; i++) q('sample-button').click(); };
+
+  function change(id, value, event = 'change') {
+    const el = q(id);
+    if (el.type === 'checkbox') el.checked = value; else el.value = value;
+    el.dispatchEvent(new Event(event, { bubbles: true }));
+  }
+
+  // { covering, total } from "k of N cover (p%)"
+  function coverage() {
+    const m = summary().match(/(\d+) of (\d+) cover/);
+    return m ? { covering: Number(m[1]), total: Number(m[2]), rate: m[1] / m[2] } : null;
+  }
 
   beforeEach(() => {
-    container = document.createElement('div');
-    mockModel = {
-      attributes: {
-        population: 'normal',
-        n: 30,
-        confidence: 0.95,
-        samples_per_click: 20,
-        seed: 42
-      },
-      get(key) {
-        return this.attributes[key];
-      },
-      set(key, value) {
-        this.attributes[key] = value;
-      },
-      save_changes() {}
-    };
+    document.body.innerHTML = '';
   });
 
-  it('renders the widget with title and controls', () => {
-    mockModel.attributes.title = 'Confidence Intervals';
-    render({ model: mockModel, el: container });
-    
-    expect(container.querySelector('h3').textContent).toBe('Confidence Intervals');
-    expect(container.querySelector('[data-testid="n-input"]')).toBeTruthy();
-    expect(container.querySelector('[data-testid="confidence-input"]')).toBeTruthy();
-    expect(container.querySelector('[data-testid="samples-per-click-input"]')).toBeTruthy();
-    expect(container.querySelector('[data-testid="sample-button"]')).toBeTruthy();
-    expect(container.querySelector('[data-testid="clear-button"]')).toBeTruthy();
-    expect(container.querySelector('[data-testid="chart-container"]')).toBeTruthy();
-    expect(container.querySelector('[data-testid="coverage-summary"]')).toBeTruthy();
+  describe('controls', () => {
+    it('renders the controls with the model state', () => {
+      mount({ title: 'Confidence Intervals', factor: 2, se: 'estimated' });
+      expect(container.querySelector('h3').textContent).toBe('Confidence Intervals');
+      expect(q('population-select').value).toBe('normal');
+      expect(q('n-input').value).toBe('30');
+      expect(q('samples-per-click-input').value).toBe('20');
+      expect(q('factor-input').value).toBe('2');
+      expect(q('se-select').value).toBe('estimated');
+      expect(q('interval-formula').textContent).toBe('Each interval: sample mean ± 2 × estimated SE');
+    });
+
+    it('starts like the original: a box of 0 to 4, the true SE and 1 SE', () => {
+      mount({ population: undefined });
+      expect(q('population-select').value).toBe('box');
+      expect(q('box-input').value).toBe('0, 1, 2, 3, 4');
+      expect(q('se-select').value).toBe('true');
+      expect(q('factor-input').value).toBe('1');
+      expect(summary()).toBe('Samples: 0 | Ave(Box): 2.000 | SD(Box): 1.414');
+    });
+
+    it('turns a confidence level into the matching number of SEs', () => {
+      mount({ confidence: 0.95 });
+      expect(q('factor-input').value).toBe('1.96');
+    });
+
+    it('shows the box only for box populations', () => {
+      mount();
+      expect(q('box-input').closest('div').style.display).toBe('none');
+      change('population-select', 'box');
+      expect(q('box-input').closest('div').style.display).toBe('');
+    });
+
+    it('lets the reader change replacement only when the author allows it', () => {
+      mount({ population: 'box' });
+      expect(q('replace-checkbox').disabled).toBe(true);
+      document.body.innerHTML = '';
+      mount({ population: 'box', replace_control: true });
+      expect(q('replace-checkbox').disabled).toBe(false);
+      change('population-select', 'normal');
+      expect(q('replace-checkbox').disabled).toBe(true);
+      expect(q('replace-checkbox').checked).toBe(true);
+    });
+
+    it('offers only the populations and SE choices the author lists', () => {
+      mount({ sources: ['normal'], se_choices: ['true', 'estimated'] });
+      expect(q('population-select').closest('div').style.display).toBe('none');
+      expect([...q('se-select').options].map((o) => o.value)).toEqual(['true', 'estimated']);
+    });
+
+    it('offers the bound on the SE only for a 0-1 box', () => {
+      mount({ population: '0-1 box', box: '0 1 1 0', se: 'bound' });
+      const bound = () => [...q('se-select').options].find((o) => o.value === 'bound');
+      expect(bound().disabled).toBe(false);
+      change('population-select', 'box');
+      expect(bound().disabled).toBe(true);
+      expect(q('se-select').value).toBe('estimated');
+    });
+
+    it('rounds a 0-1 box to 0s and 1s', () => {
+      mount({ population: '0-1 box', box: '0.2, 0.7, 1, 3' });
+      expect(q('box-input').value).toBe('0, 1, 1, 1');
+      expect(summary()).toContain('Ave(Box): 0.750');
+    });
+
+    it('rejects a box with no numbers', () => {
+      mount({ population: 'box' });
+      change('box-input', 'a, b');
+      expect(q('box-input').getAttribute('aria-invalid')).toBe('true');
+      expect(summary()).toContain('Ave(Box): 2.000');
+    });
   });
 
-  it('initializes with model state', () => {
-    render({ model: mockModel, el: container });
-    
-    const nInput = container.querySelector('[data-testid="n-input"]');
-    const confInput = container.querySelector('[data-testid="confidence-input"]');
-    const spcInput = container.querySelector('[data-testid="samples-per-click-input"]');
-    
-    expect(nInput.value).toBe('30');
-    expect(confInput.value).toBe('0.95');
-    expect(spcInput.value).toBe('20');
+  describe('sampling', () => {
+    it('takes samples_per_click samples per click and accumulates them', () => {
+      mount();
+      take(2);
+      expect(qa('ci-bar').length).toBe(40);
+      expect(summary()).toMatch(/^Samples: 40 \|/);
+    });
+
+    it('stops at 1000 samples, as the original does', () => {
+      mount({ samples_per_click: 300 });
+      take(4);
+      expect(qa('ci-bar').length).toBe(1000);
+      expect(summary()).toContain('limit of 1000 samples reached');
+    });
+
+    it('increments the seed on each click', () => {
+      const { model } = mount();
+      take(2);
+      expect(model.get('seed')).toBe(44);
+    });
+
+    it('clears the samples when the sample size, population or box changes', () => {
+      mount();
+      take();
+      change('n-input', '10');
+      expect(qa('ci-bar').length).toBe(0);
+      take();
+      change('population-select', 'box');
+      expect(qa('ci-bar').length).toBe(0);
+      take();
+      change('box-input', '1 2 3');
+      expect(qa('ci-bar').length).toBe(0);
+    });
+
+    it('limits the sample size to the box without replacement', () => {
+      mount({ population: 'box', box: '1 2 3 4 5', replace: false, n: 30 });
+      expect(q('n-input').value).toBe('5');
+    });
+
+    it('clear removes all intervals', () => {
+      mount();
+      take();
+      q('clear-button').click();
+      expect(qa('ci-bar').length).toBe(0);
+      expect(summary()).toMatch(/^Samples: 0 \|/);
+    });
   });
 
-  it('shows initial message when no samples taken', () => {
-    render({ model: mockModel, el: container });
-    
-    const summary = container.querySelector('[data-testid="coverage-summary"]');
-    expect(summary.textContent).toContain('No samples taken yet');
+  describe('coverage', () => {
+    it('covers about 95% with the true SE and 1.96 SEs', () => {
+      mount({ se: 'true', factor: 1.96, n: 10, samples_per_click: 1000 });
+      take();
+      expect(coverage().total).toBe(1000);
+      expect(coverage().rate).toBeGreaterThan(0.93);
+      expect(coverage().rate).toBeLessThan(0.97);
+    });
+
+    it('covers about 95% for the uniform population with the true SE', () => {
+      // SD(Box) = √(1/12); the original's 1/12 would cover only about 40%
+      mount({ population: 'uniform', se: 'true', factor: 1.96, n: 10, samples_per_click: 1000 });
+      expect(summary()).toContain('SD(Box): 0.289');
+      take();
+      expect(coverage().rate).toBeGreaterThan(0.93);
+      expect(coverage().rate).toBeLessThan(0.97);
+    });
+
+    it('covers much less with the estimated SE from samples of 2', () => {
+      // P(|t with 1 df| ≤ 1.96) ≈ 0.70
+      mount({ se: 'estimated', factor: 1.96, n: 2, samples_per_click: 1000 });
+      take();
+      expect(coverage().rate).toBeGreaterThan(0.65);
+      expect(coverage().rate).toBeLessThan(0.75);
+    });
+
+    it('covers at least 95% with the bound on the SE for a 0-1 box', () => {
+      // The bound 0.5 is at least SD(Box), so the intervals are at least as wide
+      mount({ population: '0-1 box', box: '1 0 0 0 0 0 0 0 0 0', se: 'bound', factor: 1.96, n: 50, samples_per_click: 1000 });
+      take();
+      expect(coverage().rate).toBeGreaterThan(0.96);
+    });
+
+    it('applies the finite population correction without replacement', () => {
+      // 8 of the tickets 1..10 leave out two, a and b, so the sample mean is
+      // 5.5 + (11 − a − b)/8. The corrected true SE is 0.479, so an interval
+      // of 1 SE covers when |a + b − 11| ≤ 3: 27 of the 45 pairs, 60%.
+      // Uncorrected (SE 1.016), every interval would cover.
+      mount({ population: 'box', box: '1 2 3 4 5 6 7 8 9 10', replace: false, n: 8, se: 'true', factor: 1, samples_per_click: 1000 });
+      take();
+      expect(coverage().rate).toBeGreaterThan(0.55);
+      expect(coverage().rate).toBeLessThan(0.65);
+    });
+
+    it('recolors the intervals when the number of SEs or the SE choice changes', () => {
+      mount({ se: 'true', factor: 1.96, n: 10, samples_per_click: 200 });
+      take();
+      const at196 = coverage().covering;
+      change('factor-input', '0', 'input');
+      expect(coverage()).toEqual({ covering: 0, total: 200, rate: 0 });
+      expect(qa('ci-bar').length).toBe(200);
+      change('factor-input', '1.96', 'input');
+      expect(coverage().covering).toBe(at196);
+      change('se-select', 'estimated');
+      expect(coverage().total).toBe(200);
+      expect(q('interval-formula').textContent).toBe('Each interval: sample mean ± 1.96 × estimated SE');
+    });
+
+    it('marks each bar as covering or missing', () => {
+      mount({ se: 'true', factor: 1, samples_per_click: 100 });
+      take();
+      const bars = [...qa('ci-bar')];
+      const covering = bars.filter((b) => b.dataset.covers === 'true').length;
+      expect(covering).toBe(coverage().covering);
+      expect(covering).toBeGreaterThan(0);
+      expect(covering).toBeLessThan(100);
+    });
   });
 
-  it('creates confidence intervals when sample button is clicked', () => {
-    render({ model: mockModel, el: container });
-    
-    const sampleButton = container.querySelector('[data-testid="sample-button"]');
-    sampleButton.click();
-    
-    const svg = container.querySelector('svg');
-    const bars = svg.querySelectorAll('[data-testid="ci-bar"]');
-    
-    expect(bars.length).toBe(20); // samples_per_click
+  describe('Hide Box', () => {
+    it('replaces the box with a hidden random box', () => {
+      mount({ population: 'normal' });
+      take();
+      q('truth-button').click();
+      expect(q('population-select').value).toBe('box');
+      expect(q('box-input').value).toBe('Contents hidden');
+      expect(q('box-input').readOnly).toBe(true);
+      expect(q('truth-button').textContent).toBe('Show Box');
+      expect(qa('ci-bar').length).toBe(0);
+    });
+
+    it('hides everything that reveals the true mean', () => {
+      mount();
+      q('truth-button').click();
+      take();
+      expect(summary()).toBe('Samples: 20');
+      expect(q('true-mean-line')).toBeNull();
+      expect([...qa('ci-bar')].every((b) => b.dataset.covers === undefined)).toBe(true);
+      const description = container.querySelector('svg').getAttribute('aria-label');
+      expect(description).toContain('hidden box');
+      expect(description).not.toMatch(/cover/);
+    });
+
+    it('Show Box reveals the box, its average and the coverage', () => {
+      mount();
+      q('truth-button').click();
+      take();
+      q('truth-button').click();
+      expect(q('box-input').value.split(', ')).toHaveLength(10);
+      expect(summary()).toMatch(/Ave\(Box\): -?[\d.]+ \| SD\(Box\): [\d.]+ \| \d+ of 20 cover/);
+      expect(q('true-mean-line')).toBeTruthy();
+    });
+
+    it('keeps a 0-1 box a 0-1 box', () => {
+      mount({ population: '0-1 box', box: '0 1' });
+      q('truth-button').click();
+      q('truth-button').click();
+      expect(q('population-select').value).toBe('0-1 box');
+      expect(q('box-input').value.split(', ').every((t) => t === '0' || t === '1')).toBe(true);
+    });
+
+    it('is absent when the author turns it off', () => {
+      mount({ toggle_truth: false });
+      expect(q('truth-button').style.display).toBe('none');
+    });
   });
 
-  it('updates coverage summary after taking samples', () => {
-    render({ model: mockModel, el: container });
-    
-    const sampleButton = container.querySelector('[data-testid="sample-button"]');
-    sampleButton.click();
-    
-    const summary = container.querySelector('[data-testid="coverage-summary"]');
-    expect(summary.textContent).toContain('Coverage:');
-    expect(summary.textContent).toContain('/20');
-    expect(summary.textContent).toContain('Expected: 95%');
+  it('describes the chart for screen readers', () => {
+    mount({ se: 'true', factor: 1.96, samples_per_click: 10 });
+    take();
+    const description = container.querySelector('svg').getAttribute('aria-label');
+    expect(description).toMatch(/^10 intervals, each the sample mean ± 1.96 true SEs, from samples of size 30; \d+ cover/);
   });
 
-  it('colors bars based on whether they cover true mean', () => {
-    render({ model: mockModel, el: container });
-    
-    const sampleButton = container.querySelector('[data-testid="sample-button"]');
-    sampleButton.click();
-    
-    const svg = container.querySelector('svg');
-    const bars = svg.querySelectorAll('[data-testid="ci-bar"]');
-    
-    const covering = [...bars].filter(bar => bar.dataset.covers === 'true').length;
-    const missing = [...bars].filter(bar => bar.dataset.covers === 'false').length;
-    
-    // Every bar is classified, and most should cover the true mean
-    expect(covering + missing).toBe(20);
-    expect(covering).toBeGreaterThan(missing);
-    
-    // Covering and non-covering bars are drawn in different colors
-    if (missing > 0) {
-      const strokeOf = covers => bars[[...bars].findIndex(b => b.dataset.covers === covers)].style.stroke;
-      expect(strokeOf('true')).not.toBe(strokeOf('false'));
-    }
-  });
-
-  it('accumulates intervals across multiple clicks', () => {
-    render({ model: mockModel, el: container });
-    
-    const sampleButton = container.querySelector('[data-testid="sample-button"]');
-    
-    sampleButton.click();
-    let bars = container.querySelectorAll('[data-testid="ci-bar"]');
-    expect(bars.length).toBe(20);
-    
-    sampleButton.click();
-    bars = container.querySelectorAll('[data-testid="ci-bar"]');
-    expect(bars.length).toBe(40);
-  });
-
-  it('limits display to 100 most recent intervals', () => {
-    mockModel.attributes.samples_per_click = 30;
-    render({ model: mockModel, el: container });
-    
-    const sampleButton = container.querySelector('[data-testid="sample-button"]');
-    
-    // Take 4 batches of 30 samples = 120 total
-    sampleButton.click();
-    sampleButton.click();
-    sampleButton.click();
-    sampleButton.click();
-    
-    const bars = container.querySelectorAll('[data-testid="ci-bar"]');
-    expect(bars.length).toBe(100); // Should cap at 100
-  });
-
-  it('clears intervals when clear button is clicked', () => {
-    render({ model: mockModel, el: container });
-    
-    const sampleButton = container.querySelector('[data-testid="sample-button"]');
-    const clearButton = container.querySelector('[data-testid="clear-button"]');
-    
-    sampleButton.click();
-    let bars = container.querySelectorAll('[data-testid="ci-bar"]');
-    expect(bars.length).toBe(20);
-    
-    clearButton.click();
-    bars = container.querySelectorAll('[data-testid="ci-bar"]');
-    expect(bars.length).toBe(0);
-    
-    const summary = container.querySelector('[data-testid="coverage-summary"]');
-    expect(summary.textContent).toContain('No samples taken yet');
-  });
-
-  it('updates n value when input changes', () => {
-    render({ model: mockModel, el: container });
-    
-    const nInput = container.querySelector('[data-testid="n-input"]');
-    nInput.value = '50';
-    nInput.dispatchEvent(new Event('input'));
-    
-    expect(mockModel.get('n')).toBe(50);
-  });
-
-  it('updates confidence value when input changes', () => {
-    render({ model: mockModel, el: container });
-    
-    const confInput = container.querySelector('[data-testid="confidence-input"]');
-    confInput.value = '0.99';
-    confInput.dispatchEvent(new Event('input'));
-    
-    expect(mockModel.get('confidence')).toBe(0.99);
-  });
-
-  it('updates samples_per_click value when input changes', () => {
-    render({ model: mockModel, el: container });
-    
-    const spcInput = container.querySelector('[data-testid="samples-per-click-input"]');
-    spcInput.value = '10';
-    spcInput.dispatchEvent(new Event('input'));
-    
-    expect(mockModel.get('samples_per_click')).toBe(10);
-  });
-
-  it('increments seed on each sample click', () => {
-    render({ model: mockModel, el: container });
-    
-    const sampleButton = container.querySelector('[data-testid="sample-button"]');
-    const initialSeed = mockModel.get('seed');
-    
-    sampleButton.click();
-    expect(mockModel.get('seed')).toBe(initialSeed + 1);
-    
-    sampleButton.click();
-    expect(mockModel.get('seed')).toBe(initialSeed + 2);
-  });
-
-  it('draws dashed line at true mean', () => {
-    render({ model: mockModel, el: container });
-    
-    const sampleButton = container.querySelector('[data-testid="sample-button"]');
-    sampleButton.click();
-    
-    const svg = container.querySelector('svg');
-    const lines = svg.querySelectorAll('line');
-    
-    // Find dashed line
-    const dashedLine = Array.from(lines).find(line => 
-      line.getAttribute('stroke-dasharray') === '4'
-    );
-    
-    expect(dashedLine).toBeTruthy();
-  });
-
-  it('has accessible ARIA labels', () => {
-    render({ model: mockModel, el: container });
-    
-    const sampleButton = container.querySelector('[data-testid="sample-button"]');
-    const clearButton = container.querySelector('[data-testid="clear-button"]');
-    
-    expect(sampleButton.getAttribute('aria-label')).toBe('Take sample and compute confidence intervals');
-    expect(clearButton.getAttribute('aria-label')).toBe('Clear all confidence intervals');
-  });
-
-  it('returns cleanup function', () => {
-    const cleanup = render({ model: mockModel, el: container });
+  it('returns a cleanup function', () => {
+    const { cleanup } = mount();
     expect(typeof cleanup).toBe('function');
+    cleanup();
+    expect(container.innerHTML).toBe('');
   });
 });

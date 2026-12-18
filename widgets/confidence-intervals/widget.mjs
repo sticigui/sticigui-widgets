@@ -1,24 +1,40 @@
 /**
  * Confidence Intervals Widget
- * 
- * Simulates drawing samples and constructing confidence intervals.
- * Displays horizontal CI bars colored by whether they cover the true parameter.
- * 
+ *
+ * Draws repeated samples, computes an interval for the population mean
+ * from each, and shows which intervals cover it. Follows SticiGui's
+ * Stici_Ci: each interval is the sample mean ± (number of SEs) × SE, with
+ * the SE chosen by the reader.
+ *
  * Model state:
- * - population: "normal" (default, mean=0, sd=1)
- * - n: sample size (default: 30)
- * - confidence: confidence level (default: 0.95)
- * - samples_per_click: number of samples per click (default: 20)
- * - seed: PRNG seed (default: 42)
+ * - population: "normal" (mean 0, SD 1), "uniform" (on [0, 1]), "box" or
+ *   "0-1 box" (default "box")
+ * - box: the box's tickets, as a list or a comma/space-separated string
+ *   (default "0,1,2,3,4"); in a 0-1 box, tickets are rounded to 0 or 1
+ * - replace: sample from a box with replacement (default true)
+ * - replace_control: let the reader change `replace` (default false)
+ * - se: "true", "estimated" (sample SD, dividing by n−1, over √n) or
+ *   "bound" (0.5/√n, 0-1 box only) (default "true")
+ * - factor: the number of SEs on each side of the sample mean (default 1);
+ *   if absent, `confidence` (e.g. 0.95) sets it from the normal curve
+ * - sources, se_choices: "all" or a list of the populations / SE choices
+ *   to offer (default "all")
+ * - edit_box: let the reader edit the box (default true)
+ * - show_truth: show the box, its average and SD, the true mean and the
+ *   coverage (default true)
+ * - toggle_truth: show the Hide Box / Show Box button (default true)
+ * - n: sample size (default 30); samples_per_click (default 20); seed
+ *
+ * Sampling without replacement applies the finite population correction
+ * to the SE.
  */
 
 import { PRNG } from '../../src/sim/prng.mjs';
-import { tQuantile } from '../../src/math/stats-math.mjs';
+import { normalQuantile } from '../../src/math/stats-math.mjs';
 import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
 import { linkLabels, announceChanges, describeChart } from '../../src/utils/a11y.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
-// Inject styles into document
 function injectStyles(el) {
   if (!el.querySelector('.widget-styles')) {
     const styleEl = document.createElement('style');
@@ -28,324 +44,425 @@ function injectStyles(el) {
   }
 }
 
-// Helper to get CSS variable value
 function getCSSVar(name, rootElement) {
   const root = rootElement || document.querySelector('.sg-widget-root') || document.documentElement;
   const val = getComputedStyle(root).getPropertyValue(name).trim();
   if (val) return val;
   const fallbacks = {
     '--widget-text-primary': '#000000',
-    '--widget-text-secondary': '#57534e',
-    '--widget-bg-primary': '#ffffff',
-    '--widget-bg-secondary': '#f5f5f4',
-    '--widget-border-light': '#d6d3d1',
     '--widget-border-dark': '#44403c',
-    '--widget-accent': '#ea580c',
     '--widget-primary': '#0ea5e9',
-    '--widget-primary-highlight': '#f97316',
     '--widget-chart-line': '#dc2626'
   };
   return fallbacks[name] || '#000000';
 }
 
-/**
- * Main render function
- */
+const MAX_SAMPLES = 1000;      // as in the original
+const HIDDEN_BOX_SIZE = 10;    // tickets in a box made by Hide Box
+
+const SOURCES = [
+  { value: 'normal', label: 'Normal' },
+  { value: 'uniform', label: 'Uniform' },
+  { value: 'box', label: 'Box' },
+  { value: '0-1 box', label: '0-1 Box' },
+];
+const SE_CHOICES = [
+  { value: 'true', label: 'True SE' },
+  { value: 'estimated', label: 'Estimated SE' },
+  { value: 'bound', label: 'Bound on SE (0-1 box only)' },
+];
+
+const isBox = (p) => p === 'box' || p === '0-1 box';
+
+/** Parse tickets from a list or a comma/space-separated string. */
+function parseBox(value, zeroOne) {
+  const raw = Array.isArray(value) ? value : String(value ?? '').split(/[,\s]+/);
+  const nums = raw.map(Number).filter((x, i) => raw[i] !== '' && Number.isFinite(x));
+  return zeroOne ? nums.map((x) => (Math.abs(x) <= 0.5 ? 0 : 1)) : nums;
+}
+
+const average = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+const popSD = (xs) => { const m = average(xs); return Math.sqrt(average(xs.map((x) => (x - m) ** 2))); };
+const fmt = (x) => String(Number(x.toFixed(4)));
+
 export function render({ model, el }) {
-  // Inject CSS
   injectStyles(el);
-  
-  // Get model state
-  let title = model.get('title');
-  let population = model.get('population') ?? 'normal';
+
+  const title = model.get('title');
+  const allowed = (setting, all) =>
+    !setting || setting === 'all' ? all : all.filter((c) => [].concat(setting).includes(c.value));
+  const sources = allowed(model.get('sources'), SOURCES);
+  const seChoices = allowed(model.get('se_choices'), SE_CHOICES);
+  const editBox = model.get('edit_box') ?? true;
+  const replaceControl = model.get('replace_control') ?? false;
+  const toggleTruth = model.get('toggle_truth') ?? true;
+
+  let population = model.get('population') ?? 'box';
+  if (!sources.some((s) => s.value === population)) population = sources[0].value;
+  let box = parseBox(model.get('box') ?? '0,1,2,3,4', population === '0-1 box');
+  if (box.length === 0) box = [0, 1, 2, 3, 4];
+  let replace = model.get('replace') ?? true;
+  let seChoice = model.get('se') ?? 'true';
+  if (!seChoices.some((c) => c.value === seChoice)) seChoice = seChoices[0].value;
+  let factor = model.get('factor');
+  if (!(factor >= 0)) {
+    const conf = model.get('confidence');
+    factor = conf > 0 && conf < 1 ? Number(normalQuantile((1 + conf) / 2).toFixed(3)) : 1;
+  }
   let n = model.get('n') ?? 30;
-  let confidence = model.get('confidence') ?? 0.95;
   let samplesPerClick = model.get('samples_per_click') ?? 20;
   let seed = model.get('seed') ?? 42;
-  
-  // True population parameters (fixed for normal)
-  const TRUE_MEAN = 0;
-  const TRUE_SD = 1;
-  
-  // Confidence intervals history (not stored in model)
-  let intervals = [];
-  
-  // Create container
+  let showTruth = model.get('show_truth') ?? true;
+
+  // Each sample keeps its mean and estimated SE, so a new SE choice or
+  // number of SEs can be applied without sampling again.
+  let samples = [];
+
+  // ---- Population ---------------------------------------------------------
+
+  function truth() {
+    if (population === 'normal') return { mean: 0, sd: 1, size: Infinity };
+    if (population === 'uniform') return { mean: 0.5, sd: Math.sqrt(1 / 12), size: Infinity };
+    return { mean: average(box), sd: popSD(box), size: box.length };
+  }
+
+  const withoutReplacement = () => isBox(population) && !replace;
+
+  // Finite population correction
+  function fpc() {
+    const N = truth().size;
+    return withoutReplacement() && N > 1 ? Math.sqrt((N - n) / (N - 1)) : 1;
+  }
+
+  function seFor(sample) {
+    if (seChoice === 'true') return fpc() * truth().sd / Math.sqrt(n);
+    if (seChoice === 'bound') return fpc() * 0.5 / Math.sqrt(n);
+    return fpc() * sample.estSE;
+  }
+
+  // ---- Layout -------------------------------------------------------------
+
   const container = document.createElement('div');
   container.className = 'sg-font-sans sg-p-6 sg-max-w-[800px] sg-bg-white dark:sg-bg-stone-950 sg-rounded-xl sg-shadow-sm sg-border sg-border-slate-200 dark:sg-border-stone-800 sg-text-slate-900 dark:sg-text-stone-100 sg-widget-root sg-transition-colors';
-  // Follow the page's light/dark theme; redraw so SVG colors update.
   const cleanupDarkMode = syncDarkMode(container, () => renderChart());
 
-  
-  // Create title if specified
   if (title) {
     const titleEl = document.createElement('h3');
     titleEl.className = 'sg-m-0 sg-mb-6 sg-text-2xl sg-font-semibold sg-tracking-tight sg-text-slate-900 dark:sg-text-stone-100';
     titleEl.textContent = title;
     container.appendChild(titleEl);
   }
-  
-  // Create controls container
-  const controls = document.createElement('div');
-  controls.className = 'sg-mb-4 sg-flex sg-flex-wrap sg-gap-4 sg-items-center';
-  controls.style.alignItems = 'flex-end';
-  
-  // Helper to create labeled input
-  function createInput(labelText, type, value, min, max, step, testId) {
+
+  const LABEL = 'sg-text-sm sg-font-medium sg-text-slate-700 dark:sg-text-stone-300';
+  const FIELD = 'sg-px-3 sg-py-2 sg-text-sm sg-border sg-border-slate-300 dark:sg-border-stone-700 sg-rounded-md sg-bg-white dark:sg-bg-stone-900 sg-text-slate-900 dark:sg-text-stone-100 sg-shadow-sm sg-transition-colors hover:sg-border-slate-400 dark:hover:sg-border-stone-500 sg-focus:outline-none sg-focus:ring-2 sg-focus:ring-blue-500 sg-focus:border-blue-500';
+  const BUTTON = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-border-slate-300 dark:sg-border-stone-700 sg-rounded-md sg-bg-white dark:sg-bg-stone-900 sg-text-slate-700 dark:sg-text-stone-200 sg-shadow-sm sg-cursor-pointer sg-transition-colors hover:sg-bg-slate-50 dark:hover:sg-bg-stone-800 sg-focus:outline-none sg-focus:ring-2 sg-focus:ring-blue-500 sg-focus:ring-offset-2 dark:sg-focus:ring-offset-stone-950';
+
+  const row = () => {
+    const r = document.createElement('div');
+    r.className = 'sg-mb-4 sg-flex sg-flex-wrap sg-gap-4 sg-items-end';
+    container.appendChild(r);
+    return r;
+  };
+
+  function field(parent, labelText, control) {
     const wrapper = document.createElement('div');
     wrapper.className = 'sg-flex sg-flex-col sg-gap-1';
-
     const label = document.createElement('label');
-    label.className = 'sg-text-sm sg-font-medium sg-text-slate-700 dark:sg-text-stone-300';
+    label.className = LABEL;
     label.textContent = labelText;
-    wrapper.appendChild(label);
-
-    const input = document.createElement('input');
-    input.className = 'sg-px-3 sg-py-2 sg-text-sm sg-border sg-border-slate-300 dark:sg-border-stone-700 sg-rounded-md sg-bg-white dark:sg-bg-stone-900 sg-text-slate-900 dark:sg-text-stone-100 sg-shadow-sm sg-transition-colors hover:sg-border-slate-400 dark:hover:sg-border-stone-500 sg-focus:outline-none sg-focus:ring-2 sg-focus:ring-blue-500 sg-focus:border-blue-500';
-    input.type = type;
-    input.value = value;
-    input.style.width = '100px';
-    if (min !== undefined) input.min = min;
-    if (max !== undefined) input.max = max;
-    if (step !== undefined) input.step = step;
-    if (testId) input.setAttribute('data-testid', testId);
-    wrapper.appendChild(input);
-
-    return { wrapper, input };
+    control.className = FIELD;
+    wrapper.append(label, control);
+    parent.appendChild(wrapper);
+    return wrapper;
   }
-  
-  // Sample size input
-  const nInput = createInput('Sample size (n):', 'number', n, 2, 1000, 1, 'n-input');
-  controls.appendChild(nInput.wrapper);
-  
-  // Confidence level input
-  const confInput = createInput('Confidence level:', 'number', confidence, 0.5, 0.999, 0.01, 'confidence-input');
-  controls.appendChild(confInput.wrapper);
-  
-  // Samples per click input
-  const spcInput = createInput('Samples per click:', 'number', samplesPerClick, 1, 100, 1, 'samples-per-click-input');
-  controls.appendChild(spcInput.wrapper);
-  
-  // Take sample button
-  const sampleButton = document.createElement('button');
-  sampleButton.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-border-slate-300 dark:sg-border-stone-700 sg-rounded-md sg-bg-white dark:sg-bg-stone-900 sg-text-slate-700 dark:sg-text-stone-200 sg-shadow-sm sg-cursor-pointer sg-transition-colors hover:sg-bg-slate-50 dark:hover:sg-bg-stone-800 sg-focus:outline-none sg-focus:ring-2 sg-focus:ring-blue-500 sg-focus:ring-offset-2 dark:sg-focus:ring-offset-stone-950';
-  sampleButton.textContent = 'Take Sample';
-  sampleButton.setAttribute('data-testid', 'sample-button');
-  sampleButton.setAttribute('aria-label', 'Take sample and compute confidence intervals');
-  controls.appendChild(sampleButton);
-  
-  // Clear button
-  const clearButton = document.createElement('button');
-  clearButton.className = 'sg-px-4 sg-py-2 sg-text-sm sg-font-medium sg-border sg-border-slate-300 dark:sg-border-stone-700 sg-rounded-md sg-bg-white dark:sg-bg-stone-900 sg-text-slate-700 dark:sg-text-stone-200 sg-shadow-sm sg-cursor-pointer sg-transition-colors hover:sg-bg-slate-50 dark:hover:sg-bg-stone-800 sg-focus:outline-none sg-focus:ring-2 sg-focus:ring-blue-500 sg-focus:ring-offset-2 dark:sg-focus:ring-offset-stone-950';
-  clearButton.textContent = 'Clear';
-  clearButton.setAttribute('data-testid', 'clear-button');
-  clearButton.setAttribute('aria-label', 'Clear all confidence intervals');
-  controls.appendChild(clearButton);
-  
-  container.appendChild(controls);
-  
-  // Coverage summary
+
+  function numberInput(value, min, max, step, testId) {
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.value = value;
+    input.min = min;
+    if (max !== undefined) input.max = max;
+    input.step = step;
+    input.style.width = '100px';
+    input.setAttribute('data-testid', testId);
+    return input;
+  }
+
+  function select(options, value, testId) {
+    const s = document.createElement('select');
+    for (const o of options) {
+      const opt = document.createElement('option');
+      opt.value = o.value;
+      opt.textContent = o.label;
+      s.appendChild(opt);
+    }
+    s.value = value;
+    s.setAttribute('data-testid', testId);
+    return s;
+  }
+
+  function button(text, testId, ariaLabel) {
+    const b = document.createElement('button');
+    b.className = BUTTON;
+    b.textContent = text;
+    b.setAttribute('data-testid', testId);
+    if (ariaLabel) b.setAttribute('aria-label', ariaLabel);
+    return b;
+  }
+
+  // Row 1: population
+  const row1 = row();
+  const sourceSelect = select(sources, population, 'population-select');
+  const sourceField = field(row1, 'Sample from:', sourceSelect);
+  if (sources.length < 2) sourceField.style.display = 'none';
+
+  const replaceGroup = document.createElement('div');
+  replaceGroup.className = 'sg-flex sg-items-center sg-gap-2 sg-pb-2';
+  const replaceCheck = document.createElement('input');
+  replaceCheck.type = 'checkbox';
+  replaceCheck.className = 'sg-w-4 sg-h-4 sg-accent-blue-600 sg-cursor-pointer';
+  replaceCheck.setAttribute('data-testid', 'replace-checkbox');
+  // The label wraps its checkbox, which keeps them linked
+  const replaceLabel = document.createElement('label');
+  replaceLabel.className = `${LABEL} sg-flex sg-items-center sg-gap-2`;
+  replaceLabel.append(replaceCheck, 'With replacement');
+  replaceGroup.append(replaceLabel);
+  row1.appendChild(replaceGroup);
+
+  const truthButton = button('', 'truth-button');
+  if (!toggleTruth) truthButton.style.display = 'none';
+  row1.appendChild(truthButton);
+
+  // Row 2: the box
+  const row2 = row();
+  const boxInput = document.createElement('textarea');
+  boxInput.rows = 2;
+  boxInput.style.width = '100%';
+  boxInput.style.fontFamily = 'monospace';
+  boxInput.setAttribute('data-testid', 'box-input');
+  boxInput.setAttribute('aria-label', 'Box tickets, separated by commas or spaces');
+  const boxField = field(row2, 'Box:', boxInput);
+  boxField.style.flex = '1';
+  boxInput.className += ' sg-w-full';
+
+  // Row 3: sampling and the interval
+  const row3 = row();
+  const nInput = numberInput(n, 2, MAX_SAMPLES, 1, 'n-input');
+  field(row3, 'Sample size (n):', nInput);
+  const spcInput = numberInput(samplesPerClick, 1, MAX_SAMPLES, 1, 'samples-per-click-input');
+  field(row3, 'Samples per click:', spcInput);
+  const factorInput = numberInput(factor, 0, undefined, 'any', 'factor-input');
+  field(row3, 'Number of SEs:', factorInput);
+  const seSelect = select(seChoices, seChoice, 'se-select');
+  const seField = field(row3, 'SE:', seSelect);
+  if (seChoices.length < 2) seField.style.display = 'none';
+
+  const sampleButton = button('Take Sample', 'sample-button', 'Take sample and compute confidence intervals');
+  const clearButton = button('Clear', 'clear-button', 'Clear all confidence intervals');
+  row3.append(sampleButton, clearButton);
+
+  // Interval description and statistics
+  const formula = document.createElement('div');
+  formula.className = 'sg-mb-2 sg-text-sm sg-text-slate-700 dark:sg-text-stone-300';
+  formula.setAttribute('data-testid', 'interval-formula');
+  container.appendChild(formula);
+
   const summary = document.createElement('div');
   summary.className = 'sg-mb-4 sg-text-sm sg-text-slate-900 dark:sg-text-stone-200';
   summary.setAttribute('data-testid', 'coverage-summary');
   announceChanges(summary);
   container.appendChild(summary);
-  
-  // Chart container
+
   const chartContainer = document.createElement('div');
   chartContainer.style.width = '100%';
   chartContainer.style.height = '400px';
   chartContainer.style.border = '1px solid var(--widget-border-light)';
   chartContainer.style.borderRadius = '4px';
   chartContainer.style.background = 'var(--widget-bg-primary)';
-  chartContainer.style.position = 'relative';
-  chartContainer.style.overflowY = 'auto';
   chartContainer.setAttribute('data-testid', 'chart-container');
   container.appendChild(chartContainer);
-  
-  // SVG for chart
+
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.style.width = '100%';
-  svg.style.minHeight = '100%';
+  svg.style.height = '100%';
   chartContainer.appendChild(svg);
   describeChart(svg, 'Confidence interval chart, empty until a sample is taken.');
-  
-  /**
-   * Update coverage summary
-   */
-  function updateSummary() {
-    if (intervals.length === 0) {
-      summary.textContent = 'No samples taken yet. Click "Take Sample" to begin.';
-      return;
-    }
-    
-    const covering = intervals.filter(ci => ci.covers).length;
-    const total = intervals.length;
-    const coverage = (covering / total * 100).toFixed(1);
-    
-    summary.textContent = `Coverage: ${covering}/${total} (${coverage}%) | Expected: ${(confidence * 100).toFixed(0)}%`;
+
+  // ---- State shown in the controls ------------------------------------------
+
+  function syncControls() {
+    sourceSelect.value = population;
+    replaceCheck.checked = isBox(population) ? replace : true;
+    replaceCheck.disabled = !replaceControl || !isBox(population);
+    boxField.style.display = isBox(population) ? '' : 'none';
+    boxInput.readOnly = !editBox || !showTruth;
+    boxInput.value = showTruth ? box.map(fmt).join(', ') : 'Contents hidden';
+    boxInput.removeAttribute('aria-invalid');
+    truthButton.textContent = showTruth ? 'Hide Box' : 'Show Box';
+    truthButton.setAttribute('aria-label', showTruth
+      ? 'Hide Box: replace the box with a random one and hide its contents'
+      : 'Show Box: reveal the box contents and the true mean');
+    // The bound applies only to a 0-1 box
+    for (const opt of seSelect.options) opt.disabled = opt.value === 'bound' && population !== '0-1 box';
+    seSelect.value = seChoice;
+    nInput.value = n;
+    if (withoutReplacement()) nInput.max = box.length; else nInput.max = MAX_SAMPLES;
   }
-  
-  /**
-   * Take samples and compute confidence intervals
-   */
+
+  function seName() {
+    return { true: 'true SE', estimated: 'estimated SE', bound: 'bound on the SE' }[seChoice];
+  }
+
+  function updateSummary() {
+    formula.textContent = `Each interval: sample mean ± ${fmt(factor)} × ${seName()}`;
+    const parts = [`Samples: ${samples.length}`];
+    if (showTruth) {
+      const t = truth();
+      parts.push(`Ave(Box): ${t.mean.toFixed(3)}`, `SD(Box): ${t.sd.toFixed(3)}`);
+      if (samples.length > 0) {
+        const covering = samples.filter((s) => covers(s)).length;
+        parts.push(`${covering} of ${samples.length} cover (${(100 * covering / samples.length).toFixed(1)}%)`);
+      }
+    }
+    if (samples.length >= MAX_SAMPLES) parts.push(`limit of ${MAX_SAMPLES} samples reached`);
+    summary.textContent = parts.join(' | ');
+  }
+
+  const covers = (s) => Math.abs(s.mean - truth().mean) <= factor * seFor(s);
+
+  function refresh() {
+    syncControls();
+    updateSummary();
+    renderChart();
+  }
+
+  // Population, box, sample size and replacement change what a sample is,
+  // so they clear the samples taken so far.
+  function reset() {
+    samples = [];
+    refresh();
+  }
+
+  // ---- Sampling -------------------------------------------------------------
+
+  function drawSample(prng) {
+    if (population === 'normal') return Array.from({ length: n }, () => prng.nextNormal(0, 1));
+    if (population === 'uniform') return Array.from({ length: n }, () => prng.nextFloat());
+    return prng.sample(box, n, replace);
+  }
+
   function takeSamples() {
     const prng = new PRNG(seed);
-    
-    // Draw samples and compute CIs
-    for (let s = 0; s < samplesPerClick; s++) {
-      const sample = [];
-      
-      // Draw n values from normal(0, 1)
-      for (let i = 0; i < n; i++) {
-        sample.push(prng.nextNormal(TRUE_MEAN, TRUE_SD));
-      }
-      
-      // Compute sample mean
-      const sampleMean = sample.reduce((sum, x) => sum + x, 0) / n;
-      
-      // Compute sample SD
-      const sampleSD = Math.sqrt(
-        sample.reduce((sum, x) => sum + Math.pow(x - sampleMean, 2), 0) / (n - 1)
-      );
-      
-      // Compute standard error
-      const se = sampleSD / Math.sqrt(n);
-      
-      // Compute t-critical value for confidence level
-      const alpha = 1 - confidence;
-      const tCrit = tQuantile(1 - alpha / 2, n - 1);
-      
-      // Compute CI
-      const marginOfError = tCrit * se;
-      const lower = sampleMean - marginOfError;
-      const upper = sampleMean + marginOfError;
-      
-      // Check if CI covers true mean
-      const covers = lower <= TRUE_MEAN && TRUE_MEAN <= upper;
-      
-      intervals.push({
-        lower,
-        upper,
-        mean: sampleMean,
-        covers
-      });
+    const count = Math.min(samplesPerClick, MAX_SAMPLES - samples.length);
+    for (let s = 0; s < count; s++) {
+      const x = drawSample(prng);
+      const m = average(x);
+      const sampleSD = Math.sqrt(x.reduce((a, v) => a + (v - m) ** 2, 0) / (x.length - 1));
+      samples.push({ mean: m, estSE: sampleSD / Math.sqrt(x.length) });
     }
-    
-    // Keep only 100 most recent intervals
-    if (intervals.length > 100) {
-      intervals = intervals.slice(intervals.length - 100);
-    }
-    
-    // Increment seed for next batch
-    seed = seed + 1;
+    seed += 1;
     model.set('seed', seed);
-    
-    renderChart();
     updateSummary();
+    renderChart();
   }
-  
-  /**
-   * Render chart
-   */
-  function renderChart() {
-    // Clear SVG
-    while (svg.firstChild) {
-      svg.removeChild(svg.firstChild);
-    }
 
-    const covering = intervals.filter(ci => ci.covers).length;
-    describeChart(svg, intervals.length === 0
-      ? 'Confidence interval chart, empty until a sample is taken.'
-      : `${intervals.length} ${(confidence * 100).toFixed(0)}% confidence intervals for the ` +
-        `population mean from samples of size ${n}; ${covering} cover the true mean, ` +
-        `${intervals.length - covering} miss it.`);
-    
-    if (intervals.length === 0) {
+  // Hide Box: a new random box whose contents and mean the reader must not
+  // see (as in the original: 10 tickets, or 0s and 1s for a 0-1 box).
+  function hideBox() {
+    const prng = new PRNG(seed + 7919);
+    if (population === '0-1 box') {
+      const ones = Math.floor(9 * prng.nextFloat() + 1);
+      box = Array.from({ length: HIDDEN_BOX_SIZE }, (_, i) => (i < ones ? 1 : 0));
+    } else {
+      population = 'box';
+      const lim = 50 * prng.nextFloat();
+      const ctr = 25 * prng.nextFloat();
+      box = Array.from({ length: HIDDEN_BOX_SIZE }, () => Number((lim * prng.nextFloat() - ctr).toFixed(4)));
+    }
+    if (withoutReplacement()) n = Math.min(n, box.length);
+    seed += 1;
+    showTruth = false;
+    model.set('population', population);
+    model.set('box', box);
+    model.set('show_truth', false);
+    reset();
+  }
+
+  // ---- Chart ----------------------------------------------------------------
+
+  function renderChart() {
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+    if (samples.length === 0) {
+      describeChart(svg, 'Confidence interval chart, empty until a sample is taken.');
       return;
     }
-    
-    // Get dimensions
-    const containerRect = chartContainer.getBoundingClientRect();
-    const width = containerRect.width;
-    
-    // Calculate height based on number of intervals
-    const barHeight = 8;
-    const barSpacing = 2;
-    const margin = { top: 20, right: 20, bottom: 20, left: 60 };
-    const totalBarsHeight = intervals.length * (barHeight + barSpacing);
-    const height = Math.max(400, totalBarsHeight + margin.top + margin.bottom);
-    
-    svg.setAttribute('height', height);
-    
-    const chartWidth = width - margin.left - margin.right;
-    
-    // Find data range
-    const allValues = intervals.flatMap(ci => [ci.lower, ci.upper]);
-    const dataMin = Math.min(...allValues, TRUE_MEAN);
-    const dataMax = Math.max(...allValues, TRUE_MEAN);
-    const dataRange = dataMax - dataMin;
-    const padding = dataRange * 0.1;
-    
-    const xMin = dataMin - padding;
-    const xMax = dataMax + padding;
-    
-    // Create scale
-    const xScale = (value) => margin.left + ((value - xMin) / (xMax - xMin)) * chartWidth;
-    
-    // Chart group
-    const chartGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    
-    // Draw vertical line at true mean
-    const trueMeanLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-    trueMeanLine.setAttribute('x1', xScale(TRUE_MEAN));
-    trueMeanLine.setAttribute('y1', margin.top);
-    trueMeanLine.setAttribute('x2', xScale(TRUE_MEAN));
-    trueMeanLine.setAttribute('y2', height - margin.bottom);
-    trueMeanLine.setAttribute('stroke-width', '2');
-    trueMeanLine.setAttribute('stroke-dasharray', '4');
-    trueMeanLine.style.stroke = getCSSVar('--widget-border-dark', container);
-    chartGroup.appendChild(trueMeanLine);
-    
-    // Draw CI bars
-    intervals.forEach((ci, i) => {
-      const y = margin.top + i * (barHeight + barSpacing);
-      const x1 = xScale(ci.lower);
-      const x2 = xScale(ci.upper);
-      
-      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-      line.setAttribute('x1', x1);
-      line.setAttribute('y1', y + barHeight / 2);
-      line.setAttribute('x2', x2);
-      line.setAttribute('y2', y + barHeight / 2);
-      line.setAttribute('stroke-width', barHeight);
-      line.setAttribute('data-testid', 'ci-bar');
-      line.dataset.covers = String(ci.covers);
-      line.style.stroke = ci.covers ? getCSSVar('--widget-primary', container) : getCSSVar('--widget-chart-line', container);
-      chartGroup.appendChild(line);
+    const intervals = samples.map((s) => {
+      const half = factor * seFor(s);
+      return { lower: s.mean - half, upper: s.mean + half, covers: covers(s) };
     });
-    
-    // Draw x-axis
-    const xAxis = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-    xAxis.setAttribute('x1', margin.left);
-    xAxis.setAttribute('y1', height - margin.bottom);
-    xAxis.setAttribute('x2', margin.left + chartWidth);
-    xAxis.setAttribute('y2', height - margin.bottom);
-    xAxis.setAttribute('stroke-width', '1');
-    xAxis.style.stroke = getCSSVar('--widget-border-dark', container);
-    chartGroup.appendChild(xAxis);
-    
-    // X-axis ticks and labels
-    const xTicks = [xMin, (xMin + xMax) / 2, xMax];
-    xTicks.forEach(tick => {
-      const tickLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-      tickLine.setAttribute('x1', xScale(tick));
-      tickLine.setAttribute('y1', height - margin.bottom);
-      tickLine.setAttribute('x2', xScale(tick));
-      tickLine.setAttribute('y2', height - margin.bottom + 5);
-      tickLine.style.stroke = getCSSVar('--widget-border-dark', container);
-      chartGroup.appendChild(tickLine);
-      
+    const covering = intervals.filter((ci) => ci.covers).length;
+    describeChart(svg, showTruth
+      ? `${intervals.length} intervals, each the sample mean ± ${fmt(factor)} ${seName()}s, from samples of size ${n}; ` +
+        `${covering} cover the box average and ${intervals.length - covering} miss it.`
+      : `${intervals.length} intervals, each the sample mean ± ${fmt(factor)} ${seName()}s, from samples of size ${n} ` +
+        'drawn from a hidden box.');
+
+    const rect = chartContainer.getBoundingClientRect();
+    const width = rect.width || 600;
+    const height = rect.height || 400;
+    svg.setAttribute('height', height);
+    const margin = { top: 20, right: 20, bottom: 30, left: 20 };
+    const chartWidth = width - margin.left - margin.right;
+    const chartHeight = height - margin.top - margin.bottom;
+
+    // Include the true mean in the range only when it is shown, so a
+    // hidden box's mean can't be read off the axis.
+    const values = intervals.flatMap((ci) => [ci.lower, ci.upper]);
+    if (showTruth) values.push(truth().mean);
+    let xMin = Math.min(...values);
+    let xMax = Math.max(...values);
+    if (xMax - xMin < 1e-9) { xMin -= 0.5; xMax += 0.5; }
+    const pad = (xMax - xMin) * 0.05;
+    xMin -= pad;
+    xMax += pad;
+    const xScale = (v) => margin.left + ((v - xMin) / (xMax - xMin)) * chartWidth;
+
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    const line = (x1, y1, x2, y2, stroke, widthPx) => {
+      const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      l.setAttribute('x1', x1); l.setAttribute('y1', y1);
+      l.setAttribute('x2', x2); l.setAttribute('y2', y2);
+      l.setAttribute('stroke-width', widthPx);
+      l.style.stroke = stroke;
+      g.appendChild(l);
+      return l;
+    };
+
+    // Every interval fits in the chart: bars get thinner as samples accumulate.
+    const step = chartHeight / intervals.length;
+    const barHeight = Math.max(0.5, Math.min(8, step * 0.8));
+    const coverColor = getCSSVar('--widget-primary', container);
+    const missColor = getCSSVar('--widget-chart-line', container);
+    intervals.forEach((ci, i) => {
+      const y = margin.top + (i + 0.5) * step;
+      const bar = line(xScale(ci.lower), y, xScale(ci.upper), y,
+        !showTruth ? coverColor : ci.covers ? coverColor : missColor, barHeight);
+      bar.setAttribute('data-testid', 'ci-bar');
+      if (showTruth) bar.dataset.covers = String(ci.covers);
+    });
+
+    if (showTruth) {
+      const tx = xScale(truth().mean);
+      const t = line(tx, margin.top, tx, height - margin.bottom, getCSSVar('--widget-border-dark', container), 2);
+      t.setAttribute('stroke-dasharray', '4');
+      t.setAttribute('data-testid', 'true-mean-line');
+    }
+
+    const axisColor = getCSSVar('--widget-border-dark', container);
+    line(margin.left, height - margin.bottom, margin.left + chartWidth, height - margin.bottom, axisColor, 1);
+    for (const tick of [xMin + pad, (xMin + xMax) / 2, xMax - pad]) {
+      line(xScale(tick), height - margin.bottom, xScale(tick), height - margin.bottom + 5, axisColor, 1);
       const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
       label.setAttribute('x', xScale(tick));
       label.setAttribute('y', height - margin.bottom + 18);
@@ -353,65 +470,97 @@ export function render({ model, el }) {
       label.setAttribute('font-size', '0.75rem');
       label.style.fill = getCSSVar('--widget-text-primary', container);
       label.textContent = tick.toFixed(2);
-      chartGroup.appendChild(label);
-    });
-    
-    // Y-axis label (number of intervals)
-    const yLabel = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-    yLabel.setAttribute('x', 10);
-    yLabel.setAttribute('y', margin.top + 10);
-    yLabel.setAttribute('font-size', '0.75rem');
-    yLabel.style.fill = getCSSVar('--widget-text-primary', container);
-    yLabel.textContent = `n = ${intervals.length}`;
-    chartGroup.appendChild(yLabel);
-    
-    svg.appendChild(chartGroup);
+      g.appendChild(label);
+    }
+    svg.appendChild(g);
   }
-  
-  // Event handlers
-  nInput.input.addEventListener('input', () => {
-    const value = parseInt(nInput.input.value, 10);
-    if (!isNaN(value) && value >= 2 && value <= 1000) {
-      n = value;
-      model.set('n', n);
+
+  // ---- Events ---------------------------------------------------------------
+
+  sourceSelect.addEventListener('change', () => {
+    population = sourceSelect.value;
+    if (population === '0-1 box') box = box.map((x) => (Math.abs(x) <= 0.5 ? 0 : 1));
+    if (seChoice === 'bound' && population !== '0-1 box') {
+      seChoice = seChoices.some((c) => c.value === 'estimated') ? 'estimated' : seChoices[0].value;
+      model.set('se', seChoice);
     }
+    if (withoutReplacement()) n = Math.min(n, box.length);
+    showTruth = true;
+    model.set('population', population);
+    model.set('show_truth', true);
+    reset();
   });
-  
-  confInput.input.addEventListener('input', () => {
-    const value = parseFloat(confInput.input.value);
-    if (!isNaN(value) && value >= 0.5 && value <= 0.999) {
-      confidence = value;
-      model.set('confidence', confidence);
-      updateSummary();
+
+  replaceCheck.addEventListener('change', () => {
+    replace = replaceCheck.checked;
+    if (withoutReplacement()) n = Math.min(n, box.length);
+    model.set('replace', replace);
+    reset();
+  });
+
+  boxInput.addEventListener('change', () => {
+    const tickets = parseBox(boxInput.value, population === '0-1 box');
+    if (tickets.length < 1) {
+      boxInput.setAttribute('aria-invalid', 'true');
+      return;
     }
+    box = tickets;
+    if (withoutReplacement()) n = Math.min(n, box.length);
+    model.set('box', box);
+    reset();
   });
-  
-  spcInput.input.addEventListener('input', () => {
-    const value = parseInt(spcInput.input.value, 10);
-    if (!isNaN(value) && value >= 1 && value <= 100) {
-      samplesPerClick = value;
-      model.set('samples_per_click', samplesPerClick);
-    }
+
+  nInput.addEventListener('change', () => {
+    const v = Math.floor(Number(nInput.value));
+    const max = withoutReplacement() ? box.length : MAX_SAMPLES;
+    if (Number.isFinite(v)) n = Math.max(2, Math.min(max, v));
+    model.set('n', n);
+    reset();
   });
-  
-  sampleButton.addEventListener('click', () => {
-    takeSamples();
+
+  spcInput.addEventListener('change', () => {
+    const v = Math.floor(Number(spcInput.value));
+    if (Number.isFinite(v)) samplesPerClick = Math.max(1, Math.min(MAX_SAMPLES, v));
+    spcInput.value = samplesPerClick;
+    model.set('samples_per_click', samplesPerClick);
   });
-  
-  clearButton.addEventListener('click', () => {
-    intervals = [];
-    renderChart();
+
+  // The number of SEs and the SE choice don't change the samples: the
+  // intervals are recomputed and recolored.
+  factorInput.addEventListener('input', () => {
+    const v = Number(factorInput.value);
+    if (factorInput.value === '' || !Number.isFinite(v) || v < 0) return;
+    factor = v;
+    model.set('factor', factor);
     updateSummary();
+    renderChart();
   });
-  
-  // Append to element
+
+  seSelect.addEventListener('change', () => {
+    seChoice = seSelect.value;
+    model.set('se', seChoice);
+    updateSummary();
+    renderChart();
+  });
+
+  truthButton.addEventListener('click', () => {
+    if (showTruth) {
+      hideBox();
+    } else {
+      showTruth = true;
+      model.set('show_truth', true);
+      refresh();
+    }
+  });
+
+  sampleButton.addEventListener('click', takeSamples);
+  clearButton.addEventListener('click', reset);
+
   linkLabels(container);
   el.appendChild(container);
-  
-  // Initial render
-  updateSummary();
-  
-  // Cleanup
+  if (withoutReplacement()) n = Math.min(n, box.length);
+  refresh();
+
   return () => {
     cleanupDarkMode();
     el.innerHTML = '';

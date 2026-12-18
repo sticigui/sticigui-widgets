@@ -120,6 +120,11 @@ Where the port had to choose, it follows the original SticiGui JavaScript, which
   and the theoretical E and SE are k−1 and √(2(k−1)) for k categories.
 - **Sampling without replacement** from a box applies the finite population
   correction √((N−n)/(N−1)) to the SE of the sample sum and mean.
+- **Confidence intervals** are the sample mean ± a number of SEs, with the true,
+  estimated or bounded SE, as in the original's Stici_Ci, not a confidence level with a
+  t multiplier. Two of the original's bugs are not carried over: its true SE for the
+  uniform population used the variance 1/12 in place of the SD √(1/12), and its bound
+  on the SE could never be selected.
 
 ## Known limitations
 
