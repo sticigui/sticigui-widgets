@@ -39,6 +39,13 @@ const TOOLS = {
   distCalc: ['prob-calc'],
 };
 
+// Parameters pages pass that the original never read (sticigui.js has no
+// such option); the port ignores them too
+const IGNORED = {
+  Stici_Scatterplot: ['addPointsButton', 'residualButton', 'sdButtons', 'urlBox'],
+  Stici_SampleDist: ['toggleMean'],
+};
+
 const AREAS = [
   ['Chapters', 'SticiGui/Text'],
   ['Problem sets', 'SticiGui/Problems'],
@@ -155,14 +162,16 @@ lines.push(
   'whether the port\'s widget reads each parameter under its original name (its source mentions the name in quotes).',
   'Values that are JavaScript expressions, such as `limHi.toString()`, are computed by the page. "Read by port" checks',
   'names only: the values must also mean what they meant in the original, which used its own spellings (such as',
-  '`\'chi-squared\'`) and space-separated lists (such as `"sum mean"`).',
+  '`\'chi-squared\'`) and space-separated lists (such as `"sum mean"`). "Parameters read" counts parameters the',
+  'original itself ignored (typos such as `residualButton`) as read.',
   '',
   `| Function | Port | ${AREAS.map(([a]) => a).join(' | ')} | Parameters read |`,
   `|---|---|${AREAS.map(() => '---:').join('|')}|---:|`,
 );
 for (const [tool, cs] of Object.entries(calls)) {
   const keys = [...new Set(cs.flatMap((c) => c.params.map(([k]) => k)))];
-  const read = keys.filter((k) => readByPort(tool, k)).length;
+  // Parameters the original ignored need nothing from the port
+  const read = keys.filter((k) => readByPort(tool, k) || IGNORED[tool]?.includes(k)).length;
   lines.push(`| \`${tool}\` | ${TOOLS[tool].join(', ')} | ${AREAS.map(([a]) => cs.filter((c) => c.area === a).length).join(' | ')} | ${read} of ${keys.length} |`);
 }
 lines.push('', `${total.length} calls in all.`);
@@ -182,7 +191,7 @@ for (const [tool, cs] of Object.entries(calls)) {
   lines.push('| Parameter | Calls | Values seen (most common first) | Read by port |', '|---|---:|---|:---:|');
   for (const [k, e] of [...counts].sort((a, b) => b[1].n - a[1].n || a[0].localeCompare(b[0]))) {
     const values = [...e.values].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([v]) => `\`${v}\``).join(', ');
-    lines.push(`| \`${k}\` | ${e.n} | ${values} | ${readByPort(tool, k) ? 'yes' : '**no**'} |`);
+    lines.push(`| \`${k}\` | ${e.n} | ${values} | ${readByPort(tool, k) ? 'yes' : IGNORED[tool]?.includes(k) ? 'ignored, as by the original' : '**no**'} |`);
   }
   const pages = new Map();
   for (const c of cs) pages.set(c.page, (pages.get(c.page) ?? 0) + 1);

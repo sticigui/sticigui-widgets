@@ -7,14 +7,15 @@ Every page of the SticiGui textbook that shows a tool calls a function in the or
 whether the port's widget reads each parameter under its original name (its source mentions the name in quotes).
 Values that are JavaScript expressions, such as `limHi.toString()`, are computed by the page. "Read by port" checks
 names only: the values must also mean what they meant in the original, which used its own spellings (such as
-`'chi-squared'`) and space-separated lists (such as `"sum mean"`).
+`'chi-squared'`) and space-separated lists (such as `"sum mean"`). "Parameters read" counts parameters the
+original itself ignored (typos such as `residualButton`) as read.
 
 | Function | Port | Chapters | Problem sets | Review | Tool pages | Parameters read |
 |---|---|---:|---:|---:|---:|---:|
-| `Stici_Scatterplot` | scatterplot, correlation | 39 | 15 | 15 | 2 | 5 of 25 |
+| `Stici_Scatterplot` | scatterplot, correlation | 39 | 15 | 15 | 2 | 25 of 25 |
 | `Stici_HistHiLite` | histogram, binhist, norm-approx | 19 | 6 | 0 | 7 | 4 of 15 |
 | `Stici_NormHiLite` | distribution-viewer | 22 | 5 | 0 | 3 | 2 of 4 |
-| `Stici_SampleDist` | sampling-dist | 11 | 3 | 0 | 2 | 20 of 21 |
+| `Stici_SampleDist` | sampling-dist | 11 | 3 | 0 | 2 | 21 of 21 |
 | `Stici_Ci` | confidence-intervals | 2 | 1 | 0 | 1 | 3 of 9 |
 | `Stici_Venn` | venn | 2 | 4 | 0 | 1 | 0 of 0 |
 | `Stici_Venn3` | venn | 0 | 1 | 0 | 1 | 0 of 1 |
@@ -30,31 +31,31 @@ Port: `widgets/scatterplot`, `widgets/correlation`.
 
 | Parameter | Calls | Values seen (most common first) | Read by port |
 |---|---:|---|:---:|
-| `addPoints` | 71 | `false`, `true` | **no** |
-| `graphAveButton` | 70 | `false`, `true` | **no** |
-| `regressButton` | 70 | `false`, `true` | **no** |
-| `sdLineButton` | 70 | `false`, `true` | **no** |
-| `residualsButton` | 68 | `false`, `true` | **no** |
-| `sdButton` | 66 | `false`, `true` | **no** |
+| `addPoints` | 71 | `false`, `true` | yes |
+| `graphAveButton` | 70 | `false`, `true` | yes |
+| `regressButton` | 70 | `false`, `true` | yes |
+| `sdLineButton` | 70 | `false`, `true` | yes |
+| `residualsButton` | 68 | `false`, `true` | yes |
+| `sdButton` | 66 | `false`, `true` | yes |
 | `x` | 44 | `data6[0]`, `data1[0]`, `[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,`, `data5[0]` | yes |
 | `y` | 44 | `data6[1]`, `data1[1]`, `data5[1]`, `[1.3648462,2.4493555,2.4686836,3.1937691` | yes |
 | `title` | 42 | `"Faux Height/Weight Data"`, `"Residual Plot"`, `title1`, `"Fictitious IQs of Wives vs. Husbands"` | yes |
-| `showR` | 33 | `false`, `true` | **no** |
+| `showR` | 33 | `false`, `true` | yes |
 | `n` | 14 | `50`, `points1`, `100`, `20` | yes |
 | `r` | 14 | `r1`, `0`, `r2`, `0.5` | yes |
-| `files` | 13 | `['../../Java/Data/gmat.json']`, `['../../Java/Data/housing-1990.json']`, `['../../Java/Data/aveGmat.json']`, `['../../Java/Data/p6-1990.json']` | **no** |
-| `showResiduals` | 9 | `false`, `true` | **no** |
-| `Xinit` | 9 | `"Verbal GMAT"`, `"Undergrad. GPA"` | **no** |
-| `Yinit` | 9 | `"Quant. GMAT"`, `"1st year MBA GPA"` | **no** |
-| `showRBar` | 8 | `false` | **no** |
-| `showSdLine` | 4 | `true` | **no** |
-| `showGraphOfAve` | 3 | `true` | **no** |
-| `addPointsButton` | 1 | `true` | **no** |
-| `residualButton` | 1 | `true` | **no** |
-| `sdButtons` | 1 | `true` | **no** |
-| `showRegress` | 1 | `true` | **no** |
-| `showSDs` | 1 | `true` | **no** |
-| `urlBox` | 1 | `true` | **no** |
+| `files` | 13 | `['../../Java/Data/gmat.json']`, `['../../Java/Data/housing-1990.json']`, `['../../Java/Data/aveGmat.json']`, `['../../Java/Data/p6-1990.json']` | yes |
+| `showResiduals` | 9 | `false`, `true` | yes |
+| `Xinit` | 9 | `"Verbal GMAT"`, `"Undergrad. GPA"` | yes |
+| `Yinit` | 9 | `"Quant. GMAT"`, `"1st year MBA GPA"` | yes |
+| `showRBar` | 8 | `false` | yes |
+| `showSdLine` | 4 | `true` | yes |
+| `showGraphOfAve` | 3 | `true` | yes |
+| `addPointsButton` | 1 | `true` | ignored, as by the original |
+| `residualButton` | 1 | `true` | ignored, as by the original |
+| `sdButtons` | 1 | `true` | ignored, as by the original |
+| `showRegress` | 1 | `true` | yes |
+| `showSDs` | 1 | `true` | yes |
+| `urlBox` | 1 | `true` | ignored, as by the original |
 
 Pages: Text/abalone.htm (4), Text/association.htm (2), Text/computeR.htm (3), Text/correlation.htm (10), Text/regression.htm (4), Text/regressionDiagnostics.htm (7), Text/regressionErrors.htm (2), Text/scatterplots.htm (7), Problems/correlationi.htm (5), Problems/correlationj.htm, Problems/regressionErrorsi.htm (3), Problems/regressioni.htm, Problems/regressionj.htm, Problems/scatterplotsi.htm (3), Problems/scatterplotsj.htm, Review/final1.htm, Review/mt4.htm (3), Review/selfFinal3.htm (3), Review/selfFinal4.htm (3), Review/selfFinal5.htm (3), Review/selfMt1.htm (2), Html/Correlation.htm, Html/ScatterPlot.htm.
 
@@ -117,7 +118,7 @@ Port: `widgets/sampling-dist`.
 | `hiLiteHi` | 2 | `28`, `35` | yes |
 | `hiLiteLo` | 2 | `7.8`, `chi2.toString()` | yes |
 | `samplesToTake` | 2 | `1000`, `10000` | yes |
-| `toggleMean` | 2 | `true`, `false` | **no** |
+| `toggleMean` | 2 | `true`, `false` | ignored, as by the original |
 | `binControls` | 1 | `true` | yes |
 | `boxEditable` | 1 | `true` | yes |
 | `showPopHist` | 1 | `false` | yes |

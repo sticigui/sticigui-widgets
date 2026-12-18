@@ -146,6 +146,13 @@ Where the port had to choose, it follows the original SticiGui JavaScript, which
   confidence-intervals, as in the original.
 - **The SD line** passes through the point of averages with slope ±SDy/SDx, its sign
   that of r.
+- **Scatterplot** follows the original's Stici_Scatterplot: data from files, given x and y, or
+  n generated points with correlation exactly r (the correlation widget is the scatterplot
+  with r and n). It shows only r, as the original did, and hides it when a page says so;
+  the point of averages is always shown; the graph of averages averages y in nine equal
+  strips of x, plotted at their middles; the SD line and regression line span the points'
+  range of x; the residual plot shows no SDs, SD line or regression line; added points are
+  left out of r and the lines until the reader asks for them.
 - **Sampling-dist** follows the original's Stici_SampleDist: sum, mean, t, S² and
   chi-squared, with normal, Student t and chi-squared curves; the population and
   sample histograms share bins; the selected area prorates partly covered bins.

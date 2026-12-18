@@ -90,6 +90,14 @@
   <p>MBA student data (913 records). Toggle residual view to see deviations from regression line.</p>
   <div class="widget-container" id="test3"></div>
 
+  <h2>Test 4: A textbook call with given points</h2>
+  <p>The original's parameter names, as a problem page passes them: r is hidden, only the SDs control is shown, and points can't be added.</p>
+  <div class="widget-container" id="test4"></div>
+
+  <h2>Test 5: A textbook call with generated points</h2>
+  <p>"Guess r": 50 points with r exactly 0.6, the r control and r hidden, n shown.</p>
+  <div class="widget-container" id="test5"></div>
+
   <script type="module">
     import widget from '../../widgets/scatterplot/dist/widget.mjs';
     const { render } = widget;
@@ -153,6 +161,21 @@
       save_changes() {}
     };
     render({ model: model3, el: document.getElementById('test3') });
+
+    // Tests 4 and 5: parameters as the textbook's pages pass them
+    const plain = (attributes) => ({
+      get: (key) => attributes[key], set: (key, value) => { attributes[key] = value; }, save_changes() {},
+    });
+    render({ model: plain({
+      addPoints: false, graphAveButton: false, regressButton: false, residualsButton: false,
+      sdButton: true, sdLineButton: false, showR: false, showSDs: true, title: 'Faux Dataset 1',
+      x: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+      y: [3.1, 2.4, 4.8, 4.1, 6.3, 5.2, 7.9, 6.6, 8.4, 9.7, 8.8, 11.2],
+    }), el: document.getElementById('test4') });
+    render({ model: plain({
+      addPoints: false, graphAveButton: false, n: 50, r: '0.6', regressButton: false, residualsButton: false,
+      sdButton: false, sdLineButton: false, showR: false, title: 'Guess r',
+    }), el: document.getElementById('test5') });
   </script>
 </body>
 </html>

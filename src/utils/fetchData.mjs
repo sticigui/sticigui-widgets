@@ -33,6 +33,34 @@ function parseCSV(csvText) {
 }
 
 /**
+ * Rows as objects. SticiGui's data files (Java/Data/*.json) are tables: a
+ * header row of field names, then one row per case, values as strings. A
+ * field whose name contains "//" is a comment (such as a state's name); a
+ * row longer than the header puts its extra cells in the last field, as the
+ * original did. Numbers written as strings become numbers. Data already in
+ * objects is returned as it is.
+ * @param {Array} data
+ * @returns {Array<Object>}
+ */
+export function tableToRows(data) {
+  if (!Array.isArray(data) || !Array.isArray(data[0])) return data;
+  const [header, ...rows] = data;
+  const last = header.length - 1;
+  return rows.map((cells) => {
+    if (cells.length > header.length) {
+      cells = [...cells.slice(0, last), cells.slice(last).join(' ')];
+    }
+    const row = {};
+    header.forEach((field, i) => {
+      const v = cells[i];
+      const num = typeof v === 'string' && v.trim() !== '' ? Number(v) : v;
+      row[field] = String(field).includes('//') || !Number.isFinite(num) ? v : num;
+    });
+    return row;
+  });
+}
+
+/**
  * Fetch and parse data from a URL
  * @param {string} url - URL to fetch data from
  * @returns {Promise<Array>} Array of data objects
@@ -48,13 +76,13 @@ async function fetchFromURL(url) {
   
   // Determine format from content-type or URL extension
   if (contentType.includes('application/json') || urlLower.endsWith('.json')) {
-    return await response.json();
+    return tableToRows(await response.json());
   } else if (contentType.includes('text/csv') || urlLower.endsWith('.csv')) {
     const csvText = await response.text();
     return parseCSV(csvText);
   } else {
     // Default to JSON
-    return await response.json();
+    return tableToRows(await response.json());
   }
 }
 
@@ -85,7 +113,7 @@ async function fetchFromURL(url) {
 export async function fetchData(dataSpec) {
   // If it's already an array, return it as default dataset (from Python/Jupyter)
   if (Array.isArray(dataSpec)) {
-    return { default: dataSpec };
+    return { default: tableToRows(dataSpec) };
   }
   
   // If it's a string, treat it as a URL and return as default dataset
@@ -101,7 +129,7 @@ export async function fetchData(dataSpec) {
       if (typeof source === 'string') {
         datasets[name] = await fetchFromURL(source);
       } else if (Array.isArray(source)) {
-        datasets[name] = source;
+        datasets[name] = tableToRows(source);
       } else {
         throw new Error(
           `Invalid data source for "${name}". Expected array or URL string, got: ${typeof source}`
