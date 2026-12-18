@@ -5,82 +5,140 @@ description: Visualize the Central Limit Theorem through repeated sampling
 
 ```{anywidget} ../../widgets/sampling-dist/dist/widget.mjs
 {
+  "statistic": "mean",
   "population": "uniform",
   "sample_size": 30,
-  "num_samples": 100,
-  "show_normal_overlay": true,
+  "samples_per_click": 100,
+  "bins": 50,
+  "curve": "normal",
   "seed": 456
 }
 ```
 
-This widget illustrates the concept of the sampling distribution of a statistic by simulating the sampling distribution of four common statistics: the sample sum , the sample mean , S{sup}`2`, the sample variance, and the Chi-Squared statistic .
+This widget illustrates the sampling distribution of a statistic by simulating the sampling distribution of five common statistics: the sample sum, the sample mean, the sample t statistic, S{sup}`2` (the sample variance), and the chi-squared statistic.
 
-Each time you press the "take sample" button, a (pseudo-) random sample is drawn from a population of numbers, and the statistic is computed from the sample. A histogram displays the history of values of the statistic as you take more and more samples; also, the display shows the mean and SD of the sample values of the statistic. With the sample mean, sample sum, and sample S{sup}`2`, there are three choices for the population of numbers from which to draw each sample: from the list of numbers in the box on the right, from a uniform distribution, and from a normal distribution. With the sample chi-square statistic, the box contains the category probabilities for the population: each number in the box stands for a category of outcome; the value of the number is interpreted to be the probability of that outcome. (The numbers are automatically renormalized to sum to unity when the chi-square statistic is selected.)
+Each time you press **Take Sample**, a (pseudo-) random sample is drawn from a population of numbers, and the statistic is computed from the sample. A histogram displays the history of values of the statistic as you take more and more samples; the display also shows the mean and SD of the sample values of the statistic. With the sample sum, sample mean, sample t and S{sup}`2`, there are three choices for the population from which to draw each sample: the list of numbers in the box, a uniform distribution on 0 to 1, and a normal distribution with mean 0 and SD 1. With the chi-squared statistic, the box contains the category probabilities for the population: each number in the box stands for a category of outcome, and its value is the probability of that outcome. (The numbers are renormalized to sum to 1 when the chi-squared statistic is selected.)
 
-The sample sum is the sum of a random sample from a population. The sample mean is the usual average of a random sample from a population: it is the sample sum, divided by the number of numbers in the sample (the sample size ). S{sup}`2` is the sum of the squares of the deviations of a random sample from its sample mean, divided by (sample size - 1).
+The sample sum is the sum of a random sample from a population. The sample mean is the usual average of a random sample: the sample sum divided by the number of numbers in the sample (the sample size). S{sup}`2` is the sum of the squares of the deviations of a random sample from its sample mean, divided by (sample size − 1).
 
-Suppose we have a random sample of size n ; denote the data by
-
-$$
-{X 1 , X 2 , ... , X n }.
-$$
-
-Then the sample sum is
+Suppose we have a random sample of size $n$; denote the data by $X_1, X_2, \ldots, X_n$. Then the sample sum is
 
 $$
-X 1 + X 2 + ... + X n ,
+X_1 + X_2 + \cdots + X_n,
 $$
 
 the sample mean is
 
 $$
-M = (X 1 + X 2 + ... + X n )/ n ,
+M = (X_1 + X_2 + \cdots + X_n)/n,
 $$
 
-and S{sup}`2` is
+S{sup}`2` is
 
 $$
-S2 = ( (X1 - M)2 + (X2 - M)2 + ... + (Xn - M)2 )/(n - 1). 
+S^2 = \frac{(X_1 - M)^2 + (X_2 - M)^2 + \cdots + (X_n - M)^2}{n - 1},
 $$
 
-The sample mean is a statistic commonly used to estimate the mean of a population. It is an unbiased estimator of the population mean. The square-root of S 2 is a statistic commonly used to estimate the standard deviation of a population. S 2 is an unbiased estimator of the square of the population standard deviation ; in general, (S 2 ) ½ is a biased estimator of the population standard deviation.
+and the sample t statistic is
 
-The blue histogram shows the distribution of the numbers in the box on the right, which initially contains the five numbers 0, 1, 2, 3, and 4. When you press the "Take Sample" button, the computer draws a pseudo-random sample with replacement from the population, computes the sum or mean of the sample, and plots the histogram of the result in green. As you take more samples, the green histogram will evolve, showing the distribution of the results. The value of the sample sum or sample mean is random, because it depends on the random sample. It is not the same every time a sample is drawn. The default sample size is 1. Because the average of one number is just that number, if you sample repeatedly, you will reproduce the histogram of the population. This is not terribly interesting.
+$$
+t = \frac{M - \mu}{S/\sqrt{n}},
+$$
 
-What is more interesting is what happens when you increase the sample size . You can change the sample size (the number of numbers in each sample) by typing a different number into the box labeled "Sample Size," then striking the "enter" or "return" key. If you increase the sample size, the variability of the sample mean will be smaller, and the shape of the green histogram will look more nearly normal (as you sample repeatedly). You can speed things up by taking more than one sample at a time; this is controlled by the "Take _____ samples" box. Another box controls the number of bins in the histograms. You will probably get the clearest impression of the phenomena we are trying to see by using the maximum number of bins.
+where $\mu$ is the population mean. (t is undefined when $S = 0$; the widget counts those samples but leaves them out of the histogram.)
 
-To Notice:
+The sample mean is a statistic commonly used to estimate the mean of a population. It is an unbiased estimator of the population mean. The square root of S{sup}`2` is commonly used to estimate the standard deviation of a population. S{sup}`2` is an unbiased estimator of the square of the population standard deviation; in general, $S$ is a biased estimator of the population standard deviation.
 
- - The average of the sample means gets close to the population mean as you take more and more samples. This illustrates that the sample mean is an unbiased estimator of the population mean.
- - The variability (as measured by the standard error or SE) of the sample mean is smaller for larger sample sizes. It shrinks like the square-root of the sample size. This is an illustration of the Square-root Law.
- - If the sample size is large, the histogram of the sample mean and sample sum approach the normal curve as you take more samples, even though the histogram of the population isn't even vaguely shaped like a normal curve. (Click the "Show Normal Curve" button to superpose the corresponding normal curve.) This is an illustration of the Central Limit Theorem. 
+The blue histogram shows the distribution of the numbers in the population, initially the box with the five numbers 0, 1, 2, 3 and 4. When you press **Take Sample**, the computer draws a pseudo-random sample with replacement from the population, computes the statistic, and plots the histogram of the results in green. As you take more samples, the green histogram evolves, showing the distribution of the results. The value of the sample sum or sample mean is random, because it depends on the random sample. It is not the same every time a sample is drawn.
 
-## More Detail
+The two histograms use the same bins, so they can be compared directly. If you set the sample size to 1, the sample mean is just the number drawn, and as you sample repeatedly the green histogram reproduces the blue one. This is not terribly interesting.
 
-The sample mean of a random sample from a population is an estimator of the mean of the population. The sample mean is a random variable, because its value depends on what the particular random sample happens to be. The expected value of the sample sum is the sample size times the population mean (the average of the numbers in the box). The standard error (SE) of the sample sum is the square-root of the sample size, times the standard deviation (SD) of the numbers in the box. The expected value of the sample mean is the population mean, and the SE of the sample mean is the SD of the population, divided by the square-root of the sample size.
+What is more interesting is what happens when you increase the sample size. If you increase the sample size, the variability of the sample mean gets smaller, and the shape of the green histogram looks more nearly normal as you sample repeatedly. You can speed things up by taking more than one sample at a time, with the **Take samples** box. Another box controls the number of bins in the histograms (at most 100). You will probably get the clearest impression by using many bins.
 
-This widget lets you type a population of numbers into a box, then look at how the histogram of sample values of the sample mean evolves as you take more and more samples. There are controls for the sample size and the number of samples to take each time the "Take Sample" button is pushed, as well as a control for the number of bins in the histogram. 
+To notice:
 
-If the sample size is sufficiently large, the histogram of the sampling distribution of the sample sum and sample mean, converted to standard units, follow the normal curve approximately. A button in the widget lets you superpose the theoretical normal curve with the histogram of observed values of the sample sum or mean. Two controls ("Highlight from" and "to") let you highlight part of the histogram, and compare the area of that part of the histogram with the area of the same part of the normal curve. For large sample size, the areas should become close as you take more and more samples of that fixed large size.
+- The average of the sample means gets close to the population mean as you take more and more samples. This illustrates that the sample mean is an unbiased estimator of the population mean.
+- The variability of the sample mean, as measured by its standard error (SE), is smaller for larger sample sizes. It shrinks like the square root of the sample size. This is an illustration of the square-root law.
+- If the sample size is large, the histograms of the sample mean and sample sum approach the normal curve as you take more samples, even though the histogram of the population isn't even vaguely shaped like a normal curve. (Choose **Normal Curve** to superpose the corresponding normal curve.) This is an illustration of the central limit theorem.
 
-To replace the contents of the box, delete the numbers in the box, type in the numbers you want, then click anywhere outside the box. You should then see a blue histogram of the population of numbers you typed into the box.
+## More detail
 
-Press the "Take Sample" button a few times, using the default sample size of one. You will see a histogram of sample values emerge in green. As you take more and more samples, the green histogram should get closer and closer to the blue one: the sample mean of a random sample of size one has the same distribution as the population. Increase the number of samples to take to 100 by typing into the corresponding box ("Take ____ samples") and striking the "enter" or "return" key. Press the "Take Sample" button a few times. The green and blue histograms should match pretty well---the observed sampling of samples of size one converges to the distribution of values of the population.
+The sample mean of a random sample from a population is an estimator of the mean of the population. The sample mean is a random variable, because its value depends on what the particular random sample happens to be. The expected value of the sample sum is the sample size times the population mean (the average of the numbers in the box). The standard error of the sample sum is the square root of the sample size, times the standard deviation of the numbers in the box. The expected value of the sample mean is the population mean, and the SE of the sample mean is the SD of the population divided by the square root of the sample size. When a sample is drawn from the box without replacement, both SEs are multiplied by the finite population correction $\sqrt{(N - n)/(N - 1)}$, where $N$ is the number of tickets in the box.
 
-Now change the "Take ____ samples" control back to one, and change the "Sample Size" to 50. This will clear the green histogram. Every time you press the "Take Sample" button now, you are computing the sample mean of a random sample of size 50 from the population of numbers you put into the box. The green histogram that evolves as you take more and more samples will be concentrated nearer the population mean than the blue histogram is. The values of the sample mean are more finely divided than the values in the population, as well. Change the "Samples to Take" to 100, and press the "Take Sample" button a few more times. As you take more and more samples, the mean of the green histogram that emerges will tend to be closer and closer to the mean of the population. The spread of the histogram, measured by its SE, will be about the SD of the population, divided by the square-root of 50 (about 7). Press the "Show Normal Curve" button. The green histogram should follow the normal curve pretty well. You can compare areas under the histogram with the corresponding areas under the normal curve with the "Highlight from" and "to" controls.
+The **Curve** menu superposes a curve on the histogram of sample values. Two boxes, **Area from** and **to**, highlight part of the histogram and compare the area of that part (the fraction of the sample values in the range) with the area of the same part under the curve. For large sample sizes, the areas should become close as you take more and more samples of that fixed size.
 
-Now set the sample size up to 200, the maximum, and set the "Samples to Take" to 1. The green histogram will clear again. Take a few samples of size 200 from your population. The values of the sample mean will be even more finely divided than before, and will tend to be even closer to the population mean. Slide the "Samples to Take" control up to a large value, and press the "Take Sample" button a few times. The green histogram should follow the normal curve very well. It should "balance" quite close to the population mean, and its width should be about the SD of the population, divided by about 14 (the square-root of 200).
+To replace the contents of the box, type the numbers you want, separated by commas or spaces, then leave the box (press Tab or click elsewhere). The blue histogram then shows the new population.
 
-The histogram of values of the chi-squared statistic also is approximated better and better by a normal curve as the sample size increases, if the number of categories is not too small. The histogram is approximated even better by the Chi-square curve with ( k - 1) degrees of freedom, where k is the number of categories.
+Press **Take Sample** a few times with a sample size of 1. You will see a histogram of sample values emerge in green. As you take more and more samples, the green histogram should get closer and closer to the blue one: the sample mean of a random sample of size one has the same distribution as the population. Set **Take samples** to 100 and press **Take Sample** a few times. The green and blue histograms should match pretty well.
 
-The histogram of values of S 2 also is approximated better and better by the normal curve as the sample size increases, but the transformation to standard units depends on the population in a complicated way, unless the population has a normal distribution . If it does, for moderate sample sizes, the chi-squared curve gives a better approximation than the normal curve. The chi-square curve needs to be scaled, in much the same way as the normal approximation depends on transforming to standard units. In particular, it is the distribution of (sd 2 /( n -1))× S 2 that is approximated by the chi-squared curve with ( n -1) degrees of freedom , where sd is the standard deviation of the normal population.
+Now set **Take samples** back to 1 and the sample size to 50. This clears the green histogram. Every time you press **Take Sample** now, you are computing the sample mean of a random sample of size 50 from the population in the box. The green histogram that evolves as you take more and more samples will be concentrated nearer the population mean than the blue histogram is, and the values of the sample mean are more finely divided than the values in the population. Set **Take samples** to 100 and press **Take Sample** a few more times. The mean of the green histogram will tend to be closer and closer to the mean of the population. The spread of the histogram, measured by its SD, will be about the SD of the population divided by the square root of 50 (about 7). Choose **Normal Curve**: the green histogram should follow the normal curve pretty well. You can compare areas under the histogram with the corresponding areas under the normal curve with **Area from** and **to**.
 
-This widget illustrates several important statistical concepts:
+Now set the sample size to 200 and **Take samples** to 1. The green histogram clears again. Take a few samples of size 200. The values of the sample mean will be even more finely divided than before, and will tend to be even closer to the population mean. Set **Take samples** to a large value, and press **Take Sample** a few times. The green histogram should follow the normal curve very well. It should balance quite close to the population mean, and its width should be about the SD of the population divided by about 14 (the square root of 200).
 
-The choice box in the title area lets you select either the sample mean or the sample sum. Every time you press the "Take Sample" button in the title area, samples with replacement are drawn from the population of numbers in the box at the right hand side, and either the sum or mean of each sample is taken, corresponding to whichever is visible in the title. The "Sample Size" box controls how large each sample is, and the "Take ____ samples" box controls how many samples of that size are taken each time you press the "Take sample" button. The mean and SD of the numbers in the box are displayed on the left, along with the SE of the sample mean or sample sum (corresponding to whichever is selected), and the number of sample valuesand histograms of the numbers in the box and of the sample values of the sample mean or sum are shown in the middle, in blue and green, respectively. You can superpose the normal curve on the histogram of sample values by clicking the "Show Normal Curve" button.
+The histogram of values of the chi-squared statistic also is approximated better and better by a normal curve as the sample size increases, if the number of categories is not too small. It is approximated even better by the chi-squared curve with $k - 1$ degrees of freedom, where $k$ is the number of categories.
 
-The "Highlight from" and "To" boxes let you highlight a range of sample values in the histogram; the area of the highlighted range of sample values (the proportion of values of the sample mean or sample sum in the range) is then displayed, along with the corresponding area under the normal curve, if the normal curve is showing. When you switch between the sample sum and the sample mean, the "Highlight from" and "To" limits are transformed to correspond to the equivalent range of sample values. The "Bins" box controls the number of bins in the histograms. If you change the sample size, the history of sample values will be reset and green histogram will clear (you cannot mix sample sizes in the same plot). Changing the number of samples to take does not clear the history, nor does toggling back and forth between the sample sum and the sample mean.
+The histogram of values of S{sup}`2` also is approximated better and better by the normal curve as the sample size increases, but the transformation to standard units depends on the population in a complicated way, unless the population has a normal distribution. If it does, for moderate sample sizes, the chi-squared curve gives a better approximation than the normal curve. The chi-squared curve needs to be scaled, in much the same way as the normal approximation depends on transforming to standard units: it is the distribution of $(n - 1) S^2 / \sigma^2$ that is approximated by the chi-squared curve with $n - 1$ degrees of freedom, where $\sigma$ is the standard deviation of the normal population. The widget draws the chi-squared curve on the scale of S{sup}`2`.
 
-To change the numbers in the population box, either delete the numbers in the box using the backspace key and type in new values, or selecting the numbers in the box and type over them. Then click outside the population box to update the values. The display of the Ave(box), SD(box) and SE(mean) or SE(sum) (depending on which is displayed) will be updated to reflect the new contents of the box.
+Likewise, for a normal population the sample t statistic follows Student's t curve with $n - 1$ degrees of freedom; choose **Student t Curve** to compare. For other populations it does so only approximately, better as the sample size grows.
 
-To change the number in the "Highlight From," "To," "Sample Size," "Take ____ Samples," or "Bins" box, delete or select and type over the current number, then strike the "enter" or "return" key. The "Highlight From" and "To" values can also be changed using the neighboring scrollbars.
+## Using the controls
+
+**Distribution of** chooses the statistic, and **Sample from** the population. **Sample size** sets how large each sample is (at most 500, or the number of tickets in the box when sampling without replacement), and **Take samples** how many samples of that size each press of **Take Sample** draws, up to 10,000 samples in all. Changing the sample size, the population, or whether to sample with replacement clears the history of sample values: you cannot mix them in the same plot. Changing the number of bins, the curve, or the number of samples to take does not clear it, nor does switching among the sample sum, mean, t and S{sup}`2`, which are computed from the same samples. (Switching to or from the chi-squared statistic clears it, because its samples are counts of categories.) When you switch between the sample sum and the sample mean, the **Area from** and **to** limits are converted to the equivalent range.
+
+The panel above the histogram shows the average and SD of the box (or, for chi-squared, the number of categories), the expected value and SE of the statistic, its degrees of freedom where they apply, the mean and SD of the sample values, the number of samples, and the highlighted areas.
+
+## A box, without replacement
+
+```{anywidget} ../../widgets/sampling-dist/dist/widget.mjs
+{
+  "statistic": "sum",
+  "box": "1 2 3 4 5 6 7 8 9 10",
+  "replace": false,
+  "replace_control": true,
+  "sample_size": 6,
+  "samples_per_click": 50,
+  "curve": "normal",
+  "bins": 40,
+  "seed": 3
+}
+```
+
+## The sample t statistic
+
+```{anywidget} ../../widgets/sampling-dist/dist/widget.mjs
+{
+  "statistic": "t",
+  "population": "normal",
+  "sample_size": 5,
+  "samples_per_click": 100,
+  "curve": "t",
+  "bins": 60,
+  "seed": 8
+}
+```
+
+## Settings
+
+| Setting | Values | Default |
+|---|---|---|
+| `statistic` | `"sum"`, `"mean"`, `"t"`, `"variance"` (S{sup}`2`), `"chi_square"` | `"sum"` |
+| `population` | `"box"`, `"uniform"` (on 0 to 1), `"normal"` (mean 0, SD 1) | `"box"` |
+| `box` | tickets (or, for chi-squared, category probabilities), as a list or a comma- or space-separated string | `"0,1,2,3,4"` |
+| `replace` | sample from the box with replacement | `true` |
+| `sample_size` | size of each sample | 5 |
+| `samples_per_click` | samples drawn by each press of **Take Sample** | 1 |
+| `bins` | number of bins, at most 100 | 100 |
+| `curve` | `"none"`, `"normal"`, `"t"`, `"chi_squared"` | `"none"` |
+| `show_population` | draw the population histogram | `true` |
+| `lo`, `hi` | the range to highlight | none |
+| `statistics`, `sources`, `curves` | `"all"`, or a list of the choices to offer | `"all"` |
+| `replace_control` | let the reader change `replace` | `false` |
+| `population_control` | show the button that hides the population histogram | `false` |
+| `edit_box` | let the reader edit the box | `true` |
+| `bin_controls` | show the **Bins** box | `true` |
+| `curve_controls` | show the **Curve** menu | `true` |
+| `stat_labels` | show the mean and SD of the sample values | `true` |
+| `title` | a heading above the widget | none |
+| `seed` | seed for the random number generator | 42 |
+
+The settings `population_type`, `population_values` and `with_replacement` are accepted as other names for `population`, `box` and `replace`.

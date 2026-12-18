@@ -91,7 +91,7 @@ Repeated sampling simulation showing confidence interval coverage rates.
 
 :::{card} Sampling Distribution
 :link: widgets/sampling-dist.md
-Sampling distribution of the mean with various population shapes.
+Sampling distributions of the sample sum, mean, t, S² and chi-squared statistic.
 :::
 
 ::::
