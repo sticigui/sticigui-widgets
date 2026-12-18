@@ -1,15 +1,36 @@
 /**
  * Statistics Calculator Widget
- * 
- * A scientific calculator with statistical functions.
- * Operations: +, -, ×, ÷, =, nCk, nPk, x², √x, 1/x, log, ln, e^x, sin, cos, tan, π, U[0,1]
+ *
+ * A calculator with the keys statistics needs: combinations, permutations,
+ * factorials, powers and roots, logarithms, and random numbers. Follows
+ * SticiGui's statCalc: the keys come in rows, each key a label and a kind,
+ * and the display can be typed in as well as keyed.
+ *
+ * To compute x op y, enter x, click the operation, enter y, then click "=".
+ * While the calculator waits for y the display shows "?". Clicking another
+ * operation instead of "=" applies the first and waits again.
+ *
+ * Model state:
+ * - keys: rows of keys, each [label, kind], kind "num" (types its label),
+ *   "una" (acts on the display), "bin" (an operation on two numbers) or
+ *   "eq"; null leaves a gap (default the original's 5 by 5 keypad)
+ * - digits: the display's width in characters (default 16)
+ * - title
+ *
+ * The original's buttonsPerRow was never read; the rows set the layout.
+ *
+ * Keys: digits and ".", "+/-", "!", "Sqrt", "x^2", "1/x", "exp(x)",
+ * "ln(x)" and "log(x)" (both natural logarithms), "log10(x)", "U[0,1]" and
+ * "N(0,1)" (random numbers), "CE" (clears the display), "C" (clears all);
+ * "+", "-", "*", "/", "x^y", "log_y(x)" (the logarithm of x to base y),
+ * "nCk" and "nPk"; "=".
  */
 
 import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
-import { linkLabels, announceChanges } from '../../src/utils/a11y.mjs';
+import { announceChanges } from '../../src/utils/a11y.mjs';
+import { firstSet, numberSetting } from '../../src/utils/settings.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
-// Inject styles into document
 function injectStyles(el) {
   if (!el.querySelector('.widget-styles')) {
     const styleEl = document.createElement('style');
@@ -19,439 +40,257 @@ function injectStyles(el) {
   }
 }
 
+/** The original's default keypad. */
+export const DEFAULT_KEYS = [
+  [['7', 'num'], ['8', 'num'], ['9', 'num'], ['/', 'bin'], ['nCk', 'bin']],
+  [['4', 'num'], ['5', 'num'], ['6', 'num'], ['*', 'bin'], ['nPk', 'bin']],
+  [['1', 'num'], ['2', 'num'], ['3', 'num'], ['-', 'bin'], ['!', 'una']],
+  [['0', 'num'], ['.', 'num'], ['+/-', 'una'], ['+', 'bin'], ['1/x', 'una']],
+  [['=', 'eq'], ['CE', 'una'], ['C', 'una'], ['Sqrt', 'una'], ['x^2', 'una']],
+];
 
-/**
- * Calculate nCk (combinations)
- */
-function combinations(n, k) {
-  if (k < 0 || k > n) return 0;
-  if (k === 0 || k === n) return 1;
-  
-  // Use the smaller of k and n-k for efficiency
-  k = Math.min(k, n - k);
-  
-  let result = 1;
-  for (let i = 0; i < k; i++) {
-    result *= (n - i);
-    result /= (i + 1);
-  }
-  return result;
+/** The original's full keypad, which two textbook pages use. */
+export const FULL_KEYS = [
+  [['7', 'num'], ['8', 'num'], ['9', 'num'], ['/', 'bin'], ['nCk', 'bin'], ['nPk', 'bin']],
+  [['4', 'num'], ['5', 'num'], ['6', 'num'], ['*', 'bin'], ['!', 'una'], ['U[0,1]', 'una']],
+  [['1', 'num'], ['2', 'num'], ['3', 'num'], ['-', 'bin'], ['Sqrt', 'una'], ['x^2', 'una']],
+  [['0', 'num'], ['.', 'num'], ['+/-', 'una'], ['+', 'bin'], ['1/x', 'una'], ['x^y', 'bin']],
+  [['=', 'eq'], ['CE', 'una'], ['C', 'una'], ['exp(x)', 'una'], ['log(x)', 'una'], ['log_y(x)', 'bin']],
+];
+
+// What screen readers say for keys whose labels don't read well
+const SPOKEN = {
+  '/': 'divide', '*': 'times', '-': 'minus', '+': 'plus', '=': 'equals', '.': 'decimal point',
+  '+/-': 'change sign', '!': 'factorial', Sqrt: 'square root', 'x^2': 'x squared', '1/x': 'one over x',
+  'x^y': 'x to the power y', 'exp(x)': 'e to the power x', 'ln(x)': 'natural log', 'log(x)': 'natural log',
+  'log10(x)': 'log base 10', 'log_y(x)': 'log of x to base y', nCk: 'n choose k', nPk: 'permutations of k from n',
+  'U[0,1]': 'random number from 0 to 1', 'N(0,1)': 'random standard normal number', CE: 'clear entry', C: 'clear all',
+};
+
+/** n!, for whole numbers n >= 0; NaN otherwise. */
+export function factorial(n) {
+  if (!Number.isInteger(n) || n < 0) return NaN;
+  let f = 1;
+  for (let i = 2; i <= n && f !== Infinity; i++) f *= i;
+  return f;
 }
 
-/**
- * Calculate nPk (permutations)
- */
-function permutations(n, k) {
-  if (k < 0 || k > n) return 0;
-  
-  let result = 1;
-  for (let i = 0; i < k; i++) {
-    result *= (n - i);
-  }
-  return result;
+/** The number of permutations of k of n things; NaN unless 0 <= k <= n are whole. */
+export function permutations(n, k) {
+  if (!Number.isInteger(n) || !Number.isInteger(k) || k < 0 || n < 0) return NaN;
+  if (k > n) return 0;
+  let p = 1;
+  for (let i = 0; i < k && p !== Infinity; i++) p *= n - i;
+  return p;
 }
 
-/**
- * Main render function
- */
+/** The number of combinations of n things taken k at a time. */
+export function combinations(n, k) {
+  if (!Number.isInteger(n) || !Number.isInteger(k) || k < 0 || n < 0) return NaN;
+  if (k > n) return 0;
+  const j = Math.min(k, n - k);
+  let c = 1;
+  for (let i = 1; i <= j; i++) c = (c * (n - j + i)) / i;
+  // Each step is whole in exact arithmetic; rounding removes drift
+  return c < 2 ** 53 ? Math.round(c) : c;
+}
+
+/** The result of the operation `op` on x and y. */
+export function binary(x, op, y) {
+  switch (op) {
+    case '+': return x + y;
+    case '-': return x - y;
+    case '*': return x * y;
+    case '/': return x / y;
+    // The original's x^y was a bitwise exclusive or
+    case 'x^y': return x ** y;
+    case 'log_y(x)': return Math.log(x) / Math.log(y);
+    case 'nCk': return combinations(x, y);
+    case 'nPk': return permutations(x, y);
+    default: return NaN;
+  }
+}
+
+// A standard normal random number, by Box and Muller
+function randomNormal() {
+  const u = 1 - Math.random();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random());
+}
+
+/** The result of the one-number key `key` on x. */
+export function unary(key, x) {
+  switch (key) {
+    case '!': return factorial(x);
+    case 'Sqrt': return Math.sqrt(x);
+    case 'x^2': return x * x;
+    case '1/x': return 1 / x;
+    case 'exp(x)': return Math.exp(x);
+    // The original's log(x) key did nothing; it was meant to be ln(x)
+    case 'ln(x)':
+    case 'log(x)': return Math.log(x);
+    case 'log10(x)': return Math.log10(x);
+    default: return NaN;
+  }
+}
+
+// The number the display shows, as the original read it: anything but
+// digits, "e", "." and "-" ignored
+function displayed(text) {
+  const t = String(text).replace(/[^0-9e.\-]+/gi, '');
+  return t === '' ? 0 : Number(t);
+}
+
+// Results to 15 significant digits, so 0.0532 * 1000 shows 53.2, not the
+// original's 53.199999999999996
+const show = (x) => (Number.isFinite(x) ? String(Number(x.toPrecision(15))) : String(x));
+
 export function render({ model, el }) {
-  // Inject CSS
   injectStyles(el);
+  const title = firstSet(model, ['title']);
+  const keysSetting = firstSet(model, ['keys']);
+  const keys = Array.isArray(keysSetting) && keysSetting.every(Array.isArray) ? keysSetting : DEFAULT_KEYS;
+  const digits = Math.max(4, Math.round(numberSetting(model, ['digits'], 16)));
 
-  // Calculator state
-  let title = model.get('title');
-  let display = model.get('display') ?? '0';
-  let currentOperand = 0;
-  let operator = null;
-  let waitingForOperand = false;
-  let memory = model.get('memory') ?? null;
+  el.classList.add(...'sg-font-sans sg-p-6 sg-max-w-[800px] sg-bg-white dark:sg-bg-stone-950 sg-rounded-xl sg-shadow-sm sg-border sg-border-slate-200 dark:sg-border-stone-800 sg-text-slate-900 dark:sg-text-stone-100 sg-widget-root sg-transition-colors'.split(' '));
+  const cleanupDarkMode = syncDarkMode(el, () => {});
 
-  // Create container
-  const container = document.createElement('div');
-  container.className = 'sg-font-sans sg-p-6 sg-max-w-[800px] sg-bg-white dark:sg-bg-stone-950 sg-rounded-xl sg-shadow-sm sg-border sg-border-slate-200 dark:sg-border-stone-800 sg-text-slate-900 dark:sg-text-stone-100 sg-widget-root sg-transition-colors';
-  // Follow the page's light/dark theme; redraw so SVG colors update.
-  const cleanupDarkMode = syncDarkMode(container, () => updateDisplay());
-
-  container.style.maxWidth = '400px';
-
-  // Title (optional)
   if (title) {
     const titleEl = document.createElement('h3');
-    titleEl.className = 'sg-m-0 sg-mb-6 sg-text-2xl sg-font-semibold sg-tracking-tight sg-text-slate-900 dark:sg-text-stone-100';
     titleEl.textContent = title;
-    container.appendChild(titleEl);
+    titleEl.className = 'sg-m-0 sg-mb-6 sg-text-2xl sg-font-semibold sg-tracking-tight sg-text-slate-900 dark:sg-text-stone-100';
+    el.appendChild(titleEl);
   }
 
-  // Display
-  const displayEl = document.createElement('div');
-  displayEl.className = 'sg-mb-4 sg-text-sm sg-text-slate-900 dark:sg-text-stone-200';
-  displayEl.style.padding = '1rem';
-  displayEl.className += ' sg-bg-slate-50 dark:sg-bg-stone-900';
-  displayEl.className += ' sg-border sg-border-slate-200 dark:sg-border-stone-700';
-  displayEl.style.borderRadius = '4px';
-  displayEl.style.fontSize = '2rem';
-  displayEl.style.textAlign = 'right';
-  displayEl.style.fontFamily = 'monospace';
-  displayEl.style.minHeight = '3rem';
-  displayEl.style.display = 'flex';
-  displayEl.style.alignItems = 'center';
-  displayEl.style.justifyContent = 'flex-end';
-  displayEl.style.wordBreak = 'break-all';
-  displayEl.textContent = display;
-  displayEl.setAttribute('data-testid', 'display');
-  announceChanges(displayEl);
-  container.appendChild(displayEl);
+  const calc = document.createElement('div');
+  calc.className = 'sg-inline-block';
+  el.appendChild(calc);
 
-  // Update display
-  function updateDisplay() {
-    displayEl.textContent = display;
-  }
+  // The display, which can be typed in, as in the original
+  const display = document.createElement('input');
+  display.type = 'text';
+  display.value = String(firstSet(model, ['display']) ?? '0');
+  display.setAttribute('aria-label', 'Display');
+  display.setAttribute('data-testid', 'display');
+  display.className = 'sg-block sg-w-full sg-mb-3 sg-px-3 sg-py-2 sg-text-2xl sg-text-right sg-font-mono sg-border sg-border-slate-300 dark:sg-border-stone-700 sg-rounded-md sg-bg-white dark:sg-bg-stone-900 sg-text-slate-900 dark:sg-text-stone-100 sg-focus:outline-none sg-focus:ring-2 sg-focus:ring-blue-500';
+  display.style.minWidth = `${digits}ch`;
+  calc.appendChild(display);
 
-  // Handle digit input
-  function inputDigit(digit) {
-    if (waitingForOperand) {
-      display = String(digit);
-      waitingForOperand = false;
-    } else {
-      display = display === '0' ? String(digit) : display + digit;
-    }
-    updateDisplay();
-  }
+  // Results, for screen readers: the display is an input, which they don't
+  // announce when it changes
+  const said = document.createElement('div');
+  said.className = 'sg-sr-only';
+  said.setAttribute('data-testid', 'announcement');
+  announceChanges(said);
+  calc.appendChild(said);
 
-  // Handle decimal point
-  function inputDecimal() {
-    if (waitingForOperand) {
-      display = '0.';
-      waitingForOperand = false;
-    } else if (display.indexOf('.') === -1) {
-      display += '.';
-    }
-    updateDisplay();
-  }
+  const columns = Math.max(...keys.map((row) => row.length));
+  const grid = document.createElement('div');
+  grid.className = 'sg-grid sg-gap-1.5';
+  grid.style.gridTemplateColumns = `repeat(${columns}, minmax(3.25rem, 1fr))`;
+  calc.appendChild(grid);
 
-  // Handle clear
-  function clear() {
-    display = '0';
-    currentOperand = 0;
-    operator = null;
-    waitingForOperand = false;
-    updateDisplay();
-  }
+  let x = 0;
+  let op = null;
+  let fresh = false;  // whether the next digit starts a new number
 
-  // Handle unary operations
-  function handleUnaryOp(op) {
-    const value = parseFloat(display);
-    let result;
+  const setDisplay = (text, announce = false) => {
+    display.value = text;
+    model.set('display', text);
+    model.save_changes?.();
+    if (announce) said.textContent = text;
+  };
 
-    switch (op) {
-      case 'square':
-        result = value * value;
+  function press(label, kind) {
+    const t = displayed(display.value);
+    switch (kind) {
+      case 'num': {
+        // As in the original, leading zeros go, so "0" then "5" gives "5"
+        const typed = fresh || display.value === '?' ? '' : display.value.replace(/[^0-9e.\-]+/gi, '').replace(/^0+(?=\d|$)/, '');
+        fresh = false;
+        if (label === '.' && typed.includes('.')) return;
+        setDisplay(label === '.' && typed === '' ? '0.' : typed + label);
         break;
-      case 'sqrt':
-        result = Math.sqrt(value);
+      }
+      case 'una':
+        if (label === 'C') {
+          x = 0;
+          op = null;
+          fresh = false;
+          setDisplay('0', true);
+        } else if (label === 'CE') {
+          fresh = false;
+          setDisplay('0', true);
+        } else if (label === '+/-') {
+          if (display.value === '?') return;
+          const v = display.value.trim();
+          setDisplay(v.startsWith('-') ? v.slice(1) : `-${v}`);
+        } else {
+          const v = label === 'U[0,1]' ? Math.random() : label === 'N(0,1)' ? randomNormal() : unary(label, t);
+          fresh = true;
+          setDisplay(show(v), true);
+        }
         break;
-      case 'inverse':
-        result = 1 / value;
+      case 'bin':
+        if (op) {
+          x = binary(x, op, t);
+          setDisplay(show(x), true);
+        } else {
+          x = t;
+          setDisplay('?', true);
+        }
+        op = label;
+        fresh = true;
         break;
-      case 'log':
-        result = Math.log10(value);
-        break;
-      case 'ln':
-        result = Math.log(value);
-        break;
-      case 'exp':
-        result = Math.exp(value);
-        break;
-      case 'sin':
-        result = Math.sin(value);
-        break;
-      case 'cos':
-        result = Math.cos(value);
-        break;
-      case 'tan':
-        result = Math.tan(value);
-        break;
-      case 'negate':
-        result = -value;
+      case 'eq':
+        if (op) {
+          x = binary(x, op, t);
+          op = null;
+          fresh = true;
+          setDisplay(show(x), true);
+        }
         break;
       default:
-        return;
-    }
-
-    display = String(result);
-    waitingForOperand = true;
-    updateDisplay();
-  }
-
-  // Handle binary operations
-  function handleBinaryOp(nextOperator) {
-    const inputValue = parseFloat(display);
-
-    if (operator && waitingForOperand) {
-      operator = nextOperator;
-      return;
-    }
-
-    if (currentOperand === 0) {
-      currentOperand = inputValue;
-    } else if (operator) {
-      const result = performCalculation(currentOperand, inputValue, operator);
-      display = String(result);
-      currentOperand = result;
-      updateDisplay();
-    }
-
-    waitingForOperand = true;
-    operator = nextOperator;
-  }
-
-  // Perform calculation
-  function performCalculation(left, right, op) {
-    switch (op) {
-      case '+':
-        return left + right;
-      case '-':
-        return left - right;
-      case '*':
-        return left * right;
-      case '/':
-        return left / right;
-      case 'nCk':
-        return combinations(Math.round(left), Math.round(right));
-      case 'nPk':
-        return permutations(Math.round(left), Math.round(right));
-      default:
-        return right;
-    }
-  }
-
-  // Handle equals
-  function handleEquals() {
-    const inputValue = parseFloat(display);
-
-    if (operator) {
-      const result = performCalculation(currentOperand, inputValue, operator);
-      display = String(result);
-      currentOperand = 0;
-      operator = null;
-      waitingForOperand = true;
-      updateDisplay();
-    }
-  }
-
-  // Handle constants
-  function handleConstant(constant) {
-    switch (constant) {
-      case 'pi':
-        display = String(Math.PI);
-        break;
-      case 'random':
-        display = String(Math.random());
         break;
     }
-    waitingForOperand = true;
-    updateDisplay();
   }
 
-  // Button grid
-  const buttonGrid = document.createElement('div');
-  buttonGrid.style.display = 'grid';
-  buttonGrid.style.gridTemplateColumns = 'repeat(4, 1fr)';
-  buttonGrid.style.gap = '0.5rem';
-
-  const buttons = [
-    { label: '7', action: () => inputDigit(7) },
-    { label: '8', action: () => inputDigit(8) },
-    { label: '9', action: () => inputDigit(9) },
-    { label: '÷', spoken: 'divide', action: () => handleBinaryOp('/'), class: 'operator' },
-    
-    { label: '4', action: () => inputDigit(4) },
-    { label: '5', action: () => inputDigit(5) },
-    { label: '6', action: () => inputDigit(6) },
-    { label: '×', spoken: 'multiply', action: () => handleBinaryOp('*'), class: 'operator' },
-    
-    { label: '1', action: () => inputDigit(1) },
-    { label: '2', action: () => inputDigit(2) },
-    { label: '3', action: () => inputDigit(3) },
-    { label: '−', spoken: 'minus', action: () => handleBinaryOp('-'), class: 'operator' },
-    
-    { label: '0', action: () => inputDigit(0) },
-    { label: '.', spoken: 'decimal point', action: () => inputDecimal() },
-    { label: '=', spoken: 'equals', action: () => handleEquals(), class: 'equals' },
-    { label: '+', spoken: 'plus', action: () => handleBinaryOp('+'), class: 'operator' },
-  ];
-
-  buttons.forEach(btn => {
-    const button = document.createElement('button');
-    button.textContent = btn.label;
-    button.style.padding = '1rem';
-    button.style.fontSize = '1.25rem';
-    button.className += ' sg-border sg-border-slate-200 dark:sg-border-stone-700 sg-transition-colors sg-shadow-sm hover:sg-bg-slate-100 dark:hover:sg-bg-stone-800';
-    button.style.borderRadius = '4px';
-    button.style.cursor = 'pointer';
-    button.className += ' sg-bg-white dark:sg-bg-stone-950';
-    button.className += ' sg-text-slate-900 dark:sg-text-stone-100';
-    
-    if (btn.class === 'operator') {
-      button.className += ' !sg-bg-blue-600 dark:!sg-bg-blue-700 hover:!sg-bg-blue-700 dark:hover:!sg-bg-blue-600 !sg-border-transparent';
-      button.style.color = 'white';
-    } else if (btn.class === 'equals') {
-      button.className += ' !sg-bg-rose-700 dark:!sg-bg-rose-700 hover:!sg-bg-rose-800 dark:hover:!sg-bg-rose-800 !sg-border-transparent';
-      button.style.color = 'white';
+  for (const row of keys) {
+    for (let i = 0; i < columns; i++) {
+      const key = row[i];
+      if (!Array.isArray(key)) {
+        grid.appendChild(document.createElement('span'));
+        continue;
+      }
+      const [label, kind] = key;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = label;
+      button.dataset.key = label;
+      button.setAttribute('aria-label', SPOKEN[label] ?? label);
+      button.className = 'sg-px-2 sg-py-2.5 sg-text-sm sg-font-medium sg-rounded-md sg-border sg-border-slate-300 dark:sg-border-stone-700 sg-bg-white dark:sg-bg-stone-950 sg-text-slate-900 dark:sg-text-stone-100 hover:sg-bg-slate-100 dark:hover:sg-bg-stone-800 sg-cursor-pointer sg-transition-colors sg-focus:outline-none sg-focus:ring-2 sg-focus:ring-blue-500';
+      if (kind === 'bin') {
+        button.className += ' !sg-bg-blue-600 dark:!sg-bg-blue-700 hover:!sg-bg-blue-700 dark:hover:!sg-bg-blue-600 !sg-border-transparent';
+        button.style.color = 'white';
+      } else if (kind === 'eq') {
+        button.className += ' !sg-bg-rose-700 hover:!sg-bg-rose-800 !sg-border-transparent';
+        button.style.color = 'white';
+      }
+      button.addEventListener('click', () => press(label, kind));
+      grid.appendChild(button);
     }
-    
-    button.addEventListener('click', btn.action);
-    button.setAttribute('aria-label', btn.spoken ?? btn.label);
-    button.dataset.key = btn.label;
-    buttonGrid.appendChild(button);
-  });
+  }
 
-  container.appendChild(buttonGrid);
-
-  // Scientific functions row
-  const sciRow1 = document.createElement('div');
-  sciRow1.style.display = 'grid';
-  sciRow1.style.gridTemplateColumns = 'repeat(4, 1fr)';
-  sciRow1.style.gap = '0.5rem';
-  sciRow1.style.marginTop = '0.5rem';
-
-  const sciButtons1 = [
-    { label: 'x²', spoken: 'square', action: () => handleUnaryOp('square') },
-    { label: '√x', spoken: 'square root', action: () => handleUnaryOp('sqrt') },
-    { label: '1/x', spoken: 'reciprocal', action: () => handleUnaryOp('inverse') },
-    { label: 'C', spoken: 'clear', action: () => clear(), class: 'clear' },
-  ];
-
-  sciButtons1.forEach(btn => {
-    const button = document.createElement('button');
-    button.textContent = btn.label;
-    button.style.padding = '0.75rem';
-    button.style.fontSize = '1rem';
-    button.className += ' sg-border sg-border-slate-200 dark:sg-border-stone-700 sg-transition-colors sg-shadow-sm hover:sg-bg-slate-100 dark:hover:sg-bg-stone-800';
-    button.style.borderRadius = '4px';
-    button.style.cursor = 'pointer';
-    button.className += ' sg-bg-slate-50 dark:sg-bg-stone-900';
-    button.className += ' sg-text-slate-900 dark:sg-text-stone-100';
-    
-    if (btn.class === 'clear') {
-      button.className += ' !sg-bg-amber-500 dark:!sg-bg-amber-600 hover:!sg-bg-amber-600 dark:hover:!sg-bg-amber-500 !sg-border-transparent';
-      // White on amber is too faint (2:1); black is about 10:1
-      button.style.color = 'black';
+  // After typing in the display, keys add to what was typed
+  display.addEventListener('input', () => { fresh = false; });
+  // Enter in the display works as "="
+  display.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      press('=', 'eq');
     }
-    
-    button.addEventListener('click', btn.action);
-    button.setAttribute('aria-label', btn.spoken ?? btn.label);
-    button.dataset.key = btn.label;
-    sciRow1.appendChild(button);
   });
 
-  container.appendChild(sciRow1);
-
-  // Scientific functions row 2
-  const sciRow2 = document.createElement('div');
-  sciRow2.style.display = 'grid';
-  sciRow2.style.gridTemplateColumns = 'repeat(4, 1fr)';
-  sciRow2.style.gap = '0.5rem';
-  sciRow2.style.marginTop = '0.5rem';
-
-  const sciButtons2 = [
-    { label: 'log', spoken: 'log base 10', action: () => handleUnaryOp('log') },
-    { label: 'ln', spoken: 'natural log', action: () => handleUnaryOp('ln') },
-    { label: 'eˣ', spoken: 'e to the power x', action: () => handleUnaryOp('exp') },
-    { label: '±', spoken: 'change sign', action: () => handleUnaryOp('negate') },
-  ];
-
-  sciButtons2.forEach(btn => {
-    const button = document.createElement('button');
-    button.textContent = btn.label;
-    button.style.padding = '0.75rem';
-    button.style.fontSize = '1rem';
-    button.className += ' sg-border sg-border-slate-200 dark:sg-border-stone-700 sg-transition-colors sg-shadow-sm hover:sg-bg-slate-100 dark:hover:sg-bg-stone-800';
-    button.style.borderRadius = '4px';
-    button.style.cursor = 'pointer';
-    button.className += ' sg-bg-slate-50 dark:sg-bg-stone-900';
-    button.className += ' sg-text-slate-900 dark:sg-text-stone-100';
-    
-    button.addEventListener('click', btn.action);
-    button.setAttribute('aria-label', btn.spoken ?? btn.label);
-    button.dataset.key = btn.label;
-    sciRow2.appendChild(button);
-  });
-
-  container.appendChild(sciRow2);
-
-  // Trig functions row
-  const trigRow = document.createElement('div');
-  trigRow.style.display = 'grid';
-  trigRow.style.gridTemplateColumns = 'repeat(4, 1fr)';
-  trigRow.style.gap = '0.5rem';
-  trigRow.style.marginTop = '0.5rem';
-
-  const trigButtons = [
-    { label: 'sin', action: () => handleUnaryOp('sin') },
-    { label: 'cos', action: () => handleUnaryOp('cos') },
-    { label: 'tan', action: () => handleUnaryOp('tan') },
-    { label: 'π', spoken: 'pi', action: () => handleConstant('pi') },
-  ];
-
-  trigButtons.forEach(btn => {
-    const button = document.createElement('button');
-    button.textContent = btn.label;
-    button.style.padding = '0.75rem';
-    button.style.fontSize = '1rem';
-    button.className += ' sg-border sg-border-slate-200 dark:sg-border-stone-700 sg-transition-colors sg-shadow-sm hover:sg-bg-slate-100 dark:hover:sg-bg-stone-800';
-    button.style.borderRadius = '4px';
-    button.style.cursor = 'pointer';
-    button.className += ' sg-bg-slate-50 dark:sg-bg-stone-900';
-    button.className += ' sg-text-slate-900 dark:sg-text-stone-100';
-    
-    button.addEventListener('click', btn.action);
-    button.setAttribute('aria-label', btn.spoken ?? btn.label);
-    button.dataset.key = btn.label;
-    trigRow.appendChild(button);
-  });
-
-  container.appendChild(trigRow);
-
-  // Statistical functions row
-  const statRow = document.createElement('div');
-  statRow.style.display = 'grid';
-  statRow.style.gridTemplateColumns = 'repeat(3, 1fr)';
-  statRow.style.gap = '0.5rem';
-  statRow.style.marginTop = '0.5rem';
-
-  const statButtons = [
-    { label: 'nCk', spoken: 'n choose k', action: () => handleBinaryOp('nCk') },
-    { label: 'nPk', spoken: 'permutations of k from n', action: () => handleBinaryOp('nPk') },
-    { label: 'U[0,1]', spoken: 'random number from 0 to 1', action: () => handleConstant('random') },
-  ];
-
-  statButtons.forEach(btn => {
-    const button = document.createElement('button');
-    button.textContent = btn.label;
-    button.style.padding = '0.75rem';
-    button.style.fontSize = '1rem';
-    button.className += ' sg-border sg-border-slate-200 dark:sg-border-stone-700 sg-transition-colors sg-shadow-sm hover:sg-bg-slate-100 dark:hover:sg-bg-stone-800';
-    button.style.borderRadius = '4px';
-    button.style.cursor = 'pointer';
-    button.className += ' sg-bg-slate-50 dark:sg-bg-stone-900';
-    button.className += ' sg-text-slate-900 dark:sg-text-stone-100';
-    
-    button.addEventListener('click', btn.action);
-    button.setAttribute('aria-label', btn.spoken ?? btn.label);
-    button.dataset.key = btn.label;
-    statRow.appendChild(button);
-  });
-
-  container.appendChild(statRow);
-
-  // Append container to element
-  linkLabels(container);
-  el.appendChild(container);
-
-  // No cleanup needed
-  return () => {
-    cleanupDarkMode();};
+  return () => cleanupDarkMode();
 }
 
 export default { render };

@@ -89,7 +89,15 @@
         // Create a mock model that mimics anywidget's model interface
         const mockModel = {
             attributes: {
-                display: '0'
+                display: '0',
+                // The original's full keypad, as on its tool page
+                keys: [
+                    [['7','num'],['8','num'],['9','num'],['/','bin'],['nCk','bin'],['nPk','bin']],
+                    [['4','num'],['5','num'],['6','num'],['*','bin'],['!','una'],['U[0,1]','una']],
+                    [['1','num'],['2','num'],['3','num'],['-','bin'],['Sqrt','una'],['x^2','una']],
+                    [['0','num'],['.','num'],['+/-','una'],['+','bin'],['1/x','una'],['x^y','bin']],
+                    [['=','eq'],['CE','una'],['C','una'],['exp(x)','una'],['log(x)','una'],['log_y(x)','bin']]
+                ]
             },
             
             get(key) {

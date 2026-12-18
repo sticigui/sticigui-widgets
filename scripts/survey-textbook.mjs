@@ -44,6 +44,7 @@ const TOOLS = {
 const IGNORED = {
   Stici_Scatterplot: ['addPointsButton', 'residualButton', 'sdButtons', 'urlBox'],
   Stici_SampleDist: ['toggleMean'],
+  statCalc: ['buttonsPerRow'],
 };
 
 const AREAS = [

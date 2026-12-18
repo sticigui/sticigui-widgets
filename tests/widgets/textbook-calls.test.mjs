@@ -14,6 +14,8 @@ import { render as renderSampleDist } from '../../widgets/sampling-dist/widget.m
 import { render as renderScatterplot, correlation } from '../../widgets/scatterplot/widget.mjs';
 import { render as renderHistogram, areaBetween } from '../../widgets/histogram/widget.mjs';
 import { render as renderViewer } from '../../widgets/distribution-viewer/widget.mjs';
+import { render as renderProbCalc } from '../../widgets/prob-calc/widget.mjs';
+import { render as renderStatCalc, DEFAULT_KEYS } from '../../widgets/stats-calc/widget.mjs';
 import { normalCDF, tCDF, chiSquareCDF } from '../../src/math/stats-math.mjs';
 
 const CALLS = JSON.parse(readFileSync(join(process.cwd(), 'tests/fixtures/textbook-calls.json'), 'utf8'));
@@ -251,5 +253,34 @@ describe('Stici_NormHiLite calls', () => {
     // Degrees of freedom for t and chi-square only, as in the original
     expect(q('df-input').closest('[hidden]') === null).toBe(dist !== 'normal');
     if (dist !== 'normal') expect(q('df-input').value).toBe(String(df));
+  });
+});
+
+describe('distCalc calls', () => {
+  it.each(CALLS.distCalc.map((c) => [c.page, c.params]))('%s', async (page, p) => {
+    await mount(renderProbCalc, p);
+    const select = q('distribution-select');
+    const names = p.distributions?.map((d) => d[0])
+      ?? ['Binomial', 'Geometric', 'Negative Binomial', 'Hypergeometric', 'Normal', 'Student t', 'Chi-square', 'Exponential', 'Poisson'];
+    expect([...select.options].map((o) => o.text)).toEqual(names);
+    expect(q('expect-result').hidden).toBe(p.showExpect === false);
+    // Each distribution shows the parameters the page names, and calculates
+    for (const [name, params] of p.distributions ?? []) {
+      select.value = [...select.options].find((o) => o.text === name).value;
+      select.dispatchEvent(new Event('change'));
+      const labels = [...q('params-container').querySelectorAll('label')].map((l) => l.textContent.replace(/ =$/, ''));
+      expect(labels).toEqual(params);
+    }
+  });
+});
+
+describe('statCalc calls', () => {
+  it.each(CALLS.statCalc.map((c) => [c.page, c.params]))('%s', async (page, p) => {
+    await mount(renderStatCalc, p);
+    const keys = (p.keys ?? DEFAULT_KEYS).flat().filter(Boolean).map((k) => k[0]);
+    expect([...container.querySelectorAll('button')].map((b) => b.dataset.key)).toEqual(keys);
+    // 52 choose 5, as the counting problems need
+    for (const k of ['5', '2', 'nCk', '5', '=']) container.querySelector(`button[data-key="${k}"]`).click();
+    expect(q('display').value).toBe('2598960');
   });
 });

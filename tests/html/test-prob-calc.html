@@ -87,10 +87,8 @@
         // Create a mock model that mimics anywidget's model interface
         const mockModel = {
             attributes: {
-                distribution: 'normal',
-                param1: 0,      // mean for normal
-                param2: 1,      // sd for normal
-                param3: 0,      // not used for normal
+                distribution: 'Normal',
+                params: { mean: 0, SD: 1 },
                 lo: -1,
                 hi: 1,
                 use_lo: true,

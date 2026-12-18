@@ -20,8 +20,8 @@ original itself ignored (typos such as `residualButton`) as read.
 | `Stici_Venn` | venn | 2 | 4 | 0 | 1 | 0 of 0 |
 | `Stici_Venn3` | venn | 0 | 1 | 0 | 1 | 0 of 1 |
 | `Stici_Lln` | lln | 1 | 0 | 0 | 1 | 0 of 1 |
-| `statCalc` | stats-calc | 1 | 33 | 0 | 4 | 0 of 2 |
-| `distCalc` | prob-calc | 5 | 9 | 0 | 1 | 0 of 2 |
+| `statCalc` | stats-calc | 1 | 33 | 0 | 4 | 2 of 2 |
+| `distCalc` | prob-calc | 5 | 9 | 0 | 1 | 2 of 2 |
 
 217 calls in all.
 
@@ -179,8 +179,8 @@ Port: `widgets/stats-calc`.
 
 | Parameter | Calls | Values seen (most common first) | Read by port |
 |---|---:|---|:---:|
-| `buttonsPerRow` | 2 | `6` | **no** |
-| `keys` | 2 | `[ [["7","num"],["8","num"],["9","num"],[` | **no** |
+| `buttonsPerRow` | 2 | `6` | ignored, as by the original |
+| `keys` | 2 | `[ [["7","num"],["8","num"],["9","num"],[` | yes |
 
 Pages: Text/counting.htm, Problems/binomialj.htm, Problems/chiSquarej.htm, Problems/cltj.htm, Problems/condition-c79-s13j.htm, Problems/conditioningj.htm, Problems/confidenceIntervalsj.htm, Problems/correlationj.htm, Problems/counting-c79-s13j.htm, Problems/countingj.htm, Problems/estimationj.htm, Problems/expectationj.htm, Problems/experimentsj.htm, Problems/histogramsj.htm, Problems/locationj.htm, Problems/logicj.htm, Problems/percentageTestsj.htm, Problems/prerequisitesj.htm, Problems/probability-c79-s13j.htm, Problems/probabilityAxiomsj.htm, Problems/probabilityPhilosophyj.htm, Problems/quiz-c79-week2j.htm, Problems/quiz-c79-week5j.htm, Problems/randomVariablesj.htm, Problems/reasoningj.htm, Problems/regressionErrorsj.htm, Problems/regressionj.htm, Problems/samplingj.htm, Problems/scatterplotsj.htm, Problems/set26j.htm, Problems/setsj.htm, Problems/standardErrorj.htm, Problems/testingj.htm, Problems/zTestj.htm, Html/PopupCalc.htm, Html/SimpleStatCalc.htm, Html/StatCalc.htm, Html/calc.htm.
 
@@ -190,7 +190,7 @@ Port: `widgets/prob-calc`.
 
 | Parameter | Calls | Values seen (most common first) | Read by port |
 |---|---:|---|:---:|
-| `distributions` | 14 | `[ ["Binomial", ["n","p"]], ["Geometric",`, `[ ["Hypergeometric",["N","G","n"]] ]` | **no** |
-| `showExpect` | 1 | `false` | **no** |
+| `distributions` | 14 | `[ ["Binomial", ["n","p"]], ["Geometric",`, `[ ["Hypergeometric",["N","G","n"]] ]` | yes |
+| `showExpect` | 1 | `false` | yes |
 
 Pages: Text/clt.htm, Text/experiments.htm, Text/randomVariables.htm, Text/standardError.htm, Text/testing.htm, Problems/chiSquarej.htm, Problems/expectationj.htm, Problems/experimentsj.htm, Problems/percentageTestsj.htm, Problems/randomVariablesj.htm, Problems/set26j.htm, Problems/standardErrorj.htm, Problems/testingj.htm, Problems/zTestj.htm, Html/ProbCalc.htm.
