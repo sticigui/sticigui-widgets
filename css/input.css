@@ -64,8 +64,14 @@
   --widget-primary: #0ea5e9;
   --widget-primary-highlight: #f97316;
   --widget-chart-line: #dc2626;
-  --widget-sd-line: #7c3aed;
-  --widget-point-of-averages: #15803d;
+  /* Scatterplot overlays: the original SticiGui's hues, in shades with at
+     least 3:1 contrast against the background (WCAG 1.4.11) */
+  --widget-data-point: #0284c7;
+  --widget-added-point: #15803d;
+  --widget-regression-line: #15803d;
+  --widget-sd-line: #c026d3;
+  --widget-sd-lines: #44403c;
+  --widget-point-of-averages: #dc2626;
 }
 
 .dark .sg-widget-root, .sg-widget-root.dark {
@@ -79,6 +85,10 @@
   --widget-primary: #38bdf8;
   --widget-primary-highlight: #fb923c;
   --widget-chart-line: #f87171;
-  --widget-sd-line: #a78bfa;
-  --widget-point-of-averages: #4ade80;
+  --widget-data-point: #38bdf8;
+  --widget-added-point: #4ade80;
+  --widget-regression-line: #4ade80;
+  --widget-sd-line: #e879f9;
+  --widget-sd-lines: #a8a29e;
+  --widget-point-of-averages: #f87171;
 }

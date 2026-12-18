@@ -48,7 +48,12 @@ function getCSSVar(name, rootElement) {
     '--widget-primary': '#0ea5e9',
     '--widget-primary-highlight': '#f97316',
     '--widget-chart-line': '#dc2626',
-    '--widget-sd-line': '#7c3aed'
+    '--widget-data-point': '#0284c7',
+    '--widget-added-point': '#15803d',
+    '--widget-regression-line': '#15803d',
+    '--widget-sd-line': '#c026d3',
+    '--widget-sd-lines': '#44403c',
+    '--widget-point-of-averages': '#dc2626'
   };
   return fallbacks[name] || '#000000';
 }
@@ -402,7 +407,7 @@ export function render({ model, el }) {
         line.setAttribute('y1', margin.top);
         line.setAttribute('x2', xScale(x));
         line.setAttribute('y2', margin.top + chartHeight);
-        line.setAttribute('stroke', getCSSVar('--widget-accent', container));
+        line.setAttribute('stroke', getCSSVar('--widget-sd-lines', container));
         line.setAttribute('stroke-width', '1');
         line.setAttribute('stroke-dasharray', '4');
         line.setAttribute('data-testid', 'sd-line-vertical');
@@ -416,7 +421,7 @@ export function render({ model, el }) {
         line.setAttribute('y1', yScale(y));
         line.setAttribute('x2', margin.left + chartWidth);
         line.setAttribute('y2', yScale(y));
-        line.setAttribute('stroke', getCSSVar('--widget-accent', container));
+        line.setAttribute('stroke', getCSSVar('--widget-sd-lines', container));
         line.setAttribute('stroke-width', '1');
         line.setAttribute('stroke-dasharray', '4');
         line.setAttribute('data-testid', 'sd-line-horizontal');
@@ -459,7 +464,7 @@ export function render({ model, el }) {
       line.setAttribute('y1', yScale(y1));
       line.setAttribute('x2', xScale(x2));
       line.setAttribute('y2', yScale(y2));
-      line.setAttribute('stroke', getCSSVar('--widget-chart-line', container));
+      line.setAttribute('stroke', getCSSVar('--widget-regression-line', container));
       line.setAttribute('stroke-width', '2');
       line.setAttribute('data-testid', 'regression-line');
       lineGroup.appendChild(line);
@@ -471,7 +476,7 @@ export function render({ model, el }) {
       circle.setAttribute('cx', xScale(dataX[i]));
       circle.setAttribute('cy', yScale(dataY[i]));
       circle.setAttribute('r', '3');
-      circle.setAttribute('fill', getCSSVar('--widget-primary', container));
+      circle.setAttribute('fill', getCSSVar('--widget-data-point', container));
       circle.setAttribute('stroke', getCSSVar('--widget-border-dark', container));
       circle.setAttribute('stroke-width', '0.5');
       circle.setAttribute('data-testid', 'data-point');
@@ -484,8 +489,8 @@ export function render({ model, el }) {
       circle.setAttribute('cx', xScale(point.x));
       circle.setAttribute('cy', yScale(point.y));
       circle.setAttribute('r', '4');
-      circle.setAttribute('fill', getCSSVar('--widget-chart-line', container));
-      circle.setAttribute('stroke', getCSSVar('--widget-chart-line', container));
+      circle.setAttribute('fill', getCSSVar('--widget-added-point', container));
+      circle.setAttribute('stroke', getCSSVar('--widget-text-primary', container));
       circle.setAttribute('stroke-width', '1');
       circle.setAttribute('data-testid', 'added-point');
       chartGroup.appendChild(circle);
