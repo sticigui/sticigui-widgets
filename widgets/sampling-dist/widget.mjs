@@ -29,6 +29,13 @@
  *   (default true), stat_labels: show the mean and SD of the sample values
  *   (default true)
  *
+ * Each setting can also be given under the original's name, as a textbook
+ * page passed it: variables, startWith (or startsWith), boxContents,
+ * sampleSize, samplesToTake, hiLiteLo, hiLiteHi, showCurve, showBoxHist (or
+ * showPopHist), boxHistControl, replaceControl, boxEditable, binControls,
+ * curveControls, statLabels, toggleVar (show the statistic menu). Values take
+ * the original's spellings too ("s-squared", "chi-squared", "sum mean").
+ *
  * Changing the statistic keeps the samples (each sample's mean, S² and t are
  * kept), except to or from chi-square, whose samples are category counts.
  */
@@ -41,6 +48,7 @@ import {
 import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
 import { getCSSVar, addCasing } from '../../src/utils/theme.mjs';
 import { linkLabels, announceChanges, describeChart } from '../../src/utils/a11y.mjs';
+import { firstSet, numberSetting, booleanSetting, findChoice, allowedChoices } from '../../src/utils/settings.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
 function injectStyles(el) {
@@ -61,8 +69,8 @@ const STATISTICS = [
   { value: 'sum', label: 'Sample Sum' },
   { value: 'mean', label: 'Sample Mean' },
   { value: 't', label: 'Sample t' },
-  { value: 'variance', label: 'Sample S-Squared' },
-  { value: 'chi_square', label: 'Sample Chi-Squared' },
+  { value: 'variance', label: 'Sample S-Squared', aliases: ['s-squared'] },
+  { value: 'chi_square', label: 'Sample Chi-Squared', aliases: ['chi-squared', 'chi-square'] },
 ];
 const SOURCES = [
   { value: 'box', label: 'Box' },
@@ -73,7 +81,7 @@ const CURVES = [
   { value: 'none', label: 'No Curve' },
   { value: 'normal', label: 'Normal Curve' },
   { value: 't', label: 'Student t Curve' },
-  { value: 'chi_squared', label: 'Chi-Squared Curve' },
+  { value: 'chi_squared', label: 'Chi-Squared Curve', aliases: ['chi-squared', 'chi-square'] },
 ];
 const CURVE_AREA_LABEL = { normal: 'Normal approx', t: 'Student t approx', chi_squared: 'Chi-squared approx' };
 const STAT_NAME = { sum: 'sum', mean: 'mean', t: 't', variance: 'S-squared', chi_square: 'Chi-Squared' };
@@ -95,36 +103,47 @@ const pct = (x) => `${(100 * x).toFixed(2)}%`;
 export function render({ model, el }) {
   injectStyles(el);
 
-  const get = (key, ...aliases) => [key, ...aliases].map((k) => model.get(k)).find((v) => v !== undefined && v !== null);
-  const allowed = (setting, all) =>
-    !setting || setting === 'all' ? all : all.filter((c) => [].concat(setting).includes(c.value));
+  // Each setting under the port's name, then the original's (see the table
+  // in docs/widgets/sampling-dist.md)
+  const num = (names, fallback) => numberSetting(model, names, fallback);
+  const bool = (names, fallback) => booleanSetting(model, names, fallback);
 
   const title = model.get('title');
-  const statistics = allowed(model.get('statistics'), STATISTICS);
-  const sources = allowed(model.get('sources'), SOURCES);
-  const curves = allowed(model.get('curves'), CURVES);
-  const replaceControl = model.get('replace_control') ?? false;
-  const populationControl = model.get('population_control') ?? false;
-  const editBox = model.get('edit_box') ?? true;
-  const binControls = model.get('bin_controls') ?? true;
-  const curveControls = model.get('curve_controls') ?? true;
-  const statLabels = model.get('stat_labels') ?? true;
+  const statistics = allowedChoices(firstSet(model, ['statistics', 'variables']), STATISTICS);
+  const sources = allowedChoices(firstSet(model, ['sources']), SOURCES);
+  const curves = allowedChoices(firstSet(model, ['curves']), CURVES);
+  const replaceControl = bool(['replace_control', 'replaceControl'], false);
+  const populationControl = bool(['population_control', 'boxHistControl'], false);
+  const editBox = bool(['edit_box', 'boxEditable'], true);
+  const binControls = bool(['bin_controls', 'binControls'], true);
+  const curveControls = bool(['curve_controls', 'curveControls'], true);
+  const statLabels = bool(['stat_labels', 'statLabels'], true);
+  const statisticControl = bool(['statistic_control', 'toggleVar'], true);
 
-  let statistic = get('statistic') ?? 'sum';
-  if (!statistics.some((s) => s.value === statistic)) statistic = statistics[0].value;
-  let population = get('population', 'population_type') ?? 'box';
-  if (!sources.some((s) => s.value === population)) population = sources[0].value;
-  let box = parseNumbers(get('box', 'population_values') ?? '0,1,2,3,4');
+  // Textbook pages wrote startsWith for the original's startWith
+  let statistic = (findChoice(firstSet(model, ['statistic', 'startWith', 'startsWith']), statistics) ?? statistics[0]).value;
+  const boxSetting = firstSet(model, ['box', 'population_values', 'boxContents']);
+  // The original's box could also say "Normal" or "Uniform"
+  const namedPopulation = typeof boxSetting === 'string' ? findChoice(boxSetting, SOURCES) : undefined;
+  let population = (findChoice(firstSet(model, ['population', 'population_type']), sources)
+    ?? (namedPopulation && namedPopulation.value !== 'box' && sources.includes(namedPopulation) ? namedPopulation : sources[0])).value;
+  let box = namedPopulation ? [] : parseNumbers(boxSetting ?? '0,1,2,3,4');
   if (box.length === 0) box = [0, 1, 2, 3, 4];
-  let replace = get('replace', 'with_replacement') ?? true;
-  let curve = get('curve') ?? (model.get('show_normal_overlay') ? 'normal' : 'none');
-  let showPopulation = model.get('show_population') ?? true;
-  let n = get('sample_size') ?? 5;
-  let samplesPerClick = get('samples_per_click') ?? 1;
-  let numBins = Math.min(MAX_BINS, Math.max(1, get('bins') ?? MAX_BINS));
-  let lo = get('lo') ?? null;
-  let hi = get('hi') ?? null;
-  let seed = get('seed') ?? 42;
+  let replace = bool(['replace', 'with_replacement'], true);
+  // showCurve picks the curve that suits the statistic, as in the original
+  const suitedCurve = { sum: 'normal', mean: 'normal', t: 't', variance: 'chi_squared', chi_square: 'chi_squared' };
+  let curve = findChoice(firstSet(model, ['curve']), curves)?.value
+    ?? (bool(['showCurve'], false) ? suitedCurve[statistic]
+      : bool(['show_normal_overlay'], false) ? 'normal' : 'none');
+  // Offered only some curves, the original selected the first
+  if (!curves.some((c) => c.value === curve)) curve = curves[0].value;
+  let showPopulation = bool(['show_population', 'showBoxHist', 'showPopHist'], true);
+  let n = Math.round(num(['sample_size', 'sampleSize'], 5));
+  let samplesPerClick = Math.max(1, Math.min(MAX_SAMPLES, Math.round(num(['samples_per_click', 'samplesToTake'], 1))));
+  let numBins = Math.min(MAX_BINS, Math.max(1, Math.round(num(['bins'], MAX_BINS))));
+  let lo = num(['lo', 'hiLiteLo'], null);
+  let hi = num(['hi', 'hiLiteHi'], null);
+  let seed = num(['seed'], 42);
 
   // The history: for chi-square, one statistic per sample; otherwise each
   // sample's mean, S² and t, from which every other statistic follows.
@@ -363,7 +382,7 @@ export function render({ model, el }) {
   const row1 = row();
   const statSelect = select(statistics, statistic, 'statistic-select');
   const statField = field(row1, 'Distribution of:', statSelect);
-  if (statistics.length < 2) statField.style.display = 'none';
+  if (statistics.length < 2 || !statisticControl) statField.style.display = 'none';
   const sourceSelect = select(sources, population, 'population-select');
   const sourceField = field(row1, 'Sample from:', sourceSelect);
   if (sources.length < 2) sourceField.style.display = 'none';

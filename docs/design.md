@@ -119,6 +119,21 @@ the point as hovering the row does. Venn's circles can also
 be dragged on touch screens: they use pointer events, and a touch that starts on a
 circle doesn't scroll the page.
 
+## The textbook's parameters
+
+The widgets are meant for a MyST version of the SticiGui textbook, whose pages call the original
+`Java/sticigui.js` with parameter objects, such as `new Stici_SampleDist('id', { sampleSize: 5 })`.
+`scripts/survey-textbook.mjs` lists every such call in a clone of pbstark/SticiGui (chapters, problem sets,
+review pages and tool pages) in `docs/textbook-usage.md`, and writes their literal parameters to
+`tests/fixtures/textbook-calls.json`.
+
+- Each widget reads its settings under its own snake_case names and under the original's names, through
+  `src/utils/settings.mjs`, so a page's parameters can be copied unchanged. Values take the original's
+  spellings too, numbers and booleans may be strings, and choice lists match as the original did (a choice
+  is offered when the string contains its name or label, so `"sum mean"` offers both).
+- `tests/widgets/textbook-calls.test.mjs` mounts widgets with the real calls and checks what the original
+  would have shown.
+
 ## Statistical conventions
 
 Where the port had to choose, it follows the original SticiGui JavaScript, which is in

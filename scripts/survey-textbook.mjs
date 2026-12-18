@@ -8,7 +8,8 @@
  * Scans the chapters (SticiGui/Text), problem sets (SticiGui/Problems),
  * review pages (SticiGui/Review) and tool pages (Java/Html) for calls such as
  * `new Stici_SampleDist('id', { ... })` and `statCalc('id', { ... })`, and
- * writes a Markdown report (default docs/textbook-usage.md). A parameter
+ * writes a Markdown report (default docs/textbook-usage.md) and, for tests,
+ * tests/fixtures/textbook-calls.json with each call's literal parameters. A parameter
  * counts as read by the port when its widget's source mentions it in quotes,
  * as `model.get('boxContents')` would.
  */
@@ -65,6 +66,33 @@ function balanced(src, start) {
     }
   }
   return null;
+}
+
+// A literal value (number, string, boolean, null, or an array of them), or
+// { expr } for anything the page computes. Never evaluates the page's code.
+function literal(text) {
+  const t = text.trim();
+  if (/^-?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(t)) return Number(t);
+  if (/^(true|false|null)$/.test(t)) return JSON.parse(t);
+  const str = t.match(/^(['"])((?:\\.|(?!\1).)*)\1$/s);
+  if (str) return str[2].replace(/\\(.)/g, '$1');
+  if (t.startsWith('[') && t.endsWith(']')) {
+    const items = [];
+    let depth = 0, start = 1;
+    for (let i = 1; i < t.length; i++) {
+      const c = t[i];
+      if (c === '"' || c === "'") { for (i++; i < t.length && t[i] !== c; i++) if (t[i] === '\\') i++; }
+      else if ('[{('.includes(c)) depth++;
+      else if (depth > 0 && ']})'.includes(c)) depth--;
+      else if (depth === 0 && (c === ',' || i === t.length - 1)) {
+        const item = t.slice(start, i).trim();
+        if (item) items.push(literal(item));
+        start = i + 1;
+      }
+    }
+    if (items.every((x) => !(x && typeof x === 'object' && 'expr' in x))) return items;
+  }
+  return { expr: t };
 }
 
 // Top-level `key: value` pairs of an object literal
@@ -162,4 +190,9 @@ for (const [tool, cs] of Object.entries(calls)) {
 }
 
 writeFileSync(out, lines.join('\n') + '\n');
+const fixture = Object.fromEntries(Object.entries(calls).map(([tool, cs]) => [tool, cs.map((c) => ({
+  page: c.page,
+  params: Object.fromEntries(c.params.map(([k, v]) => [k, literal(v)])),
+}))]));
+writeFileSync(join(root, 'tests/fixtures/textbook-calls.json'), JSON.stringify(fixture, null, 1) + '\n');
 console.log(`${total.length} calls; wrote ${out}`);

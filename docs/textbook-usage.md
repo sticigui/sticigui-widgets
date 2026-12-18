@@ -14,7 +14,7 @@ names only: the values must also mean what they meant in the original, which use
 | `Stici_Scatterplot` | scatterplot, correlation | 39 | 15 | 15 | 2 | 5 of 25 |
 | `Stici_HistHiLite` | histogram, binhist, norm-approx | 19 | 6 | 0 | 7 | 4 of 15 |
 | `Stici_NormHiLite` | distribution-viewer | 22 | 5 | 0 | 3 | 2 of 4 |
-| `Stici_SampleDist` | sampling-dist | 11 | 3 | 0 | 2 | 4 of 21 |
+| `Stici_SampleDist` | sampling-dist | 11 | 3 | 0 | 2 | 20 of 21 |
 | `Stici_Ci` | confidence-intervals | 2 | 1 | 0 | 1 | 3 of 9 |
 | `Stici_Venn` | venn | 2 | 4 | 0 | 1 | 0 of 0 |
 | `Stici_Venn3` | venn | 0 | 1 | 0 | 1 | 0 of 1 |
@@ -101,27 +101,27 @@ Port: `widgets/sampling-dist`.
 
 | Parameter | Calls | Values seen (most common first) | Read by port |
 |---|---:|---|:---:|
-| `boxContents` | 16 | `"0, 1, 2, 3, 4"`, `randBoxContents`, `"0, 1, 1, 4"`, `"1, 2, 3, 4"` | **no** |
+| `boxContents` | 16 | `"0, 1, 2, 3, 4"`, `randBoxContents`, `"0, 1, 1, 4"`, `"1, 2, 3, 4"` | yes |
 | `sources` | 16 | `'box'`, `"box"`, `'all'` | yes |
-| `variables` | 16 | `'chi-squared'`, `'sum'`, `'mean'`, `"sum mean"` | **no** |
-| `boxHistControl` | 15 | `false`, `true` | **no** |
+| `variables` | 16 | `'chi-squared'`, `'sum'`, `'mean'`, `"sum mean"` | yes |
+| `boxHistControl` | 15 | `false`, `true` | yes |
 | `bins` | 13 | `30`, `50`, `51` | yes |
-| `showBoxHist` | 13 | `false` | **no** |
-| `startsWith` | 13 | `'sum'`, `'chi-squared'`, `'mean'`, `'s-squared'` | **no** |
-| `curveControls` | 11 | `false`, `true` | **no** |
-| `showCurve` | 11 | `false`, `true` | **no** |
-| `replaceControl` | 10 | `false`, `true` | **no** |
-| `sampleSize` | 10 | `5`, `3`, `rolls.toString()`, `1` | **no** |
+| `showBoxHist` | 13 | `false` | yes |
+| `startsWith` | 13 | `'sum'`, `'chi-squared'`, `'mean'`, `'s-squared'` | yes |
+| `curveControls` | 11 | `false`, `true` | yes |
+| `showCurve` | 11 | `false`, `true` | yes |
+| `replaceControl` | 10 | `false`, `true` | yes |
+| `sampleSize` | 10 | `5`, `3`, `rolls.toString()`, `1` | yes |
 | `replace` | 7 | `true`, `false` | yes |
 | `curves` | 2 | `'normal'`, `'none normal'` | yes |
-| `hiLiteHi` | 2 | `28`, `35` | **no** |
-| `hiLiteLo` | 2 | `7.8`, `chi2.toString()` | **no** |
-| `samplesToTake` | 2 | `1000`, `10000` | **no** |
+| `hiLiteHi` | 2 | `28`, `35` | yes |
+| `hiLiteLo` | 2 | `7.8`, `chi2.toString()` | yes |
+| `samplesToTake` | 2 | `1000`, `10000` | yes |
 | `toggleMean` | 2 | `true`, `false` | **no** |
-| `binControls` | 1 | `true` | **no** |
-| `boxEditable` | 1 | `true` | **no** |
-| `showPopHist` | 1 | `false` | **no** |
-| `toggleVar` | 1 | `false` | **no** |
+| `binControls` | 1 | `true` | yes |
+| `boxEditable` | 1 | `true` | yes |
+| `showPopHist` | 1 | `false` | yes |
+| `toggleVar` | 1 | `false` | yes |
 
 Pages: Text/chiSquare.htm (2), Text/clt.htm, Text/estimation.htm (2), Text/expectation.htm (2), Text/montyHallTest.htm, Text/standardError.htm (3), Problems/chiSquarej.htm, Problems/cltj.htm, Problems/estimationj.htm, Html/SampleChi.htm, Html/SampleDist.htm.
 

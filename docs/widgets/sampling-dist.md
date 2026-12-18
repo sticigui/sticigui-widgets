@@ -11,6 +11,8 @@ description: Visualize the Central Limit Theorem through repeated sampling
   "samples_per_click": 100,
   "bins": 50,
   "curve": "normal",
+  "replace_control": true,
+  "population_control": true,
   "seed": 456
 }
 ```
@@ -119,26 +121,37 @@ The panel above the histogram shows the average and SD of the box (or, for chi-s
 
 ## Settings
 
-| Setting | Values | Default |
-|---|---|---|
-| `statistic` | `"sum"`, `"mean"`, `"t"`, `"variance"` (S{sup}`2`), `"chi_square"` | `"sum"` |
-| `population` | `"box"`, `"uniform"` (on 0 to 1), `"normal"` (mean 0, SD 1) | `"box"` |
-| `box` | tickets (or, for chi-squared, category probabilities), as a list or a comma- or space-separated string | `"0,1,2,3,4"` |
-| `replace` | sample from the box with replacement | `true` |
-| `sample_size` | size of each sample | 5 |
-| `samples_per_click` | samples drawn by each press of **Take Sample** | 1 |
-| `bins` | number of bins, at most 100 | 100 |
-| `curve` | `"none"`, `"normal"`, `"t"`, `"chi_squared"` | `"none"` |
-| `show_population` | draw the population histogram | `true` |
-| `lo`, `hi` | the range to highlight | none |
-| `statistics`, `sources`, `curves` | `"all"`, or a list of the choices to offer | `"all"` |
-| `replace_control` | let the reader change `replace` | `false` |
-| `population_control` | show the button that hides the population histogram | `false` |
-| `edit_box` | let the reader edit the box | `true` |
-| `bin_controls` | show the **Bins** box | `true` |
-| `curve_controls` | show the **Curve** menu | `true` |
-| `stat_labels` | show the mean and SD of the sample values | `true` |
-| `title` | a heading above the widget | none |
-| `seed` | seed for the random number generator | 42 |
+Each setting can be given under its own name or under the name the original SticiGui used, so a textbook page's
+`new Stici_SampleDist('id', {...})` call can pass its parameters unchanged. Values take the original's spellings
+too, such as `"s-squared"` and `"chi-squared"`, and a list can be a string like `"sum mean"`. Numbers may be given
+as strings.
 
-The settings `population_type`, `population_values` and `with_replacement` are accepted as other names for `population`, `box` and `replace`.
+| Setting | Original name | Values | Default |
+|---|---|---|---|
+| `statistic` | `startWith` (or `startsWith`) | `"sum"`, `"mean"`, `"t"`, `"variance"` (S{sup}`2`), `"chi_square"` | `"sum"` |
+| `population` | | `"box"`, `"uniform"` (on 0 to 1), `"normal"` (mean 0, SD 1) | `"box"` |
+| `box` | `boxContents` | tickets (or, for chi-squared, category probabilities), as a list or a comma- or space-separated string | `"0,1,2,3,4"` |
+| `replace` | `replace` | sample from the box with replacement | `true` |
+| `sample_size` | `sampleSize` | size of each sample | 5 |
+| `samples_per_click` | `samplesToTake` | samples drawn by each press of **Take Sample** | 1 |
+| `bins` | `bins` | number of bins, at most 100 | 100 |
+| `curve` | | `"none"`, `"normal"`, `"t"`, `"chi_squared"` | `"none"` |
+| | `showCurve` | `true` shows the curve that suits the statistic: normal for the sum and mean, Student t for t, chi-squared for S{sup}`2` and chi-squared | `false` |
+| `show_population` | `showBoxHist` (or `showPopHist`) | draw the population histogram | `true` |
+| `lo`, `hi` | `hiLiteLo`, `hiLiteHi` | the range to highlight | none |
+| `statistics` | `variables` | `"all"`, or the statistics to offer | `"all"` |
+| `sources` | `sources` | `"all"`, or the populations to offer | `"all"` |
+| `curves` | `curves` | `"all"`, or the curves to offer; if it leaves out `"none"`, the first one offered is shown | `"all"` |
+| `statistic_control` | `toggleVar` | show the **Distribution of** menu | `true` |
+| `replace_control` | `replaceControl` | let the reader change `replace` | `false` |
+| `population_control` | `boxHistControl` | show the button that hides the population histogram | `false` |
+| `edit_box` | `boxEditable` | let the reader edit the box | `true` |
+| `bin_controls` | `binControls` | show the **Bins** box | `true` |
+| `curve_controls` | `curveControls` | show the **Curve** menu | `true` |
+| `stat_labels` | `statLabels` | show the mean and SD of the sample values | `true` |
+| `title` | | a heading above the widget | none |
+| `seed` | | seed for the random number generator | 42 |
+
+The settings `population_type`, `population_values` and `with_replacement` are accepted as other names for
+`population`, `box` and `replace`. As in the original, `boxContents` may also be `"Normal"` or `"Uniform"` to choose
+that population. Two textbook pages pass `toggleMean`, which the original never read; it is ignored here too.
