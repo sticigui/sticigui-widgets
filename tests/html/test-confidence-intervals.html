@@ -78,16 +78,16 @@
 <body>
   <h1>Confidence Intervals Widget Test</h1>
   
-  <h2>Test 1: 95% Confidence (n=30)</h2>
-  <p>Draws samples from Normal(0,1) and displays 95% confidence intervals. Click "Take Sample" to generate intervals.</p>
+  <h2>Test 1: Normal, confidence 0.95 (n=30)</h2>
+  <p>An old-style <code>confidence</code> setting: the number of SEs should read 1.96.</p>
   <div class="widget-container" id="test1"></div>
   
-  <h2>Test 2: 99% Confidence (n=50)</h2>
-  <p>Wider confidence intervals with larger sample size. Blue bars cover true mean (0), red bars don't.</p>
+  <h2>Test 2: 0-1 box, bound on the SE, replacement control</h2>
+  <p>Coverage should be at least about 95% at 2 SEs. Try Hide Box, then Show Box.</p>
   <div class="widget-container" id="test2"></div>
 
-  <h2>Test 3: 90% Confidence (n=20, 10 samples/click)</h2>
-  <p>Narrower confidence level with smaller sample size generates more CIs per click</p>
+  <h2>Test 3: Normal, estimated SE, n=2</h2>
+  <p>At 1.96 SEs only about 70% should cover; switch to True SE to see about 95%.</p>
   <div class="widget-container" id="test3"></div>
 
   <script type="module">
@@ -112,9 +112,12 @@
     // Test 2: 99% confidence, n=50
     const model2 = {
       attributes: {
-        population: 'normal',
-        n: 50,
-        confidence: 0.99,
+        population: '0-1 box',
+        box: '1 1 1 0 0 0 0 0 0 0',
+        n: 25,
+        se: 'bound',
+        factor: 2,
+        replace_control: true,
         samples_per_click: 20,
         seed: 123
       },
@@ -128,9 +131,10 @@
     const model3 = {
       attributes: {
         population: 'normal',
-        n: 20,
-        confidence: 0.90,
-        samples_per_click: 10,
+        n: 2,
+        se: 'estimated',
+        factor: 1.96,
+        samples_per_click: 50,
         seed: 999
       },
       get(key) { return this.attributes[key]; },
