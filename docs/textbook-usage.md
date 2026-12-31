@@ -10,20 +10,22 @@ names only: the values must also mean what they meant in the original, which use
 `'chi-squared'`) and space-separated lists (such as `"sum mean"`). "Parameters read" counts parameters the
 original itself ignored (typos such as `residualButton`) as read.
 
-| Function | Port | Chapters | Problem sets | Review | Tool pages | Parameters read |
-|---|---|---:|---:|---:|---:|---:|
-| `Stici_Scatterplot` | scatterplot, correlation | 39 | 15 | 15 | 2 | 25 of 25 |
-| `Stici_HistHiLite` | histogram, binhist, norm-approx | 19 | 6 | 0 | 7 | 15 of 15 |
-| `Stici_NormHiLite` | distribution-viewer | 22 | 5 | 0 | 3 | 4 of 4 |
-| `Stici_SampleDist` | sampling-dist | 11 | 3 | 0 | 2 | 21 of 21 |
-| `Stici_Ci` | confidence-intervals | 2 | 1 | 0 | 1 | 9 of 9 |
-| `Stici_Venn` | venn | 2 | 4 | 0 | 1 | 0 of 0 |
-| `Stici_Venn3` | venn3, venn | 0 | 1 | 0 | 1 | 1 of 1 |
-| `Stici_Lln` | lln | 1 | 0 | 0 | 1 | 1 of 1 |
-| `statCalc` | stats-calc | 1 | 33 | 0 | 4 | 2 of 2 |
-| `distCalc` | prob-calc | 5 | 9 | 0 | 1 | 2 of 2 |
+| Function | Port | Chapters | Problem sets | Review | Exam | Tool pages | Parameters read |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `Stici_Scatterplot` | scatterplot, correlation | 40 | 15 | 15 | 3 | 2 | 25 of 25 |
+| `Stici_HistHiLite` | histogram, binhist, norm-approx | 27 | 6 | 0 | 0 | 7 | 15 of 15 |
+| `Stici_NormHiLite` | distribution-viewer | 24 | 5 | 0 | 0 | 3 | 4 of 4 |
+| `Stici_SampleDist` | sampling-dist | 11 | 3 | 0 | 0 | 2 | 21 of 21 |
+| `Stici_Ci` | confidence-intervals | 2 | 1 | 0 | 0 | 1 | 9 of 9 |
+| `Stici_Venn` | venn | 2 | 4 | 0 | 0 | 1 | 0 of 0 |
+| `Stici_Venn3` | venn3, venn | 0 | 1 | 0 | 0 | 1 | 1 of 1 |
+| `Stici_Lln` | lln | 1 | 0 | 0 | 0 | 1 | 1 of 1 |
+| `statCalc` | stats-calc | 1 | 33 | 0 | 0 | 4 | 2 of 2 |
+| `distCalc` | prob-calc | 5 | 9 | 0 | 0 | 1 | 2 of 2 |
 
-217 calls in all.
+231 calls in all. 11 of them are in HTML that a page's script builds as a string, such as
+a worked solution shown on request; they are listed below. A page converted to MyST needs those widgets taken out
+of the strings.
 
 ## `Stici_Scatterplot`
 
@@ -31,23 +33,23 @@ Port: `widgets/scatterplot`, `widgets/correlation`.
 
 | Parameter | Calls | Values seen (most common first) | Read by port |
 |---|---:|---|:---:|
-| `addPoints` | 71 | `false`, `true` | yes |
-| `graphAveButton` | 70 | `false`, `true` | yes |
-| `regressButton` | 70 | `false`, `true` | yes |
-| `sdLineButton` | 70 | `false`, `true` | yes |
-| `residualsButton` | 68 | `false`, `true` | yes |
-| `sdButton` | 66 | `false`, `true` | yes |
-| `x` | 44 | `data6[0]`, `data1[0]`, `[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,`, `data5[0]` | yes |
-| `y` | 44 | `data6[1]`, `data1[1]`, `data5[1]`, `[1.3648462,2.4493555,2.4686836,3.1937691` | yes |
-| `title` | 42 | `"Faux Height/Weight Data"`, `"Residual Plot"`, `title1`, `"Fictitious IQs of Wives vs. Husbands"` | yes |
-| `showR` | 33 | `false`, `true` | yes |
-| `n` | 14 | `50`, `points1`, `100`, `20` | yes |
-| `r` | 14 | `r1`, `0`, `r2`, `0.5` | yes |
-| `files` | 13 | `['../../Java/Data/gmat.json']`, `['../../Java/Data/housing-1990.json']`, `['../../Java/Data/aveGmat.json']`, `['../../Java/Data/p6-1990.json']` | yes |
+| `addPoints` | 75 | `false`, `true` | yes |
+| `graphAveButton` | 74 | `false`, `true` | yes |
+| `regressButton` | 74 | `false`, `true` | yes |
+| `sdLineButton` | 74 | `false`, `true` | yes |
+| `residualsButton` | 72 | `false`, `true` | yes |
+| `sdButton` | 70 | `false`, `true` | yes |
+| `x` | 46 | `data6[0]`, `data5[0]`, `data1[0]`, `[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,` | yes |
+| `y` | 46 | `data6[1]`, `data5[1]`, `data1[1]`, `[1.3648462,2.4493555,2.4686836,3.1937691` | yes |
+| `title` | 45 | `"Faux Height/Weight Data"`, `"Residual Plot"`, `title1`, `"Fictitious IQs of Wives vs. Husbands"` | yes |
+| `showR` | 34 | `false`, `true` | yes |
+| `n` | 15 | `50`, `points1`, `100`, `20` | yes |
+| `r` | 15 | `r1`, `0`, `r2`, `0.5` | yes |
+| `files` | 14 | `['../../Java/Data/gmat.json']`, `['../../Java/Data/housing-1990.json']`, `['../../Java/Data/aveGmat.json']`, `['../../Java/Data/p60-1990.json']` | yes |
+| `showRBar` | 9 | `false` | yes |
 | `showResiduals` | 9 | `false`, `true` | yes |
 | `Xinit` | 9 | `"Verbal GMAT"`, `"Undergrad. GPA"` | yes |
 | `Yinit` | 9 | `"Quant. GMAT"`, `"1st year MBA GPA"` | yes |
-| `showRBar` | 8 | `false` | yes |
 | `showSdLine` | 4 | `true` | yes |
 | `showGraphOfAve` | 3 | `true` | yes |
 | `addPointsButton` | 1 | `true` | ignored, as by the original |
@@ -57,7 +59,7 @@ Port: `widgets/scatterplot`, `widgets/correlation`.
 | `showSDs` | 1 | `true` | yes |
 | `urlBox` | 1 | `true` | ignored, as by the original |
 
-Pages: Text/abalone.htm (4), Text/association.htm (2), Text/computeR.htm (3), Text/correlation.htm (10), Text/regression.htm (4), Text/regressionDiagnostics.htm (7), Text/regressionErrors.htm (2), Text/scatterplots.htm (7), Problems/correlationi.htm (5), Problems/correlationj.htm, Problems/regressionErrorsi.htm (3), Problems/regressioni.htm, Problems/regressionj.htm, Problems/scatterplotsi.htm (3), Problems/scatterplotsj.htm, Review/final1.htm, Review/mt4.htm (3), Review/selfFinal3.htm (3), Review/selfFinal4.htm (3), Review/selfFinal5.htm (3), Review/selfMt1.htm (2), Html/Correlation.htm, Html/ScatterPlot.htm.
+Pages: Text/abalone.htm (4), Text/association.htm (2), Text/computeR.htm (3), Text/correlation.htm (10), Text/regression.htm (4), Text/regressionDiagnostics.htm (7), Text/regressionErrors.htm (2), Text/scatterplots.htm (8), Problems/correlationi.htm (5), Problems/correlationj.htm, Problems/regressionErrorsi.htm (3), Problems/regressioni.htm, Problems/regressionj.htm, Problems/scatterplotsi.htm (3), Problems/scatterplotsj.htm, Review/final1.htm, Review/mt4.htm (3), Review/selfFinal3.htm (3), Review/selfFinal4.htm (3), Review/selfFinal5.htm (3), Review/selfMt1.htm (2), Misc/final14.htm (3), Html/Correlation.htm, Html/ScatterPlot.htm.
 
 ## `Stici_HistHiLite`
 
@@ -65,14 +67,14 @@ Port: `widgets/histogram`, `widgets/binhist`, `widgets/norm-approx`.
 
 | Parameter | Calls | Values seen (most common first) | Read by port |
 |---|---:|---|:---:|
-| `showNormalButton` | 23 | `false`, `true` | yes |
+| `showNormalButton` | 30 | `false`, `true` | yes |
+| `n` | 20 | `50`, `10`, `5`, `270` | yes |
+| `p` | 20 | `0.5`, `0.45`, `.5`, `0.666667` | yes |
+| `hiLiteHi` | 17 | `0`, `148.5`, `19.5`, `67.5` | yes |
 | `bins` | 16 | `30`, `15`, `5`, `9` | yes |
+| `hiLiteLo` | 16 | `0`, `-0.5`, `121.5`, `10.5` | yes |
 | `data` | 14 | `['../../Java/Data/gmat.json']`, `['../../Java/Data/baseball98.json']`, `['../../Java/Data/gravity.json']`, `['../../Java/Data/gmat.json', '../../Jav` | yes |
 | `showUnivariateStats` | 13 | `true`, `false` | yes |
-| `n` | 12 | `50`, `10`, `5`, `nVal1.toString()` | yes |
-| `p` | 12 | `0.5`, `.5`, `0.666667`, `0.6666667` | yes |
-| `hiLiteHi` | 9 | `0`, `6.5`, `limHi.toString()`, `50.5` | yes |
-| `hiLiteLo` | 9 | `0`, `3.5`, `limLo.toString()`, `29.5` | yes |
 | `changeNumBins` | 8 | `false` | yes |
 | `counts` | 6 | `[9, 10, 13, 20, 25, 14, 5, 2, 2]`, `[10, 2, 10, 2, 10]`, `[1, 2, 3, 2, 1]`, `[0, 0, 1, 0, 0]` | yes |
 | `ends` | 6 | `[-2.5, -1.5, -.5, .5, 1.5, 2.5]`, `[-160, -110, -90, -70, -40, -10, 20, 50,`, `[-2.04,-1.45,-.87,-0.29,0.3,0.82,1.46,2.`, `[0,1,2,3,4,5,6,7,10,15,25,50]` | yes |
@@ -81,7 +83,7 @@ Port: `widgets/histogram`, `widgets/binhist`, `widgets/norm-approx`.
 | `mu` | 1 | `0` | yes |
 | `sd` | 1 | `1` | yes |
 
-Pages: Text/association.htm, Text/clt.htm, Text/confidenceIntervals.htm (2), Text/expectation.htm, Text/histograms.htm (2), Text/location.htm (4), Text/montyHallTest.htm (4), Text/regression.htm, Text/regressionErrors.htm, Text/scatterplots.htm, Text/standardError.htm, Problems/binomialj.htm, Problems/cltj.htm, Problems/histogramsj.htm, Problems/locationi.htm, Problems/locationj.htm, Problems/scatterplotsj.htm, Html/BinHist.htm, Html/HistControl.htm, Html/HistHiLite.htm, Html/HistHiLiteRead.htm, Html/NormApprox.htm, Html/ScatterPlot.htm, Html/histogram.htm.
+Pages: Text/association.htm, Text/clt.htm, Text/confidenceIntervals.htm (2), Text/expectation.htm, Text/histograms.htm (2), Text/location.htm (4), Text/montyHallTest.htm (4), Text/prob_percentile.htm, Text/regression.htm, Text/regressionErrors.htm, Text/scatterplots.htm, Text/standardError.htm, Text/testing.htm (7), Problems/binomialj.htm, Problems/cltj.htm, Problems/histogramsj.htm, Problems/locationi.htm, Problems/locationj.htm, Problems/scatterplotsj.htm, Html/BinHist.htm, Html/HistControl.htm, Html/HistHiLite.htm, Html/HistHiLiteRead.htm, Html/NormApprox.htm, Html/ScatterPlot.htm, Html/histogram.htm.
 
 ## `Stici_NormHiLite`
 
@@ -89,12 +91,12 @@ Port: `widgets/distribution-viewer`.
 
 | Parameter | Calls | Values seen (most common first) | Read by port |
 |---|---:|---|:---:|
-| `hiLiteHi` | 22 | `5`, `2.3`, `18`, `pctile.toString()` | yes |
-| `hiLiteLo` | 22 | `0`, `-1.5`, `7.8`, `2` | yes |
+| `hiLiteHi` | 24 | `5`, `2.3`, `18`, `pctile.toString()` | yes |
+| `hiLiteLo` | 24 | `0`, `-1.5`, `7.8`, `2` | yes |
 | `distribution` | 8 | `"Student-t"`, `"chi-square"`, `'normal'`, `'Student-t'` | yes |
 | `df` | 6 | `2`, `3`, `df2`, `25` | yes |
 
-Pages: Text/chiSquare.htm (2), Text/clt.htm (11), Text/confidenceIntervals.htm (4), Text/estimation.htm, Text/zTest.htm (4), Problems/cltj.htm, Problems/confidenceIntervalsj.htm, Problems/estimationj.htm, Problems/experimentsj.htm (2), Html/NormHiLite.htm, Html/chiHiLite.htm, Html/tHiLite.htm.
+Pages: Text/chiSquare.htm (2), Text/clt.htm (11), Text/confidenceIntervals.htm (4), Text/estimation.htm, Text/percentageTests.htm, Text/testing.htm, Text/zTest.htm (4), Problems/cltj.htm, Problems/confidenceIntervalsj.htm, Problems/estimationj.htm, Problems/experimentsj.htm (2), Html/NormHiLite.htm, Html/chiHiLite.htm, Html/tHiLite.htm.
 
 ## `Stici_SampleDist`
 
@@ -194,3 +196,18 @@ Port: `widgets/prob-calc`.
 | `showExpect` | 1 | `false` | yes |
 
 Pages: Text/clt.htm, Text/experiments.htm, Text/randomVariables.htm, Text/standardError.htm, Text/testing.htm, Problems/chiSquarej.htm, Problems/expectationj.htm, Problems/experimentsj.htm, Problems/percentageTestsj.htm, Problems/randomVariablesj.htm, Problems/set26j.htm, Problems/standardErrorj.htm, Problems/testingj.htm, Problems/zTestj.htm, Html/ProbCalc.htm.
+
+## Calls in built HTML
+
+| Function | Page | Calls |
+|---|---|---:|
+| `Stici_Scatterplot` | Text/scatterplots.htm | 1 |
+| `Stici_HistHiLite` | Text/prob_percentile.htm | 1 |
+| `Stici_HistHiLite` | Text/testing.htm | 7 |
+| `Stici_NormHiLite` | Text/percentageTests.htm | 1 |
+| `Stici_NormHiLite` | Text/testing.htm | 1 |
+
+## Bugs in the pages
+
+- Text/prob_percentile.htm, `Stici_HistHiLite`: The solution's call has no commas after `hiLiteHi: 1.5` and `hiLiteLo: -0.5`, a syntax error, so the original never drew it. Pass `hiLiteLo: -0.5, hiLiteHi: 1.5`.
+- Text/percentageTests.htm, `Stici_NormHiLite`: The footnote swaps the limits (`hiLiteLo: 1.645, hiLiteHi: -10`); the text means the area to the right of 1.645, which is 5%. The original showed −95% and the port shows 0. Pass `hiLiteLo: 1.645, hiLiteHi: 10`.
