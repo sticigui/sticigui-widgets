@@ -16,8 +16,10 @@ March 2026. That plan is in git history as `docs/plan.md`.
   dependencies and CSS, into `widgets/<name>/dist/widget.mjs` (gitignored).
 - MyST pages embed a bundle with the `{anywidget}` directive, passing the initial model
   state as JSON. There is no Python kernel: the widgets run entirely in the browser.
-- The docs site, including the bundles and `public-data/`, is built and deployed to
+- The docs site, including the bundles, is built and deployed to
   GitHub Pages by `.github/workflows/deploy-docs.yml` on every push to `main`.
+- Datasets come from [sticigui-data](https://github.com/sticigui/sticigui-data), the original
+  `Java/Data` files served at `https://sticigui.github.io/sticigui-data/<name>.json`.
 - D3 is imported by subpackage (`d3-scale`, `d3-selection`, ...). Distribution
   functions come from stdlib's per-function packages (`@stdlib/stats-base-dists-*`),
   wrapped by `src/math/stats-math.mjs`; summary statistics are plain JavaScript.
@@ -46,7 +48,6 @@ src/utils/a11y.mjs          label linking, live regions, chart descriptions
 src/utils/add-point.mjs     the Add point form (scatterplot, correlation)
 src/utils/dark-mode.mjs     shared dark-mode sync
 src/utils/fetchData.mjs     loads datasets from a URL
-public-data/                the same datasets as JSON, served with the docs site
 widgets/<name>/widget.mjs   one directory per widget
 tests/                      vitest (jsdom) unit and widget tests
 tests/html/                 standalone pages for checking widgets in a browser

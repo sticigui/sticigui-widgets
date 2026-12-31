@@ -6,9 +6,9 @@ description: Visualize and analyze bivariate data with regression tools
 ```{anywidget} ../../widgets/scatterplot/dist/widget.mjs
 {
   "data": {
-    "cities": "../../public-data/cities.json",
-    "ccv": "../../public-data/ccv.json",
-    "gmat": "../../public-data/gmat.json"
+    "cities": "https://sticigui.github.io/sticigui-data/cities.json",
+    "ccv": "https://sticigui.github.io/sticigui-data/ccv.json",
+    "gmat": "https://sticigui.github.io/sticigui-data/gmat.json"
   },
   "x_var": "Population (1000s)",
   "y_var": "Unemployed per 1000",

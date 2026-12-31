@@ -108,9 +108,9 @@
       get(key) {
         const state = {
           // The raw gravity data, with the curve
-          data: '../../public-data/gravity.json',
-          lo: -0.0000005,
-          hi: 0.0000005
+          data: 'https://sticigui.github.io/sticigui-data/gravity.json',
+          lo: -50,
+          hi: 50
         };
         return state[key];
       }
