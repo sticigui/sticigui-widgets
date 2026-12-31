@@ -1098,6 +1098,22 @@
   },
   {
    "page": "Text/scatterplots.htm",
+   "built": true,
+   "params": {
+    "addPoints": false,
+    "files": [
+     "../../Java/Data/p60-1990.json"
+    ],
+    "graphAveButton": false,
+    "regressButton": false,
+    "residualsButton": false,
+    "sdButton": false,
+    "sdLineButton": false,
+    "showR": false
+   }
+  },
+  {
+   "page": "Text/scatterplots.htm",
    "params": {
     "addPoints": false,
     "files": [
@@ -2057,6 +2073,65 @@
    }
   },
   {
+   "page": "Misc/final14.htm",
+   "params": {
+    "title": {
+     "expr": "'Correlation: Question ' + pChart1"
+    },
+    "r": {
+     "expr": "r1"
+    },
+    "n": {
+     "expr": "nPoints"
+    },
+    "showRBar": false,
+    "addPoints": false,
+    "graphAveButton": false,
+    "regressButton": false,
+    "residualsButton": false,
+    "sdButton": false,
+    "sdLineButton": false
+   }
+  },
+  {
+   "page": "Misc/final14.htm",
+   "params": {
+    "title": "Fake Height v. Weight Data",
+    "addPoints": false,
+    "graphAveButton": false,
+    "regressButton": false,
+    "residualsButton": false,
+    "sdButton": false,
+    "sdLineButton": false,
+    "x": {
+     "expr": "data6[0]"
+    },
+    "y": {
+     "expr": "data6[1]"
+    }
+   }
+  },
+  {
+   "page": "Misc/final14.htm",
+   "params": {
+    "title": {
+     "expr": "'Residual Plot: question ' + pChart3"
+    },
+    "addPoints": false,
+    "graphAveButton": false,
+    "regressButton": false,
+    "residualsButton": false,
+    "sdButton": false,
+    "sdLineButton": false,
+    "x": {
+     "expr": "data5[0]"
+    },
+    "y": {
+     "expr": "data5[1]"
+    }
+   }
+  },
+  {
    "page": "Html/Correlation.htm",
    "params": {
     "addPoints": true,
@@ -2297,6 +2372,19 @@
    }
   },
   {
+   "page": "Text/prob_percentile.htm",
+   "built": true,
+   "params": {
+    "n": {
+     "expr": "nTosses1.toString()"
+    },
+    "p": 0.5,
+    "hiLiteHi": {
+     "expr": "1.5    hiLiteLo: -0.5    showNormalButton: false"
+    }
+   }
+  },
+  {
    "page": "Text/regression.htm",
    "params": {
     "data": [
@@ -2337,6 +2425,83 @@
    "params": {
     "n": 5,
     "p": 0.5
+   }
+  },
+  {
+   "page": "Text/testing.htm",
+   "built": true,
+   "params": {
+    "hiLiteHi": 19.5,
+    "hiLiteLo": 10.5,
+    "n": 30,
+    "p": 0.5,
+    "showNormalButton": false
+   }
+  },
+  {
+   "page": "Text/testing.htm",
+   "built": true,
+   "params": {
+    "hiLiteHi": 19.5,
+    "hiLiteLo": 10.5,
+    "n": 30,
+    "p": 0.45,
+    "showNormalButton": false
+   }
+  },
+  {
+   "page": "Text/testing.htm",
+   "built": true,
+   "params": {
+    "hiLiteHi": 148.5,
+    "hiLiteLo": 121.5,
+    "n": 270,
+    "p": 0.5,
+    "showNormalButton": false
+   }
+  },
+  {
+   "page": "Text/testing.htm",
+   "built": true,
+   "params": {
+    "hiLiteHi": 148.5,
+    "hiLiteLo": 121.5,
+    "n": 270,
+    "p": 0.45,
+    "showNormalButton": false
+   }
+  },
+  {
+   "page": "Text/testing.htm",
+   "built": true,
+   "params": {
+    "hiLiteHi": 148.5,
+    "hiLiteLo": 121.5,
+    "n": 270,
+    "p": 0.55,
+    "showNormalButton": false
+   }
+  },
+  {
+   "page": "Text/testing.htm",
+   "built": true,
+   "params": {
+    "hiLiteHi": 67.5,
+    "hiLiteLo": -0.5,
+    "n": 100,
+    "p": 0.75,
+    "showNormalButton": false
+   }
+  },
+  {
+   "page": "Text/testing.htm",
+   "built": true,
+   "params": {
+    "hiLiteHi": 67.5,
+    "hiLiteLo": -0.5,
+    "n": 100,
+    "p": 0.6,
+    "showNormalButton": false
    }
   },
   {
@@ -2688,6 +2853,26 @@
     },
     "hiLiteLo": {
      "expr": "(-zscore).toString()"
+    }
+   }
+  },
+  {
+   "page": "Text/percentageTests.htm",
+   "built": true,
+   "params": {
+    "hiLiteHi": -10,
+    "hiLiteLo": 1.645
+   }
+  },
+  {
+   "page": "Text/testing.htm",
+   "built": true,
+   "params": {
+    "hiLiteHi": {
+     "expr": "(zScore).toString()"
+    },
+    "hiLiteLo": {
+     "expr": "(-zScore).toString()"
     }
    }
   },

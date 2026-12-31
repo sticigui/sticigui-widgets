@@ -6,9 +6,13 @@
  * Usage: node scripts/survey-textbook.mjs <path to a pbstark/SticiGui clone> [output.md]
  *
  * Scans the chapters (SticiGui/Text), problem sets (SticiGui/Problems),
- * review pages (SticiGui/Review) and tool pages (Java/Html) for calls such as
- * `new Stici_SampleDist('id', { ... })` and `statCalc('id', { ... })`, and
- * writes a Markdown report (default docs/textbook-usage.md) and, for tests,
+ * review pages (SticiGui/Review), the exam (SticiGui/Misc) and tool pages
+ * (Java/Html) for calls such as `new Stici_SampleDist('id', { ... })` and
+ * `statCalc('id', { ... })`. Some pages build HTML in a script, as strings
+ * joined with `+` (a worked solution, say), and that HTML has calls of its
+ * own; those are found too, with the page's expressions in place, and marked
+ * as built. It writes
+ * a Markdown report (default docs/textbook-usage.md) and, for tests,
  * tests/fixtures/textbook-calls.json with each call's literal parameters. A parameter
  * counts as read by the port when its widget's source mentions it in quotes,
  * as `model.get('boxContents')` would.
@@ -47,10 +51,18 @@ const IGNORED = {
   statCalc: ['buttonsPerRow'],
 };
 
+// Calls whose page passes something the original got wrong; a page
+// converted to MyST should pass the fix
+const PAGE_BUGS = [
+  ['Text/prob_percentile.htm', 'Stici_HistHiLite', 'The solution\'s call has no commas after `hiLiteHi: 1.5` and `hiLiteLo: -0.5`, a syntax error, so the original never drew it. Pass `hiLiteLo: -0.5, hiLiteHi: 1.5`.'],
+  ['Text/percentageTests.htm', 'Stici_NormHiLite', 'The footnote swaps the limits (`hiLiteLo: 1.645, hiLiteHi: -10`); the text means the area to the right of 1.645, which is 5%. The original showed −95% and the port shows 0. Pass `hiLiteLo: 1.645, hiLiteHi: 10`.'],
+];
+
 const AREAS = [
   ['Chapters', 'SticiGui/Text'],
   ['Problem sets', 'SticiGui/Problems'],
   ['Review', 'SticiGui/Review'],
+  ['Exam', 'SticiGui/Misc'],
   ['Tool pages', 'Java/Html'],
 ];
 
@@ -132,16 +144,94 @@ function topLevelEntries(obj) {
 const calls = Object.fromEntries(Object.keys(TOOLS).map((t) => [t, []]));
 const callPattern = new RegExp(`\\b(${Object.keys(TOOLS).join('|')})\\s*\\(`, 'g');
 
-for (const [area, dir] of AREAS) {
-  for (const file of readdirSync(join(clone, dir)).filter((f) => /\.html?$/.test(f)).sort()) {
-    const src = readFileSync(join(clone, dir, file), 'latin1');
-    for (const m of src.matchAll(callPattern)) {
-      const args = balanced(src, m.index + m[0].length - 1);
-      if (!args) continue;
-      const brace = args.indexOf('{');
-      const obj = brace >= 0 ? balanced(args, brace) : null;
-      calls[m[1]].push({ area, page: `${dir.split('/').pop()}/${file}`, params: obj ? topLevelEntries(obj) : [] });
+// The end of the string literal opening at `i`
+function stringEnd(src, i) {
+  const q = src[i];
+  for (i++; i < src.length && src[i] !== q; i++) if (src[i] === '\\') i++;
+  return i;
+}
+
+const unescape = (body) => body.replace(/\\(u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2}|.)/gs, (_, e) =>
+  e.length > 1 ? String.fromCharCode(parseInt(e.slice(1), 16)) : ({ n: '\n', t: '\t', r: '' }[e] ?? e));
+
+// Strings a script builds by joining literals with `+`, as [start, end, text]:
+// the literals' contents, with any expression between them (such as
+// `nTosses.toString()`) kept as its source text
+function builtStrings(script) {
+  const built = [];
+  const skipSpace = (i) => {
+    for (;;) {
+      while (i < script.length && /\s/.test(script[i])) i++;
+      if (script.startsWith('//', i)) i = script.indexOf('\n', i) + 1 || script.length;
+      else if (script.startsWith('/*', i)) i = script.indexOf('*/', i) + 2 || script.length;
+      else return i;
     }
+  };
+  // An operand that isn't a literal: up to a top-level + ; , or closer
+  const expression = (i) => {
+    let depth = 0, j = i;
+    for (; j < script.length; j++) {
+      const c = script[j];
+      if (c === '"' || c === "'" || c === '`') j = stringEnd(script, j);
+      else if ('([{'.includes(c)) depth++;
+      else if (')]}'.includes(c)) { if (!depth--) break; }
+      else if (!depth && '+;,\n'.includes(c)) break;
+    }
+    return j;
+  };
+  for (let i = 0; i < script.length; i++) {
+    const c = script[i];
+    if (script.startsWith('//', i)) { i = script.indexOf('\n', i); if (i < 0) break; continue; }
+    if (script.startsWith('/*', i)) { i = script.indexOf('*/', i) + 1 || script.length; continue; }
+    if (c !== '"' && c !== "'") continue;
+    const start = i;
+    let text = '', end;
+    for (;;) {
+      if (script[i] === '"' || script[i] === "'") {
+        end = stringEnd(script, i);
+        text += unescape(script.slice(i + 1, end));
+        end++;
+      } else {
+        end = expression(i);
+        text += script.slice(i, end).trim();
+      }
+      const next = skipSpace(end);
+      if (script[next] !== '+') break;
+      i = skipSpace(next + 1);
+    }
+    built.push([start, end, text]);
+    i = end - 1;
+  }
+  return built;
+}
+
+// Every call in `src`, including those in HTML its scripts build
+function scan(src, record, built = false) {
+  const inStrings = [];
+  for (const m of src.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)) {
+    const offset = m.index + m[0].indexOf('>') + 1;
+    for (const [start, end, text] of builtStrings(m[1])) {
+      inStrings.push([offset + start, offset + end]);
+      if (new RegExp(callPattern.source).test(text)) scan(text, record, true);
+    }
+  }
+  for (const m of src.matchAll(callPattern)) {
+    if (inStrings.some(([a, b]) => m.index >= a && m.index < b)) continue;
+    const args = balanced(src, m.index + m[0].length - 1);
+    if (!args) continue;
+    const brace = args.indexOf('{');
+    const obj = brace >= 0 ? balanced(args, brace) : null;
+    record(m[1], obj ? topLevelEntries(obj) : [], built);
+  }
+}
+
+for (const [area, dir] of AREAS) {
+  if (!existsSync(join(clone, dir))) continue;
+  for (const file of readdirSync(join(clone, dir)).filter((f) => /\.html?$/.test(f)).sort()) {
+    const page = `${dir.split('/').pop()}/${file}`;
+    scan(readFileSync(join(clone, dir, file), 'latin1'), (tool, params, built) => {
+      calls[tool].push({ area, page, params, ...(built && { built }) });
+    });
   }
 }
 
@@ -175,7 +265,13 @@ for (const [tool, cs] of Object.entries(calls)) {
   const read = keys.filter((k) => readByPort(tool, k) || IGNORED[tool]?.includes(k)).length;
   lines.push(`| \`${tool}\` | ${TOOLS[tool].join(', ')} | ${AREAS.map(([a]) => cs.filter((c) => c.area === a).length).join(' | ')} | ${read} of ${keys.length} |`);
 }
-lines.push('', `${total.length} calls in all.`);
+const built = total.filter((c) => c.built);
+lines.push(
+  '',
+  `${total.length} calls in all. ${built.length} of them are in HTML that a page's script builds as a string, such as`,
+  'a worked solution shown on request; they are listed below. A page converted to MyST needs those widgets taken out',
+  'of the strings.',
+);
 
 for (const [tool, cs] of Object.entries(calls)) {
   if (!cs.length) continue;
@@ -199,9 +295,23 @@ for (const [tool, cs] of Object.entries(calls)) {
   lines.push('', `Pages: ${[...pages].map(([p, n]) => (n > 1 ? `${p} (${n})` : p)).join(', ')}.`);
 }
 
+lines.push('', '## Calls in built HTML', '', '| Function | Page | Calls |', '|---|---|---:|');
+const builtCounts = new Map();
+for (const [tool, cs] of Object.entries(calls)) {
+  for (const c of cs.filter((x) => x.built)) builtCounts.set(`${tool}|${c.page}`, (builtCounts.get(`${tool}|${c.page}`) ?? 0) + 1);
+}
+for (const [key, n] of builtCounts) {
+  const [tool, page] = key.split('|');
+  lines.push(`| \`${tool}\` | ${page} | ${n} |`);
+}
+
+lines.push('', '## Bugs in the pages', '');
+for (const [page, tool, text] of PAGE_BUGS) lines.push(`- ${page}, \`${tool}\`: ${text}`);
+
 writeFileSync(out, lines.join('\n') + '\n');
 const fixture = Object.fromEntries(Object.entries(calls).map(([tool, cs]) => [tool, cs.map((c) => ({
   page: c.page,
+  ...(c.built && { built: true }),
   params: Object.fromEntries(c.params.map(([k, v]) => [k, literal(v)])),
 }))]));
 writeFileSync(join(root, 'tests/fixtures/textbook-calls.json'), JSON.stringify(fixture, null, 1) + '\n');
