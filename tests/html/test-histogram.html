@@ -75,7 +75,7 @@
   <h1>Histogram Widget Test</h1>
   
   <h2>Test 1: Default Configuration</h2>
-  <p>Gravity dataset with 20 bins, highlighting range [-0.0001, 0.0001]</p>
+  <p>Gravity dataset with 20 bins, highlighting -100 to 20</p>
   <div class="widget-container" id="test1"></div>
   
   <h2>Test 2: Narrow Range</h2>
@@ -90,10 +90,10 @@
     const model1 = {
       get(key) {
         const state = {
-          data: '../../public-data/gravity.json',
+          data: 'https://sticigui.github.io/sticigui-data/gravity.json',
           bins: 20,
-          lo: -0.0001,
-          hi: 0.0001
+          lo: -100,
+          hi: 20
         };
         return state[key];
       }
@@ -104,10 +104,10 @@
     const model2 = {
       get(key) {
         const state = {
-          data: '../../public-data/gravity.json',
+          data: 'https://sticigui.github.io/sticigui-data/gravity.json',
           bins: 10,
-          lo: -0.00005,
-          hi: 0.00005
+          lo: -20,
+          hi: 20
         };
         return state[key];
       }
@@ -119,7 +119,7 @@
     for (const [id, heading, params] of [
       ['tb1', 'Monty Hall: 50 trials, p = 0.5, 30 or more wins', { hiLiteHi: 50.5, hiLiteLo: 29.5, n: 50, p: 0.5, showNormalButton: false }],
       ['tb2', 'Given counts in uneven bins', { counts: [1, 2, 3, 4, 5, 5, 5, 15, 26, 26, 8], ends: [0, 1, 2, 3, 4, 5, 6, 7, 10, 15, 25, 50], bins: 11, hiLiteLo: 11, hiLiteHi: 40 }],
-      ['tb3', 'Restricted data', { data: '../../public-data/cities.json', restrict: true, bins: 15, changeNumBins: false, showNormalButton: false, restrictions: [{ variable: 'Unemployed per 1000', use_min: true, min: 7 }] }],
+      ['tb3', 'Restricted data', { data: 'https://sticigui.github.io/sticigui-data/cities.json', restrict: true, bins: 15, changeNumBins: false, showNormalButton: false, restrictions: [{ variable: 'Unemployed per 1000', use_min: true, min: 7 }] }],
     ]) {
       const h = document.createElement('h2');
       h.textContent = heading;
