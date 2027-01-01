@@ -27,7 +27,7 @@
 import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
 import { getCSSVar } from '../../src/utils/theme.mjs';
 import { announceChanges, linkLabels } from '../../src/utils/a11y.mjs';
-import { firstSet, numberSetting, booleanSetting } from '../../src/utils/settings.mjs';
+import { firstSet, numberSetting, booleanSetting, saveChanges } from '../../src/utils/settings.mjs';
 import { createTextBar } from '../../src/utils/text-bar.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
@@ -127,7 +127,7 @@ const pct = (p) => `${(100 * p).toFixed(1)}%`;
 
 export function render({ model, el }) {
   injectStyles(el);
-  const save = () => model.save_changes?.();
+  const save = () => saveChanges(model);
   const sets = numberSetting(model, ['sets'], 2) === 3 ? 3 : 2;
   const names = NAMES.slice(0, sets);
   const title = firstSet(model, ['title']);
