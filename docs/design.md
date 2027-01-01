@@ -179,7 +179,15 @@ Where the port had to choose, it follows the original SticiGui JavaScript, which
 - **Sampling-dist** follows the original's Stici_SampleDist: sum, mean, t, S² and
   chi-squared, with normal, Student t and chi-squared curves; the population and
   sample histograms share bins; the selected area prorates partly covered bins.
-  It fixes the original's bugs: t is (M − μ)/(S/√n), centered at 0 (the original
+  **One deliberate difference, not to be undone for the sake of following the original:**
+  the original splits the axis into equal bins whatever the statistic, which leaves gaps
+  and spikes in the sum and mean of draws from a box, whose possible values are evenly
+  spaced. Here each of those bins holds the same number of possible values. Nothing in the
+  textbook describes the original's gaps for the sum or mean, and Chapter 19 compares this
+  histogram with one whose bins are centered on whole numbers. Chi-squared keeps the
+  original's bins: the chi-square chapter and SampleChi page tell readers to expect its
+  gaps and spikes.
+  The widget fixes the original's bugs: t is (M − μ)/(S/√n), centered at 0 (the original
   left out μ), with SE √(df/(df−2)); the normal-approximation area applies the
   finite population correction once (the original applied it twice); SE(S²) is
   √(μ₄/n − σ⁴(n−3)/(n(n−1))) for any population with independent draws (the

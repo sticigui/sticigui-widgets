@@ -190,6 +190,13 @@ describe('bins for the sum and mean of draws from a box', () => {
     expect(width('highlight-bar')).toBeCloseTo(width('histogram-bar'), 6);
   });
 
+  it("keeps the original's bins for chi-squared, whose gaps and spikes the textbook describes", () => {
+    mount({ statistic: 'chi_square', box: '1 1 1 1', sample_size: 20, bins: 50 });
+    take(2000);
+    for (const r of qa('histogram-bar')) expect(Number(r.getAttribute('width'))).toBeCloseTo(760 / 50, 6);
+    expect(qa('histogram-bar').length).toBeLessThan(50);
+  });
+
   it('keeps the number of bins asked for when values are continuous', () => {
     mount({ statistic: 'mean', population_type: 'uniform', sample_size: 1, bins: 20, show_population: false });
     take(5000);

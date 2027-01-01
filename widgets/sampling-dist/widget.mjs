@@ -577,7 +577,8 @@ export function render({ model, el }) {
   // row of evenly spaced values, so there each bin holds the same number of
   // those values, with its edges halfway between them. Otherwise some bins
   // would hold more of them than others, or none, and the histogram would have
-  // gaps and spikes. That can change the number of bins.
+  // gaps and spikes. That can change the number of bins. The original didn't do
+  // this: see docs/design.md before changing it back.
   function binEdges(a, b) {
     const step = population === 'box' && (statistic === 'sum' || statistic === 'mean') ? spacing(box) : null;
     if (!step) return Array.from({ length: numBins + 1 }, (_, i) => a + (i * (b - a)) / numBins);
