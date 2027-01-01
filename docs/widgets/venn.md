@@ -41,6 +41,46 @@ With `showConditional`, it also shows six conditional probabilities: P(A|B), P(A
 P(A<sup>c</sup>|BC), and P(A|(B or C)). The conditional probability of A given B, P(A|B), is P(AB)/P(B), provided P(B)
 is not zero. Choosing one highlights the event conditioned on in blue and the part of it in question in yellow.
 
+## Fixed diagrams
+
+With `read_only`, the widget is a picture, with nothing to operate. Its sets can have any names, places and colors, and it
+can have points. Screen readers get a description made from where the sets and points are.
+
+```{anywidget} ../../widgets/venn/dist/widget.mjs
+{
+  "read_only": true,
+  "sets": [
+    { "name": "B", "at": [0.17, 0.18], "size": [0.68, 0.71], "color": "blue" },
+    { "name": "A", "at": [0.5, 0.3], "size": [0.47, 0.53], "color": "yellow", "corner": "right" }
+  ],
+  "regions": [{ "in": ["A", "B"], "color": "green" }],
+  "points": [{ "name": "x", "in": ["A", "B"], "label": "x ∈ A ∩ B" }]
+}
+```
+
+| Setting | Values | Default |
+|---|---|---|
+| `read_only` (`readOnly`) | a fixed diagram | `false` |
+| `sets` | the sets, in the order they're drawn: `name`, `at` (the top-left corner, `[x, y]`), `size` (`[width, height]`, or one number for both), `color`, and `corner`, where the name goes: `"left"`, `"right"` or `"center"` | A and B, from `pa`, `pb`, `positions` and `highlight` |
+| `universe` | S's label, or `""` for none | `"S"` |
+| `color` | S's color | white |
+| `regions` | parts of the diagram: `in` and `out`, the sets that each is inside and outside, with a `color`, a `label` or both | none |
+| `points` | `name`, `in` and `out` as for a region, `label`, and `at`, if the place matters | none |
+| `description` | what screen readers say | made from the diagram |
+
+Places and sizes are fractions of S's width and height. Colors are `blue`, `yellow`, `green`, `gray` or a hex code. In names
+and labels, `^c` makes the raised c of a complement: `"A^c"`. Here areas aren't probabilities, so sets can have any shape.
+
+A document that can't show widgets, such as a PDF, needs a picture instead. The widget's file also exports `diagram`, which
+makes the same picture, and its description, from the same settings, in Node:
+
+```js
+import { diagram } from './widgets/venn/widget.mjs';
+const { svg, description } = diagram({ sets: [{ name: 'A', at: [0.3, 0.3], size: 0.5, color: 'blue' }] });
+```
+
+Save `svg` to a file, and name it as the figure's `placeholder`.
+
 ## Settings
 
 Each setting can be given under its own name or under the name the original SticiGui used, so a textbook page's
