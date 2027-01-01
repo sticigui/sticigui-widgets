@@ -89,6 +89,18 @@ const STAT_DESCRIPTION = {
   sum: 'sample sum', mean: 'sample mean', t: 'sample t', variance: 'sample S-squared', chi_square: 'chi-squared statistic',
 };
 
+/**
+ * The largest step d such that all the numbers differ by whole multiples of d,
+ * or null if they're all equal or have more than six decimals.
+ */
+export function spacing(xs) {
+  const scale = [1, 10, 100, 1e3, 1e4, 1e5, 1e6].find((m) => xs.every((x) => Math.abs(x * m - Math.round(x * m)) < 1e-6));
+  if (!scale) return null;
+  const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+  const first = Math.round(xs[0] * scale);
+  return xs.reduce((d, x) => gcd(d, Math.abs(Math.round(x * scale) - first)), 0) / scale || null;
+}
+
 /** Parse numbers from a list or a comma/space-separated string. */
 function parseNumbers(value) {
   const raw = Array.isArray(value) ? value : String(value ?? '').split(/[,\s]+/);
@@ -561,6 +573,25 @@ export function render({ model, el }) {
     return [a, b];
   }
 
+  // The bins' edges. The sum or mean of draws from a box can only be one of a
+  // row of evenly spaced values, so there each bin holds the same number of
+  // those values, with its edges halfway between them. Otherwise some bins
+  // would hold more of them than others, or none, and the histogram would have
+  // gaps and spikes. That can change the number of bins. The original didn't do
+  // this: see docs/design.md before changing it back.
+  function binEdges(a, b) {
+    const step = population === 'box' && (statistic === 'sum' || statistic === 'mean') ? spacing(box) : null;
+    if (!step) return Array.from({ length: numBins + 1 }, (_, i) => a + (i * (b - a)) / numBins);
+    const s = statistic === 'mean' ? step / n : step;
+    const least = (statistic === 'mean' ? 1 : n) * Math.min(...box);
+    // The fewest values whose bins cover a to b
+    const first = Math.floor((a - least) / s + 0.5 + 1e-9);
+    const last = Math.ceil((b - least) / s - 0.5 - 1e-9);
+    const each = Math.max(1, Math.round((last - first + 1) / numBins));
+    const k = Math.ceil((last - first + 1) / each);
+    return Array.from({ length: k + 1 }, (_, i) => least + (first - 0.5 + i * each) * s);
+  }
+
   // Population density on each bin, comparable with the sample histogram
   function populationDensity(edges) {
     const width = edges[1] - edges[0];
@@ -610,8 +641,9 @@ export function render({ model, el }) {
 
     const vals = values();
     const drawPopulation = showPopulation && !isChi();
-    const [xMin, xMax] = xLimits(vals, drawPopulation);
-    const edges = Array.from({ length: numBins + 1 }, (_, i) => xMin + (i * (xMax - xMin)) / numBins);
+    const edges = binEdges(...xLimits(vals, drawPopulation));
+    const xMin = edges[0];
+    const xMax = edges[edges.length - 1];
     const sampleDensity = histogram(vals, edges);
     const popDensity = drawPopulation ? populationDensity(edges) : null;
     const density = curveDensity();

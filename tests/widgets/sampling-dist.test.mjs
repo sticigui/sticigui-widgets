@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';
-import { render } from '../../widgets/sampling-dist/widget.mjs';
+import { render, spacing } from '../../widgets/sampling-dist/widget.mjs';
 import { normalCDFRange } from '../../src/math/stats-math.mjs';
 
 let container;
@@ -135,6 +135,73 @@ describe('the population histogram', () => {
     expect(qa('population-bar')).toHaveLength(0);
     expect(q('population-histogram-button').textContent).toBe('Population Histogram');
     expect(state.show_population).toBe(false);
+  });
+});
+
+describe('bins for the sum and mean of draws from a box', () => {
+  // The bars' left edges and widths, in the units of the axis, from the labeled ticks
+  const bars = () => {
+    const at = qa('histogram-bar').map((r) => [Number(r.getAttribute('x')), Number(r.getAttribute('width'))]);
+    const labels = [...container.querySelectorAll('svg text')].map((t) => [Number(t.getAttribute('x')), Number(t.textContent)]);
+    const [[x0, v0], [x1, v1]] = [labels[0], labels[labels.length - 1]];
+    const unit = (x1 - x0) / (v1 - v0);
+    return at.map(([x, w]) => [v0 + (x - x0) / unit, w / unit]);
+  };
+
+  it('finds the spacing of the numbers in a box', () => {
+    expect(spacing([0, 1])).toBe(1);
+    expect(spacing([1, 5, 9])).toBe(4);
+    expect(spacing([-3, 0, 6])).toBe(3);
+    expect(spacing([0.1, 0.3, 0.35])).toBeCloseTo(0.05, 12);
+    expect(spacing([2, 2])).toBeNull();
+    expect(spacing([0, Math.PI])).toBeNull();
+  });
+
+  it('gives each whole number its own bin, centered on it, as in Chapter 19', () => {
+    mount({ statistic: 'sum', sample_size: 50, population_values: [0, 1], bins: 51, show_population: false });
+    take(5000);
+    const all = bars();
+    for (const [x, w] of all) {
+      expect(w).toBeCloseTo(1, 6);
+      expect(Math.abs(x + 0.5 - Math.round(x + 0.5))).toBeLessThan(1e-6);
+    }
+    // No gaps where sums are common
+    const centers = all.map(([x]) => Math.round(x + 0.5));
+    for (let k = 18; k <= 32; k++) expect(centers).toContain(k);
+  });
+
+  it('uses wider bins with equally many values each when asked for fewer', () => {
+    mount({ statistic: 'sum', sample_size: 50, population_values: [0, 1], bins: 10, show_population: false });
+    take(3000);
+    for (const [, w] of bars()) expect(w).toBeCloseTo(3, 6);
+  });
+
+  it('matches the steps of the mean, and of tickets that are not 1 apart', () => {
+    mount({ statistic: 'mean', sample_size: 4, population_values: [1, 5, 9], bins: 100, show_population: false });
+    take(3000);
+    for (const [, w] of bars()) expect(w).toBeCloseTo(1, 6);
+  });
+
+  it('selects whole bins between half-integers', () => {
+    mount({ statistic: 'sum', sample_size: 50, population_values: [0, 1], bins: 51, show_population: false, lo: 24.5, hi: 25.5 });
+    take(5000);
+    expect(qa('highlight-bar')).toHaveLength(1);
+    const width = (id) => Number(qa(id)[0].getAttribute('width'));
+    expect(width('highlight-bar')).toBeCloseTo(width('histogram-bar'), 6);
+  });
+
+  it("keeps the original's bins for chi-squared, whose gaps and spikes the textbook describes", () => {
+    mount({ statistic: 'chi_square', box: '1 1 1 1', sample_size: 20, bins: 50 });
+    take(2000);
+    for (const r of qa('histogram-bar')) expect(Number(r.getAttribute('width'))).toBeCloseTo(760 / 50, 6);
+    expect(qa('histogram-bar').length).toBeLessThan(50);
+  });
+
+  it('keeps the number of bins asked for when values are continuous', () => {
+    mount({ statistic: 'mean', population_type: 'uniform', sample_size: 1, bins: 20, show_population: false });
+    take(5000);
+    const [[, w]] = bars();
+    for (const [, width] of bars()) expect(width).toBeCloseTo(w, 6);
   });
 });
 
@@ -393,11 +460,12 @@ describe('curves and areas', () => {
     expect(bars.length).toBeGreaterThan(0);
     const left = Math.min(...bars.map((b) => parseFloat(b.getAttribute('x'))));
     const right = Math.max(...bars.map((b) => parseFloat(b.getAttribute('x')) + parseFloat(b.getAttribute('width'))));
-    // The x axis runs from 2 − 4·√2 to 2 + 4·√2 over 760 pixels from x = 20
-    const xMin = 2 - 4 * Math.sqrt(2), xMax = 2 + 4 * Math.sqrt(2);
+    // The x axis covers 2 − 4·√2 to 2 + 4·√2 with bins 1 wide around whole
+    // numbers, so it runs from −4.5 to 8.5, over 760 pixels from x = 20
+    const xMin = -4.5, xMax = 8.5;
     const px = (v) => 20 + ((v - xMin) / (xMax - xMin)) * 760;
-    expect(left).toBeGreaterThanOrEqual(px(1) - 1e-6);
-    expect(right).toBeLessThanOrEqual(px(3) + 1e-6);
+    expect(left).toBeCloseTo(px(1), 6);
+    expect(right).toBeCloseTo(px(3), 6);
     expect(state.lo).toBe(1);
     expect(state.hi).toBe(3);
   });
