@@ -57,6 +57,8 @@ The two histograms use the same bins, so they can be compared directly. If you s
 
 What is more interesting is what happens when you increase the sample size. If you increase the sample size, the variability of the sample mean gets smaller, and the shape of the green histogram looks more nearly normal as you sample repeatedly. You can speed things up by taking more than one sample at a time, with the **Take samples** box. Another box controls the number of bins in the histograms (at most 100). You will probably get the clearest impression by using many bins.
 
+The sum or mean of draws from a box can take only certain evenly spaced values: for instance, the sum of draws from a box of 0s and 1s is a whole number. There, the widget makes each bin hold the same number of possible values, so the number of bins can differ from the number you ask for. Otherwise, some bins would hold more possible values than others, or none, and the histogram would have gaps and spikes that come from the bins, not from the samples.
+
 To notice:
 
 - The average of the sample means gets close to the population mean as you take more and more samples. This illustrates that the sample mean is an unbiased estimator of the population mean.
@@ -134,7 +136,7 @@ as strings.
 | `replace` | `replace` | sample from the box with replacement | `true` |
 | `sample_size` | `sampleSize` | size of each sample | 5 |
 | `samples_per_click` | `samplesToTake` | samples drawn by each press of **Take Sample** | 1 |
-| `bins` | `bins` | number of bins, at most 100 | 100 |
+| `bins` | `bins` | number of bins, at most 100; approximate for the sum or mean of draws from a box (see below) | 100 |
 | `curve` | | `"none"`, `"normal"`, `"t"`, `"chi_squared"` | `"none"` |
 | | `showCurve` | `true` shows the curve that suits the statistic: normal for the sum and mean, Student t for t, chi-squared for S{sup}`2` and chi-squared | `false` |
 | `show_population` | `showBoxHist` (or `showPopHist`) | draw the population histogram | `true` |
