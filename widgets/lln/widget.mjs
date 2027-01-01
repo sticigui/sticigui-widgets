@@ -195,7 +195,7 @@ export function render({ model, el }) {
       ? 'Law of Large Numbers: %Successes - %Expected'
       : 'Law of Large Numbers: #Successes - #Expected';
     modeButton.textContent = percent ? 'Number' : 'Percent';
-    modeButton.setAttribute('aria-label', percent ? 'Show the number of successes minus the expected number' : 'Show the percentage of successes minus the expected percentage');
+    modeButton.setAttribute('aria-label', percent ? 'Number: show the number of successes minus the expected number' : 'Percent: show the percentage of successes minus the expected percentage');
     const last = data[data.length - 1];
     status.textContent = percent
       ? `After ${n} trials: ${last >= 0 ? '+' : ''}${last.toFixed(2)} percentage points from ${tickLabel(100 * p)}%.`

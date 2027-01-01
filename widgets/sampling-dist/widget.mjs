@@ -511,7 +511,7 @@ export function render({ model, el }) {
     populationButton.textContent = showPopulation ? 'No Population Histogram' : 'Population Histogram';
     populationButton.setAttribute('aria-pressed', String(showPopulation));
     sampleButton.disabled = sampleCount() >= MAX_SAMPLES;
-    sampleButton.setAttribute('aria-label', `Take ${samplesPerClick} sample${samplesPerClick === 1 ? '' : 's'} of size ${n}`);
+    sampleButton.setAttribute('aria-label', `Take Sample: ${samplesPerClick} sample${samplesPerClick === 1 ? '' : 's'} of size ${n}`);
   }
 
   // Keep the sample size, and the curve, valid for the current choices;

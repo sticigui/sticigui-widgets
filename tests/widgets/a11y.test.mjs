@@ -66,6 +66,20 @@ describe.each(Object.keys(WIDGETS))('%s accessibility', (name) => {
     expect(unnamed).toEqual([]);
   });
 
+  // So that people who speak to their computer can say what they see
+  it("starts each button's name with its visible words", async () => {
+    const el = await mount(name);
+    const check = () => [...el.querySelectorAll('button')]
+      .filter((b) => /[a-z]{2}/i.test(b.textContent) && !accessibleName(b).toLowerCase().startsWith(b.textContent.trim().toLowerCase()))
+      .map((b) => `${b.textContent.trim()}: ${accessibleName(b)}`);
+    expect(check()).toEqual([]);
+    // Some buttons change their words when they're used
+    for (const b of el.querySelectorAll('button')) {
+      if (!b.disabled) b.click();
+      expect(check()).toEqual([]);
+    }
+  });
+
   it('gives each chart a role and a description', async () => {
     const el = await mount(name);
     for (const svg of el.querySelectorAll('svg')) {
