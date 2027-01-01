@@ -67,6 +67,13 @@ const SPOKEN = {
   'U[0,1]': 'random number from 0 to 1', 'N(0,1)': 'random standard normal number', CE: 'clear entry', C: 'clear all',
 };
 
+/** A key's name for screen readers. It starts with the label if that has letters, so that people who use voice control can say what they see. */
+export function keyName(label) {
+  const spoken = SPOKEN[label];
+  if (!spoken) return label;
+  return /[a-z]/i.test(label) ? `${label}, ${spoken}` : spoken;
+}
+
 /** n!, for whole numbers n >= 0; NaN otherwise. */
 export function factorial(n) {
   if (!Number.isInteger(n) || n < 0) return NaN;
@@ -266,7 +273,7 @@ export function render({ model, el }) {
       button.type = 'button';
       button.textContent = label;
       button.dataset.key = label;
-      button.setAttribute('aria-label', SPOKEN[label] ?? label);
+      button.setAttribute('aria-label', keyName(label));
       button.className = 'sg-px-2 sg-py-2.5 sg-text-sm sg-font-medium sg-rounded-md sg-border sg-border-slate-300 dark:sg-border-stone-700 sg-bg-white dark:sg-bg-stone-950 sg-text-slate-900 dark:sg-text-stone-100 hover:sg-bg-slate-100 dark:hover:sg-bg-stone-800 sg-cursor-pointer sg-transition-colors sg-focus:outline-none sg-focus:ring-2 sg-focus:ring-blue-500';
       if (kind === 'bin') {
         button.className += ' !sg-bg-blue-600 dark:!sg-bg-blue-700 hover:!sg-bg-blue-700 dark:hover:!sg-bg-blue-600 !sg-border-transparent';

@@ -152,6 +152,9 @@ describe('Statistics calculator', () => {
   it('names every key for screen readers', () => {
     mount({ keys: FULL_KEYS });
     for (const b of container.querySelectorAll('button')) expect(b.getAttribute('aria-label')).toBeTruthy();
-    expect(container.querySelector('button[data-key="nCk"]').getAttribute('aria-label')).toBe('n choose k');
+    expect(container.querySelector('button[data-key="nCk"]').getAttribute('aria-label')).toBe('nCk, n choose k');
+    // The name has the visible label (WCAG 2.5.3), unless that is only a symbol
+    for (const b of container.querySelectorAll('button')) if (/[a-z0-9]/i.test(b.textContent)) expect(b.getAttribute('aria-label')).toContain(b.textContent);
+    expect(container.querySelector('button[data-key="/"]').getAttribute('aria-label')).toBe('divide');
   });
 });
