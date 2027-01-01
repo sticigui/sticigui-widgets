@@ -28,7 +28,7 @@
 
 import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
 import { announceChanges } from '../../src/utils/a11y.mjs';
-import { firstSet, numberSetting } from '../../src/utils/settings.mjs';
+import { firstSet, numberSetting, saveChanges } from '../../src/utils/settings.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
 function injectStyles(el) {
@@ -203,7 +203,7 @@ export function render({ model, el }) {
   const setDisplay = (text, announce = false) => {
     display.value = text;
     model.set('display', text);
-    model.save_changes?.();
+    saveChanges(model);
     if (announce) said.textContent = text;
   };
 

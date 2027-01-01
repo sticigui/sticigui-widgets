@@ -31,7 +31,7 @@ import poissonCdf from '@stdlib/stats-base-dists-poisson-cdf';
 import { normalCDF, tCDF, chiSquareCDF } from '../../src/math/stats-math.mjs';
 import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
 import { linkLabels, announceChanges } from '../../src/utils/a11y.mjs';
-import { firstSet, numberSetting, booleanSetting, findChoice } from '../../src/utils/settings.mjs';
+import { firstSet, numberSetting, booleanSetting, findChoice, saveChanges } from '../../src/utils/settings.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
 function injectStyles(el) {
@@ -188,7 +188,7 @@ function formatFixed(x, digits) {
 
 export function render({ model, el }) {
   injectStyles(el);
-  const save = () => model.save_changes?.();
+  const save = () => saveChanges(model);
 
   const title = firstSet(model, ['title']);
   const listSetting = firstSet(model, ['distributions']);

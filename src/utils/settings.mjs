@@ -74,3 +74,16 @@ export function allowedChoices(setting, choices) {
   }
   return picked.length ? picked : choices;
 }
+
+/**
+ * Save the settings that the widget has set, if the page can. MyST's pages
+ * can't: there, save_changes throws. The widget should go on regardless.
+ * @param {{save_changes?: () => void}} model
+ */
+export function saveChanges(model) {
+  try {
+    model.save_changes?.();
+  } catch {
+    // Nothing is lost: the widget keeps its own state
+  }
+}
