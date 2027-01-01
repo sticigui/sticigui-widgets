@@ -22,7 +22,8 @@ const INPUT_CLASS = 'sg-px-3 sg-py-2 sg-text-sm sg-border sg-border-slate-300 da
  */
 export function createTextBar({ label, name, testId, min, max, step, value, onChange }) {
   const group = document.createElement('div');
-  group.className = 'sg-flex sg-items-center sg-gap-2.5';
+  // On a narrow screen, the slider goes below the box
+  group.className = 'sg-flex sg-flex-wrap sg-items-center sg-gap-2.5';
   const labelEl = document.createElement('label');
   labelEl.textContent = label;
   labelEl.className = LABEL_CLASS;
