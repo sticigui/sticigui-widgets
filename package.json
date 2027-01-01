@@ -1,6 +1,6 @@
 {
   "name": "sticigui-widgets",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "type": "module",
   "scripts": {
     "build:css": "tailwindcss -i ./css/input.css -o ./css/sticigui-tailwind.css --minify && node scripts/scope-css.mjs ./css/sticigui-tailwind.css",
