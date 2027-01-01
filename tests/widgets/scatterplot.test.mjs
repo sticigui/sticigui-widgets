@@ -338,6 +338,15 @@ describe('Scatterplot widget', () => {
     });
   });
 
+  it('labels fewer years on a phone, so that they don\'t overlap', async () => {
+    Element.prototype.getBoundingClientRect.mockReturnValue({
+      x: 0, y: 0, left: 0, top: 0, width: 300, height: HEIGHT, right: 300, bottom: HEIGHT, toJSON() {},
+    });
+    const years = Array.from({ length: 20 }, (_, i) => 1975 + i);
+    await mount({ x: years, y: years.map((_, i) => i) });
+    expect(qa('x-tick').map((t) => t.textContent)).toEqual(['1975', '1980', '1985', '1990']);
+  });
+
   describe('what the page shows at first', () => {
     it('starts with the overlays the page asks for, under either name', async () => {
       await mount({ data: DATA, showSDs: true, showSdLine: true, showGraphOfAve: true, showRegress: true });

@@ -47,6 +47,7 @@ import { linkLabels, announceChanges, describeChart } from '../../src/utils/a11y
 import { createAddPointForm } from '../../src/utils/add-point.mjs';
 import { firstSet, numberSetting, booleanSetting } from '../../src/utils/settings.mjs';
 import { createTextBar } from '../../src/utils/text-bar.mjs';
+import { ticksThatFit } from '../../src/utils/ticks.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
 function injectStyles(el) {
@@ -856,7 +857,7 @@ export async function render({ model, el }) {
       t.textContent = content;
       g.appendChild(t);
     };
-    for (const t of xScale.ticks(8)) {
+    for (const t of ticksThatFit(xScale, 8, tickLabel)) {
       axis(xScale(t), margin.top + chartHeight, xScale(t), margin.top + chartHeight + 5);
       label(xScale(t), margin.top + chartHeight + 18, tickLabel(t), { 'text-anchor': 'middle', 'data-testid': 'x-tick' });
     }
