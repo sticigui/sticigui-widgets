@@ -29,3 +29,11 @@ if (!window.matchMedia) {
     dispatchEvent() { return false; }
   });
 }
+
+// jsdom has <dialog>, but not its methods. Browsers also move focus into it,
+// keep it there, and close it on Escape.
+HTMLDialogElement.prototype.showModal ??= function showModal() { this.setAttribute('open', ''); };
+HTMLDialogElement.prototype.close ??= function close() {
+  this.removeAttribute('open');
+  this.dispatchEvent(new Event('close'));
+};
