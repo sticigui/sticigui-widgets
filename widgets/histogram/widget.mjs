@@ -48,6 +48,7 @@ import { openDialog } from '../../src/utils/dialog.mjs';
 import { linkLabels, announceChanges, describeChart } from '../../src/utils/a11y.mjs';
 import { firstSet, numberSetting, booleanSetting } from '../../src/utils/settings.mjs';
 import { createTextBar } from '../../src/utils/text-bar.mjs';
+import { ticksThatFit } from '../../src/utils/ticks.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
 function injectStyles(el) {
@@ -665,7 +666,7 @@ export async function render({ model, el }) {
       axis.setAttribute(k, v);
     }
     g.appendChild(axis);
-    for (const t of xScale.ticks(10)) {
+    for (const t of ticksThatFit(xScale, 10, tickLabel)) {
       const tick = document.createElementNS(SVG_NS, 'line');
       for (const [k, v] of Object.entries({ x1: xScale(t), x2: xScale(t), y1: base, y2: base + 5, stroke: axisColor })) {
         tick.setAttribute(k, v);
