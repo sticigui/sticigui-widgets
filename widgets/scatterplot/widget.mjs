@@ -42,6 +42,7 @@ import { mean, sd, percentile } from '../../src/math/stats-math.mjs';
 import { PRNG } from '../../src/sim/prng.mjs';
 import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
 import { getCSSVar } from '../../src/utils/theme.mjs';
+import { openDialog } from '../../src/utils/dialog.mjs';
 import { linkLabels, announceChanges, describeChart } from '../../src/utils/a11y.mjs';
 import { createAddPointForm } from '../../src/utils/add-point.mjs';
 import { firstSet, numberSetting, booleanSetting } from '../../src/utils/settings.mjs';
@@ -506,29 +507,6 @@ export async function render({ model, el }) {
   function showStatsModal() {
     if (!data || data.length === 0) return;
 
-    const wrapper = document.createElement('div');
-    wrapper.className = 'sg-widget-root';
-    const overlay = document.createElement('div');
-    overlay.className = 'sg-fixed sg-inset-0 sg-bg-black/50 sg-flex sg-items-center sg-justify-center sg-z-50';
-    overlay.setAttribute('data-testid', 'univariate-stats-modal');
-    const modalContent = document.createElement('div');
-    modalContent.className = 'sg-bg-white dark:sg-bg-stone-900 sg-p-6 sg-rounded-xl sg-shadow-xl sg-max-w-2xl sg-w-full sg-max-h-[90vh] sg-flex sg-flex-col';
-
-    const header = document.createElement('div');
-    header.className = 'sg-flex sg-justify-between sg-items-center sg-mb-4';
-    const heading = document.createElement('h3');
-    heading.className = 'sg-m-0 sg-text-xl sg-font-semibold sg-text-slate-900 dark:sg-text-stone-100';
-    heading.textContent = `Univariate Statistics: ${currentDataset}`;
-    const closeBtn = document.createElement('button');
-    closeBtn.type = 'button';
-    closeBtn.className = 'sg-text-2xl sg-cursor-pointer sg-bg-transparent sg-border-none sg-text-slate-500 hover:sg-text-slate-700 dark:sg-text-stone-400 dark:hover:sg-text-stone-200';
-    closeBtn.innerHTML = '&times;';
-    closeBtn.setAttribute('aria-label', 'Close');
-    closeBtn.setAttribute('data-testid', 'modal-close-button');
-    closeBtn.onclick = () => el.removeChild(wrapper);
-    header.append(heading, closeBtn);
-    modalContent.appendChild(header);
-
     const tableContainer = document.createElement('div');
     tableContainer.style.overflowX = 'auto';
     const table = document.createElement('table');
@@ -564,13 +542,9 @@ export async function render({ model, el }) {
     }
     table.appendChild(tbody);
     tableContainer.appendChild(table);
-    modalContent.appendChild(tableContainer);
-    overlay.appendChild(modalContent);
-    overlay.onclick = (e) => {
-      if (e.target === overlay) el.removeChild(wrapper);
-    };
-    wrapper.appendChild(overlay);
-    el.appendChild(wrapper);
+    openDialog(el, {
+      title: `Univariate Statistics: ${currentDataset}`, content: tableContainer, opener: statsBtn, testid: 'univariate-stats-modal',
+    });
   }
 
   // ---- Data ----

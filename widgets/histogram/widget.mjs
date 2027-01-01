@@ -44,6 +44,7 @@ import { fetchData, tableToRows } from '../../src/utils/fetchData.mjs';
 import { mean, sd, normalPDF, normalCDF, binomialPMF, percentile } from '../../src/math/stats-math.mjs';
 import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
 import { getCSSVar, addCasing } from '../../src/utils/theme.mjs';
+import { openDialog } from '../../src/utils/dialog.mjs';
 import { linkLabels, announceChanges, describeChart } from '../../src/utils/a11y.mjs';
 import { firstSet, numberSetting, booleanSetting } from '../../src/utils/settings.mjs';
 import { createTextBar } from '../../src/utils/text-bar.mjs';
@@ -777,30 +778,6 @@ export async function render({ model, el }) {
   }
 
   function showStatsModal() {
-    const wrapper = document.createElement('div');
-    wrapper.className = 'sg-widget-root';
-    const overlay = document.createElement('div');
-    overlay.className = 'sg-fixed sg-inset-0 sg-bg-black/50 sg-flex sg-items-center sg-justify-center sg-z-50';
-    overlay.setAttribute('data-testid', 'univariate-stats-modal');
-    const content = document.createElement('div');
-    content.className = 'sg-bg-white dark:sg-bg-stone-900 sg-p-6 sg-rounded-xl sg-shadow-xl sg-max-w-2xl sg-w-full sg-max-h-[90vh] sg-flex sg-flex-col';
-    content.setAttribute('role', 'dialog');
-    content.setAttribute('aria-label', `Univariate Statistics: ${currentDataset}`);
-    const header = document.createElement('div');
-    header.className = 'sg-flex sg-justify-between sg-items-center sg-mb-4';
-    const heading = document.createElement('h3');
-    heading.className = 'sg-m-0 sg-text-xl sg-font-semibold sg-text-slate-900 dark:sg-text-stone-100';
-    heading.textContent = `Univariate Statistics: ${currentDataset}`;
-    const close = document.createElement('button');
-    close.type = 'button';
-    close.className = 'sg-text-2xl sg-cursor-pointer sg-bg-transparent sg-border-none sg-text-slate-500 hover:sg-text-slate-700 dark:sg-text-stone-400 dark:hover:sg-text-stone-200';
-    close.innerHTML = '&times;';
-    close.setAttribute('aria-label', 'Close');
-    close.setAttribute('data-testid', 'modal-close-button');
-    close.onclick = () => wrapper.remove();
-    header.append(heading, close);
-    content.appendChild(header);
-
     const scroller = document.createElement('div');
     scroller.style.overflowX = 'auto';
     const table = document.createElement('table');
@@ -830,11 +807,9 @@ export async function render({ model, el }) {
     }
     table.appendChild(tbody);
     scroller.appendChild(table);
-    content.appendChild(scroller);
-    overlay.appendChild(content);
-    overlay.onclick = (e) => { if (e.target === overlay) wrapper.remove(); };
-    wrapper.appendChild(overlay);
-    el.appendChild(wrapper);
+    openDialog(el, {
+      title: `Univariate Statistics: ${currentDataset}`, content: scroller, opener: statsButton, testid: 'univariate-stats-modal',
+    });
   }
 
   // ---- Events ----
