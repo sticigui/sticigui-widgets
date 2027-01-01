@@ -22,6 +22,10 @@
  * - show_probabilities (showProbabilities): with 3 sets, show each event's
  *   probability on its button (default true)
  * - title
+ * - read_only (readOnly): a fixed diagram, with nothing to operate (default
+ *   false). It can show the settings above, or `sets` can be a list of sets
+ *   with any names, places and colors, with `regions` and `points`: see
+ *   src/venn/diagram.mjs, whose `diagram` is exported here for build scripts
  */
 
 import { syncDarkMode } from '../../src/utils/dark-mode.mjs';
@@ -29,6 +33,7 @@ import { getCSSVar } from '../../src/utils/theme.mjs';
 import { announceChanges, linkLabels } from '../../src/utils/a11y.mjs';
 import { firstSet, numberSetting, booleanSetting, saveChanges } from '../../src/utils/settings.mjs';
 import { createTextBar } from '../../src/utils/text-bar.mjs';
+import { diagram } from '../../src/venn/diagram.mjs';
 import styles from '../../css/sticigui-tailwind.css';
 
 function injectStyles(el) {
@@ -39,6 +44,8 @@ function injectStyles(el) {
     el.appendChild(styleEl);
   }
 }
+
+export { diagram };
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const NAMES = ['A', 'B', 'C'];
@@ -125,14 +132,52 @@ function spoken(label) {
 
 const pct = (p) => `${(100 * p).toFixed(1)}%`;
 
-export function render({ model, el }) {
-  injectStyles(el);
-  const save = () => saveChanges(model);
+/** The settings of a fixed diagram, as diagram() takes them. */
+function fixedSettings(model) {
+  const settings = {};
+  for (const k of ['sets', 'universe', 'color', 'regions', 'points', 'description']) {
+    const v = model.get(k);
+    if (v !== undefined && v !== null) settings[k] = v;
+  }
+  if (Array.isArray(settings.sets)) return settings;
+
+  // The events of the interactive widget, where they start
+  const { names, rects } = readEvents(model);
+  settings.sets = rects().map((r, i) => ({ name: names[i], at: [r.x, r.y], size: r.s }));
+  const event = (names.length === 3 ? EVENTS_3 : EVENTS_2).find(([label]) => label === firstSet(model, ['highlight']));
+  if (event) {
+    const [label, test] = event;
+    settings.regions = [{ test: (inside) => test(...names.map((n) => inside.has(n))), event: spoken(label), color: 'blue' }, ...(settings.regions ?? [])];
+  }
+  return settings;
+}
+
+function renderFixed({ model, el }) {
+  el.classList.add('sg-widget-root');
+  const title = firstSet(model, ['title']);
+  if (title) {
+    const heading = document.createElement('h3');
+    heading.textContent = title;
+    heading.className = 'sg-m-0 sg-mb-2 sg-text-xl sg-font-semibold sg-text-center sg-text-slate-900 dark:sg-text-stone-100';
+    el.appendChild(heading);
+  }
+  const box = document.createElement('div');
+  box.setAttribute('data-testid', 'venn-diagram');
+  el.appendChild(box);
+  try {
+    const { svg, width } = diagram(fixedSettings(model));
+    box.innerHTML = svg;
+    Object.assign(box.firstElementChild.style, { display: 'block', margin: '0 auto', width: '100%', maxWidth: `${width}px`, height: 'auto' });
+  } catch (e) {
+    box.textContent = e.message; // a mistake in the settings, for the author
+  }
+  return syncDarkMode(el, () => {});
+}
+
+/** The events' names, and where each one's rectangle lies in S. */
+function readEvents(model) {
   const sets = numberSetting(model, ['sets'], 2) === 3 ? 3 : 2;
   const names = NAMES.slice(0, sets);
-  const title = firstSet(model, ['title']);
-  const showConditional = sets === 3 && booleanSetting(model, ['show_conditional', 'showConditional'], false);
-  const showProbabilities = sets === 3 && booleanSetting(model, ['show_probabilities', 'showProbabilities'], true);
   const clampP = (p) => Math.max(0.01, Math.min(1, p));
 
   // Each event: P, and where its rectangle's top-left corner lies in S
@@ -153,6 +198,17 @@ export function render({ model, el }) {
   }
   names.forEach(keepInside);
   const rects = () => names.map((n) => ({ x: state[n].x, y: state[n].y, s: side(n) }));
+  return { sets, names, state, clampP, side, keepInside, rects };
+}
+
+export function render({ model, el }) {
+  injectStyles(el);
+  if (booleanSetting(model, ['read_only', 'readOnly'], false)) return renderFixed({ model, el });
+  const save = () => saveChanges(model);
+  const { sets, names, state, clampP, side, keepInside, rects } = readEvents(model);
+  const title = firstSet(model, ['title']);
+  const showConditional = sets === 3 && booleanSetting(model, ['show_conditional', 'showConditional'], false);
+  const showProbabilities = sets === 3 && booleanSetting(model, ['show_probabilities', 'showProbabilities'], true);
 
   const events = (sets === 3 ? EVENTS_3 : EVENTS_2).map(([label, test]) => ({ label, test }));
   if (showConditional) for (const [label, given, event] of CONDITIONAL) events.push({ label, test: given, given, event });
